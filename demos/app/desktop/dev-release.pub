@@ -1,0 +1,3 @@
+# demOS DEVELOPMENT release-signing public key (ed25519, hex).
+# Dev only: M9 replaces it with the owner's offline release key.
+75a3c98c25f05c104a27ba4e874b7afeaff3cbaaf62c0e08f91581753b32799c

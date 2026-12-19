@@ -1,0 +1,1198 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+    provider = "prisma-client-js"
+    binaryTargets = ["native", "linux-musl-arm64-openssl-3.0.x"]
+    output = "/home/ubuntu/demos/node_modules/.prisma/client"
+}
+
+datasource db {
+    provider = "postgresql"
+    url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  EDITOR
+  ADMIN
+  SUPER_ADMIN
+}
+
+enum BadgeType {
+  FIRST_SIGN
+  FIRST_COMMENT
+  FIRST_PROPOSAL
+  WEEKLY_STREAK
+  COMMUNITY_BUILDER
+  DEDICATED_CITIZEN
+  PROPOSAL_MASTER
+  COMMENT_CONTRIBUTOR
+  EARLY_ADOPTER
+  COMMUNITY_LEADER
+}
+
+enum BadgeTier {
+  BRONZE
+  SILVER
+  GOLD
+  PLATINUM
+}
+
+enum ActivityType {
+  // Proposal related
+  VIEWED_PROPOSAL
+  SIGNED_PROPOSAL
+  CREATED_PROPOSAL
+  COMMENTED_ON_PROPOSAL
+  FIRST_COMMENT_ON_PROPOSAL
+  EDITED_PROPOSAL
+  SHARED_PROPOSAL
+  
+  // User engagement
+  DAILY_VISIT
+  COMPLETED_GOAL
+  ACHIEVED_STREAK
+  INVITED_FRIEND
+  VERIFIED_IDENTITY
+  COMPLETED_PROFILE
+  
+  // General
+  COMMENTED
+  EARNED_BADGE
+  LEVEL_UP
+}
+
+enum VerificationStatus {
+  PENDING
+  IN_REVIEW
+  VERIFIED
+  REJECTED
+}
+
+enum DocumentType {
+  PASSPORT
+  DRIVERS_LICENSE
+  NATIONAL_ID
+  PROOF_OF_ADDRESS
+  SELFIE
+  OTHER
+}
+
+model VerificationToken {
+  id         String   @id @default(cuid())
+  identifier String
+  token      String   @unique
+  expires    DateTime
+  
+  @@unique([identifier, token])
+}
+
+model Badge {
+  id          String    @id @default(cuid())
+  name        String
+  description String
+  icon        String
+  rarity      String    // common, uncommon, rare, epic, legendary
+  category    String    // activity, milestone, achievement, streak
+  xpReward    Int       @default(0)
+  hidden      Boolean   @default(false)
+  metadata    Json?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  
+  // Relations
+  userBadges  UserBadge[]
+  awards      BadgeAward[]
+}
+
+model UserBadge {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  badgeId     String
+  badge       Badge     @relation(fields: [badgeId], references: [id], onDelete: Cascade)
+  progress    Int       @default(0)
+  required    Int       @default(1)
+  completed   Boolean   @default(false)
+  achievedAt  DateTime?
+  metadata    Json?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  
+  @@unique([userId, badgeId])
+}
+
+model BadgeAward {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  badgeId   String
+  badge     Badge     @relation(fields: [badgeId], references: [id], onDelete: Cascade)
+  awardedAt DateTime  @default(now())
+  notified  Boolean   @default(false)
+  metadata  Json?
+  
+  @@unique([userId, badgeId])
+}
+
+model UserActivity {
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  activityType String
+  entityType   String?   // e.g., 'proposal', 'comment', 'user'
+  entityId     String?   // ID of the related entity
+  metadata     Json?
+  createdAt    DateTime  @default(now())
+  
+  @@index([userId])
+  @@index([activityType])
+  @@index([createdAt])
+}
+
+model PgpKey {
+  id              String     @id @default(cuid())
+  userId          String
+  user            User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  publicKey       String     @db.Text
+  privateKey      String?    @db.Text
+  fingerprint     String     @unique
+  keyId           String
+  createdAt       DateTime   @default(now())
+  expiresAt       DateTime?
+  revoked         Boolean    @default(false)
+  revokedAt       DateTime?
+  revocationCert  String?    @db.Text
+  lastUsedAt      DateTime?
+  
+  @@map("pgp_keys")
+}
+
+
+
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  email     String
+  token     String   @unique
+  expires   DateTime
+  
+  @@unique([email, token])
+}
+
+model Badge {
+  id          String    @id @default(cuid())
+  name        String
+  description String    @db.Text
+  icon        String
+  rarity      String
+  category    String
+  xpReward    Int       @default(0)
+  hidden      Boolean   @default(false)
+  metadata    Json?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  
+  // Relations
+  awards      BadgeAward[]
+}
+
+model BadgeAward {
+  id          String    @id @default(cuid())
+  userId      String
+  badgeId     String
+  type        BadgeType
+  xpEarned    Int
+  awardedAt   DateTime  @default(now())
+  metadata    Json?
+  
+  // Relations
+  badge       Badge     @relation(fields: [badgeId], references: [id], onDelete: Cascade)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@unique([userId, badgeId, type])
+}
+
+model UserBadge {
+  id          String    @id @default(cuid())
+  userId      String
+  badgeId     String
+  progress    Int       @default(0)
+  completed   Boolean   @default(false)
+  achievedAt  DateTime?
+  
+  // Relations
+  badge       Badge     @relation(fields: [badgeId], references: [id], onDelete: Cascade)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@unique([userId, badgeId])
+}
+
+model User {
+  id                String    @id @default(cuid())
+  publicKey         String?   @db.Text
+  privateKey        String?   @db.Text
+  keyRevoked        Boolean   @default(false)
+  keyRevokedAt      DateTime?
+  name              String?
+  email             String    @unique
+  emailVerified     DateTime?
+  password          String
+  image             String?
+  bio               String?   @db.Text
+  location          String?
+  website           String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  
+  // Gamification
+  xp                Int               @default(0)
+  
+  // Badges
+  badgeAwards       BadgeAward[]
+  userBadges        UserBadge[]
+  level             Int               @default(1)
+  currentStreak     Int               @default(0)
+  longestStreak     Int               @default(0)
+  
+  // Streak Freeze
+  streakFreezeSlots Int               @default(1)  // Number of available streak freezes (1-3)
+  streakFreezes     Int               @default(1)   // Current number of streak freezes
+  lastFreezeUsedAt  DateTime?                        // When the last freeze was used
+  lastActivityDate  DateTime?
+  lastStreakBonusDate DateTime?        @map("last_streak_bonus_date")
+  lastWeeklyBonusDate DateTime?        @map("last_weekly_bonus_date")
+  lastMonthlyBonusDate DateTime?       @map("last_monthly_bonus_date")
+  totalActivities   Int               @default(0)
+  isGamificationVisible Boolean         @default(true)
+  totalImpactScore  Float             @default(0.0)
+  badgesEarned     Int               @default(0)
+  lastBadgeAwardedAt DateTime?
+  showBadgeNotifications Boolean        @default(true)
+  weeklyActivityCount Int             @default(0) @map("weekly_activity_count")
+  monthlyActivityCount Int            @default(0) @map("monthly_activity_count")
+  
+  // Legacy fields (to be deprecated)
+  points            Int               @default(0) // Deprecated: Use xp instead
+  
+  // Auth & Permissions
+  role              Role      @default(USER)
+  isActive         Boolean   @default(true)
+  lastLogin        DateTime?
+  permissions      Json?     @default("{}")
+  
+  // Preferences
+  profileComplete   Boolean   @default(false)
+  emailNotifications Boolean  @default(true)
+  pushNotifications Boolean  @default(true)
+  leaderboardOptIn Boolean   @default(false)
+  
+  // Relations
+  userTags          UserTag[]
+  initiatives       Initiative[]
+  polls             Poll[]
+  elections         Election[]
+  signatures        Signature[]
+  responses         Response[]
+  badges            UserBadge[]
+  badgeAwards       BadgeAward[]
+  activities        ActivityLog[]
+  userActivities    UserActivity[]
+  candidates        Candidate[]
+  votes             Vote[]
+  identityVerification IdentityVerification?
+  goals             UserGoal[]
+  activityLogs      ActivityLog[]
+  proposalViews     ProposalView[]
+  authoredProposals Proposal[]       @relation("ProposalAuthor")
+  
+  // Indexes for better query performance
+  @@index([xp])
+  @@index([level])
+  @@index([currentStreak])
+  @@index([lastActivityDate])
+}
+
+model UserTag {
+  id        String   @id @default(cuid())
+  userId    String
+  tagId     String
+  createdAt DateTime @default(now())
+  
+  // Relations
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tag       Tag      @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, tagId])
+}
+
+model Tag {
+  id          String    @id @default(cuid())
+  name        String
+  type        TagType
+  parentId    String?
+  createdAt   DateTime  @default(now())
+  
+  // Relations
+  parent      Tag?      @relation("TagHierarchy", fields: [parentId], references: [id])
+  children    Tag[]     @relation("TagHierarchy")
+  userTags    UserTag[]
+  initiatives   InitiativeTag[]
+  polls     PollTag[]
+  elections  ElectionTag[]
+}
+
+model Proposal {
+  id                  String    @id @default(cuid())
+  title               String
+  description         String    @db.Text
+  content             String    @db.Text
+  authorId            String
+  author              User      @relation("ProposalAuthor", fields: [authorId], references: [id])
+  status              ProposalStatus @default(DRAFT)
+  signature           String?   // OpenPGP signature
+  targetSignatures    Int
+  impactScore         Float     @default(0.0)
+  impactScoreUpdatedAt DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+  expiresAt           DateTime?
+  views               ProposalView[]
+  impactScoreHistory  ImpactScoreHistory[]
+  signatures          Signature[]
+  comments            Comment[]
+  shares              Share[]
+  edits               ProposalEdit[]
+  sections            ProposalSection[]
+  tags                ProposalTag[]
+  
+  @@index([impactScore])
+  @@index([authorId])
+  @@index([status])
+  @@index([createdAt])
+  @@index([impactScoreUpdatedAt])
+}
+
+model Initiative {
+  id          String    @id @default(cuid())
+  title       String
+  description String    @db.Text
+  content     String    @db.Text
+  authorId    String
+  status      InitiativeStatus @default(DRAFT)
+  signature   String?   // OpenPGP signature
+  targetSignatures Int
+  impactScore Float     @default(0.0)
+  impactScoreUpdatedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  expiresAt   DateTime?
+  
+  // Relations
+  author      User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  tags        InitiativeTag[]
+  signatures  Signature[]
+  activities  Activity[]
+}
+
+model InitiativeTag {
+  id          String    @id @default(cuid())
+  initiativeId  String
+  tagId       String
+  createdAt   DateTime  @default(now())
+  
+  // Relations
+  initiative    Initiative  @relation(fields: [initiativeId], references: [id], onDelete: Cascade)
+  tag         Tag       @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@unique([initiativeId, tagId])
+}
+
+model Poll {
+  id          String    @id @default(cuid())
+  title       String
+  description String    @db.Text
+  authorId    String
+  status      PollStatus @default(DRAFT)
+  signature   String?   // OpenPGP signature
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  expiresAt   DateTime?
+  
+  // Relations
+  author      User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  tags        PollTag[]
+  questions   Question[]
+  responses   Response[]
+  activities  Activity[]
+}
+
+model PollTag {
+  id          String    @id @default(cuid())
+  pollId      String
+  tagId       String
+  createdAt   DateTime  @default(now())
+  
+  // Relations
+  poll        Poll      @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  tag         Tag       @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@unique([pollId, tagId])
+}
+
+model Question {
+  id          String    @id @default(cuid())
+  pollId      String
+  text        String
+  type        QuestionType
+  options     String?   @db.Text // JSON array of options for multiple choice
+  required    Boolean   @default(false)
+  order       Int
+  createdAt   DateTime  @default(now())
+  
+  // Relations
+  poll        Poll      @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  answers     Answer[]
+}
+
+model Response {
+  id          String    @id @default(cuid())
+  pollId      String
+  userId      String
+  signature   String?   // OpenPGP signature
+  createdAt   DateTime  @default(now())
+  
+  // Relations
+  poll        Poll      @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  answers     Answer[]
+}
+
+model Answer {
+  id          String    @id @default(cuid())
+  responseId  String
+  questionId  String
+  value       String    @db.Text
+  createdAt   DateTime  @default(now())
+  
+  // Relations
+  response    Response  @relation(fields: [responseId], references: [id], onDelete: Cascade)
+  question    Question  @relation(fields: [questionId], references: [id], onDelete: Cascade)
+}
+
+model ImpactScoreHistory {
+  id          String    @id @default(cuid())
+  proposalId  String
+  score       Float
+  change     Float     // Positive or negative change from previous score
+  reason     String?   // Reason for score change (e.g., 'NEW_SIGNATURE', 'NEW_COMMENT')
+  metadata   Json?     // Additional context about the change
+  createdAt  DateTime  @default(now())
+  
+  // Relations
+  proposal   Proposal  @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  
+  @@index([proposalId])
+  @@index([createdAt])
+}
+
+model Signature {
+  id          String    @id @default(cuid())
+  initiativeId  String
+  userId      String
+  signature   String    // OpenPGP signature
+  createdAt   DateTime  @default(now())
+  
+  // Relations
+  initiative    Initiative  @relation(fields: [initiativeId], references: [id], onDelete: Cascade)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model BadgeAward {
+  id          String    @id @default(cuid())
+  userId      String
+  type        BadgeType
+  awardedAt   DateTime  @default(now())
+  xpEarned    Int
+  
+  // Relations
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@index([userId])
+  @@index([type])
+  @@index([awardedAt])
+}
+
+model UserActivity {
+  id            String   @id @default(cuid())
+  userId        String
+  activityDate  DateTime @default(now())
+  activityType  String
+  count         Int      @default(1)
+  metadata      Json?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  
+  // Relations
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@unique([userId, activityDate, activityType])
+  @@index([userId])
+  @@index([activityDate])
+  @@index([activityType])
+}
+
+model Badge {
+  id          String    @id @default(cuid())
+  name        String    @unique
+  description String
+  image       String
+  criteria    String    @db.Text // JSON criteria for earning the badge
+  points      Int       @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  
+  // Relations
+  userBadges  UserBadge[]
+  
+  @@unique([name])
+}
+
+model UserBadge {
+  id          String   @id @default(cuid())
+  userId      String
+  badgeId     String
+  earnedAt    DateTime @default(now())
+  isPinned    Boolean  @default(false)
+  
+  // Relations
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  badge       Badge    @relation(fields: [badgeId], references: [id], onDelete: Cascade)
+  
+  @@unique([userId, badgeId])
+  @@index([earnedAt])
+}
+
+model ActivityLog {
+  id           String       @id @default(cuid())
+  userId       String
+  activityType ActivityType
+  xpEarned     Int          @default(0)
+  description  String?
+  metadata     Json?        // Additional data about the activity
+  ipAddress    String?
+  userAgent    String?
+  createdAt    DateTime     @default(now())
+  
+  // Relations
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@index([userId])
+  @@index([activityType])
+  @@index([createdAt])
+}
+
+model UserGoal {
+  id          String     @id @default(cuid())
+  userId      String
+  title       String
+  description String?    @db.Text
+  targetValue Int
+  currentValue Int       @default(0)
+  isCompleted Boolean   @default(false)
+  completedAt DateTime?
+  expiresAt   DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  
+  // Relations
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@index([userId, isCompleted])
+  @@index([expiresAt])
+}
+
+model Activity {
+  id          String    @id @default(cuid())
+  userId      String
+  type        ActivityType
+  points      Int       @default(0)
+  initiativeId  String?
+  pollId      String?
+  electionId  String?
+  metadata    String?   @db.Text // JSON additional data
+  createdAt   DateTime  @default(now())
+  
+  // Relations
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  initiative    Initiative? @relation(fields: [initiativeId], references: [id])
+  poll        Poll?     @relation(fields: [pollId], references: [id])
+  election    Election? @relation(fields: [electionId], references: [id])
+}
+
+model AuditLog {
+  id          String    @id @default(cuid())
+  action      String
+  entityType  String
+  entityId    String
+  userId      String?
+  metadata    String?   @db.Text // JSON additional data
+  ipfsCid     String?   // IPFS Content Identifier
+  txHash      String?   // Ethereum transaction hash
+  createdAt   DateTime  @default(now())
+}
+
+enum Role {
+  USER
+  ADMIN
+  MODERATOR
+}
+
+enum TagType {
+  COUNTRY
+  STATE
+  CITY
+  ORGANIZATION
+  CUSTOM
+}
+
+enum InitiativeStatus {
+  DRAFT
+  PUBLISHED
+  IN_REVIEW
+  APPROVED
+  REJECTED
+  ARCHIVED
+}
+
+enum GoalStatus {
+  ACTIVE
+  COMPLETED
+  ARCHIVED
+}
+
+enum PollStatus {
+  DRAFT
+  PUBLISHED
+  CLOSED
+  ARCHIVED
+}
+
+enum PollType {
+  SINGLE_CHOICE
+  MULTIPLE_CHOICE
+  RANKED_CHOICE
+  SCALE
+  OPEN_ENDED
+}
+
+model Poll {
+  id          String      @id @default(cuid())
+  title       String      @db.VarChar(255)
+  description String?     @db.Text
+  status      PollStatus  @default(DRAFT)
+  type        PollType    @default(SINGLE_CHOICE)
+  isPublic    Boolean     @default(true)
+  isAnonymous Boolean     @default(false)
+  startDate   DateTime?
+  endDate     DateTime?
+  minSelections Int       @default(1)
+  maxSelections Int       @default(1)
+  createdById  String
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  
+  // Relations
+  createdBy   User        @relation(fields: [createdById], references: [id])
+  options     PollOption[]
+  votes       PollVote[]
+  
+  @@index([createdById])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model PollOption {
+  id          String    @id @default(cuid())
+  pollId      String
+  text        String    @db.Text
+  description String?   @db.Text
+  imageUrl    String?
+  position    Int
+  
+  // Relations
+  poll        Poll      @relation(fields: [pollId], references: [id])
+  votes       PollVote[]
+  
+  @@index([pollId])
+}
+
+model PollVote {
+  id          String    @id @default(cuid())
+  pollId      String
+  optionId    String
+  userId      String
+  rank        Int?      // For ranked choice voting
+  weight      Float?    // For weighted voting
+  metadata    Json?     // Additional voting data
+  createdAt   DateTime  @default(now())
+  
+  // Relations
+  poll        Poll      @relation(fields: [pollId], references: [id])
+  option      PollOption @relation(fields: [optionId], references: [id])
+  user        User      @relation(fields: [userId], references: [id])
+  
+  @@unique([pollId, userId, optionId])
+  @@index([pollId])
+  @@index([optionId])
+  @@index([userId])
+}
+
+enum GoalTimeFrame {
+  DAILY
+  WEEKLY
+  MONTHLY
+  LIFETIME
+}
+
+enum GoalType {
+  PROPOSALS_SIGNED
+  COMMENTS_MADE
+  DAYS_ACTIVE
+  STREAK_MAINTAINED
+  PROPOSALS_CREATED
+  IMPACT_POINTS_EARNED
+}
+
+enum GoalDifficulty {
+  EASY
+  MEDIUM
+  HARD
+  EPIC
+}
+
+model GoalDefinition {
+  id          String   @id @default(cuid())
+  type        GoalType
+  title       String
+  description String   @db.Text
+  target      Int
+  xpReward    Int
+  repeatable  Boolean  @default(false)
+  activityType ActivityType?
+  icon        String?
+  category    String   // engagement, contribution, achievement
+  difficulty  GoalDifficulty @default(MEDIUM)
+  timeFrame   GoalTimeFrame?
+  hidden      Boolean  @default(false)
+  metadata    Json?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([type, timeFrame])
+  @@index([type])
+  @@index([category])
+  @@index([difficulty])
+  @@index([timeFrame])
+}
+
+model UserGoal {
+  id                String      @id @default(cuid())
+  userId            String
+  goalDefinitionId  String
+  type              GoalType
+  target            Int
+  current           Int       @default(0)
+  completed         Boolean   @default(false)
+  completedAt       DateTime?
+  xpReward          Int
+  claimed           Boolean   @default(false)
+  claimedAt         DateTime?
+  timeFrame         GoalTimeFrame
+  progress          Float     @default(0)
+  streakCount       Int?      @default(0)
+  lastIncrementedAt DateTime?
+  recurrenceId      String?
+  nextRecurrenceAt  DateTime?
+  archived          Boolean   @default(false)
+  metadata          Json?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  expiresAt         DateTime?
+
+  // Relations
+  user             User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  goalDefinition   GoalDefinition @relation(fields: [goalDefinitionId], references: [id])
+
+  
+  @@index([userId])
+  @@index([goalDefinitionId])
+  @@index([type])
+  @@index([completed])
+  @@index([timeFrame])
+  @@index([expiresAt])
+  @@index([recurrenceId])
+}
+
+enum ProposalStatus {
+  DRAFT
+  PUBLISHED
+  IN_REVIEW
+  APPROVED
+  REJECTED
+  ARCHIVED
+}
+
+enum PollStatus {
+  DRAFT
+  ACTIVE
+  COMPLETED
+  EXPIRED
+}
+
+enum QuestionType {
+  TEXT
+  MULTIPLE_CHOICE
+  CHECKBOX
+  DROPDOWN
+  SCALE
+}
+
+enum ActivityType {
+  CREATE_INITIATIVE
+  SIGN_INITIATIVE
+  CREATE_POLL
+  RESPOND_POLL
+  CREATE_ELECTION
+  VOTE_ELECTION
+  LOGIN
+  COMPLETE_PROFILE
+  EARN_BADGE
+  DAILY_VISIT
+}
+
+enum ElectionStatus {
+  DRAFT
+  NOMINATION
+  VOTING
+  COMPLETED
+  CANCELLED
+}
+
+model Election {
+  id                String    @id @default(cuid())
+  title             String
+  description       String    @db.Text
+  authorId          String
+  status            ElectionStatus @default(DRAFT)
+  ipfsCid           String?   // IPFS Content Identifier
+  signature         String?   // OpenPGP signature
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  electionDate      DateTime
+  nominationDeadline DateTime
+  requireMajorityApproval Boolean @default(true)
+  
+  // Relations
+  author            User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  tags              ElectionTag[]
+  candidates        Candidate[]
+  votes             Vote[]
+  activities        Activity[]
+}
+
+model ElectionTag {
+  id          String    @id @default(cuid())
+  electionId  String
+  tagId       String
+  createdAt   DateTime  @default(now())
+  
+  // Relations
+  election    Election  @relation(fields: [electionId], references: [id], onDelete: Cascade)
+  tag         Tag       @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@unique([electionId, tagId])
+}
+
+model Proposal {
+  id          String    @id @default(cuid())
+  title       String
+  description String?   @db.Text
+  content     Json      @default("{}")
+  status      String    @default("draft") // draft, published, archived
+  authorId    String
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  publishedAt DateTime?
+  
+  // Relations
+  author      User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  versions    ProposalVersion[]
+  sections    ProposalSection[]
+  collaborators ProposalCollaborator[]
+  activities  Activity[]
+
+  @@index([authorId])
+  @@index([status])
+}
+
+model ProposalSection {
+  id          String    @id @default(cuid())
+  proposalId  String
+  title       String
+  content     String    @db.Text
+  order       Int
+  isLocked    Boolean   @default(false)
+  lockedById  String?
+  lockedAt    DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  
+  // Relations
+  proposal    Proposal  @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  lockedBy    User?     @relation("SectionLocks", fields: [lockedById], references: [id])
+  versions    ProposalSectionVersion[]
+  
+  @@index([proposalId])
+  @@index([lockedById])
+}
+
+model ProposalVersion {
+  id          String    @id @default(cuid())
+  proposalId  String
+  version     Int
+  title       String
+  content     Json
+  authorId    String
+  createdAt   DateTime  @default(now())
+  
+  // Relations
+  proposal    Proposal  @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  author      User      @relation(fields: [authorId], references: [id])
+  sections    ProposalSectionVersion[]
+  
+  @@unique([proposalId, version])
+  @@index([proposalId])
+  @@index([authorId])
+}
+
+model ProposalSectionVersion {
+  id          String    @id @default(cuid())
+  versionId   String
+  sectionId   String
+  title       String
+  content     String    @db.Text
+  order       Int
+  
+  // Relations
+  version     ProposalVersion  @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  section     ProposalSection  @relation(fields: [sectionId], references: [id])
+  
+  @@unique([versionId, sectionId])
+}
+
+model ProposalCollaborator {
+  id          String    @id @default(cuid())
+  proposalId  String
+  userId      String
+  role        String    @default("editor") // editor, viewer, admin
+  invitedAt   DateTime  @default(now())
+  invitedById String
+  acceptedAt  DateTime?
+  
+  // Relations
+  proposal    Proposal  @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  user        User      @relation(fields: [userId], references: [id])
+  invitedBy   User      @relation("ProposalInvitations", fields: [invitedById], references: [id])
+  
+  @@unique([proposalId, userId])
+  @@index([proposalId])
+  @@index([userId])
+}
+
+// Add the relation to the User model
+model User {
+  // ... existing fields ...
+  
+  // Add these relations
+  authoredProposals   Proposal[]  @relation("ProposalAuthors")
+  collaboratedProposals ProposalCollaborator[]
+  lockedSections      ProposalSection[] @relation("SectionLocks")
+  invitedCollaborators ProposalCollaborator[] @relation("ProposalInvitations")
+  proposalVersions    ProposalVersion[]
+}
+
+model Candidate {
+  id          String    @id @default(cuid())
+  electionId  String
+  userId      String
+  bio         String    @db.Text
+  platform    String    @db.Text
+  approved    Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+  
+  // Relations
+  election    Election  @relation(fields: [electionId], references: [id], onDelete: Cascade)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  votes       Vote[]
+  
+  @@unique([electionId, userId])
+}
+
+model Vote {
+  id         String   @id @default(cuid())
+  electionId String
+  candidateId String
+  userId     String
+  rankedChoices String[] // JSON array of candidate IDs in order of preference
+  signature  String?  // OpenPGP signature
+  signedAt   DateTime @default(now())
+  ipAddress  String?
+  userAgent  String?
+  
+  // Relations
+  election   Election @relation(fields: [electionId], references: [id])
+  candidate  Candidate @relation(fields: [candidateId], references: [id])
+  user       User     @relation(fields: [userId], references: [id])
+  
+  @@unique([electionId, userId])
+}
+
+model IdentityVerification {
+  id              String               @id @default(cuid())
+  userId          String
+  status          VerificationStatus  @default(PENDING)
+  rejectionReason String?
+  reviewedAt      DateTime?
+  reviewedById    String?
+  documents       VerificationDocument[]
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+  
+  // Relations
+  user           User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reviewedBy     User?               @relation("VerifiedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
+}
+
+model VerificationDocument {
+  id              String              @id @default(cuid())
+  verificationId  String
+  type            DocumentType
+  url             String
+  mimeType        String
+  size            Int
+  metadata        Json?               @default("{}")
+  createdAt       DateTime            @default(now())
+  
+  // Relations
+  verification    IdentityVerification @relation(fields: [verificationId], references: [id], onDelete: Cascade)
+}
+
+// --- Phase 2 Social Graph and Advanced Workflow Models ---
+
+model Follow {
+  id        String   @id @default(cuid())
+  follower  User     @relation("Following", fields: [followerId], references: [id], onDelete: Cascade)
+  followerId String
+  following User     @relation("Followers", fields: [followingId], references: [id], onDelete: Cascade)
+  followingId String
+  createdAt DateTime @default(now())
+
+  @@unique([followerId, followingId])
+  @@index([followerId])
+  @@index([followingId])
+}
+
+model Delegation {
+  id           String   @id @default(cuid())
+  delegator    User     @relation("Delegator", fields: [delegatorId], references: [id], onDelete: Cascade)
+  delegatorId  String
+  delegatee    User     @relation("Delegatee", fields: [delegateeId], references: [id], onDelete: Cascade)
+  delegateeId  String
+  proposal     Proposal @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  proposalId   String
+  createdAt    DateTime @default(now())
+  expiresAt    DateTime?
+
+  @@unique([delegatorId, delegateeId, proposalId])
+  @@index([delegatorId])
+  @@index([delegateeId])
+}
+
+model Branch {
+  id           String   @id @default(cuid())
+  proposal     Proposal @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  proposalId   String
+  parentId     String?
+  parent       Branch?  @relation("BranchParent", fields: [parentId], references: [id])
+  children     Branch[] @relation("BranchParent")
+  createdAt    DateTime @default(now())
+  title        String
+  description  String?
+
+  @@index([proposalId])
+}
+
+model Merge {
+  id           String   @id @default(cuid())
+  sourceBranch Branch   @relation("SourceBranch", fields: [sourceBranchId], references: [id], onDelete: Cascade)
+  sourceBranchId String
+  targetBranch Branch   @relation("TargetBranch", fields: [targetBranchId], references: [id], onDelete: Cascade)
+  targetBranchId String
+  proposal     Proposal @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  proposalId   String
+  mergedBy     User     @relation(fields: [mergedById], references: [id])
+  mergedById   String
+  mergedAt     DateTime @default(now())
+
+  @@index([sourceBranchId])
+  @@index([targetBranchId])
+  @@index([proposalId])
+}
+
+model Notification {
+  id         String   @id @default(cuid())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId     String
+  type       String
+  message    String
+  read       Boolean  @default(false)
+  data       Json?
+  createdAt  DateTime @default(now())
+
+  @@index([userId])
+  @@index([read])
+}
+
+model Moderation {
+  id         String   @id @default(cuid())
+  moderator  User     @relation(fields: [moderatorId], references: [id], onDelete: Cascade)
+  moderatorId String
+  entityType String
+  entityId   String
+  action     String
+  reason     String?
+  createdAt  DateTime @default(now())
+
+  @@index([moderatorId])
+  @@index([entityType])
+  @@index([entityId])
+}
+
+model Report {
+  id         String   @id @default(cuid())
+  reporter   User     @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+  reporterId String
+  entityType String
+  entityId   String
+  reason     String
+  status     String   @default("pending")
+  createdAt  DateTime @default(now())
+  resolvedAt DateTime?
+  resolvedBy User?    @relation("ReportResolvedBy", fields: [resolvedById], references: [id])
+  resolvedById String?
+
+  @@index([reporterId])
+  @@index([entityType])
+  @@index([entityId])
+}

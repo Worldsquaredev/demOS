@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>MIME Type Test</title>
+</head>
+<body>
+    <h1>Testing JavaScript MIME Types</h1>
+    <div id="result">Loading...</div>
+
+    <script>
+        // This will be displayed if JavaScript is executed correctly
+        document.getElementById('result').textContent = 'JavaScript is working correctly!';
+        
+        // Try to fetch a JavaScript file to check its MIME type
+        fetch('./index.js')
+            .then(response => {
+                const contentType = response.headers.get('content-type');
+                document.getElementById('result').textContent += 
+                    `\n\nFetched index.js with Content-Type: ${contentType}`;
+            })
+            .catch(error => {
+                document.getElementById('result').textContent += 
+                    `\n\nError fetching index.js: ${error.message}`;
+            });
+    </script>
+</body>
+</html>

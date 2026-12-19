@@ -1,0 +1,54 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.backgroundsync'
+version = '0.1.0'
+
+// ADR 084: Tor from tor-android (Guardian Project, BSD-3; C tor 0.4.9.18).
+// Only its native libtor.so is used: it is an executable Tor daemon, which
+// TorNode runs as a child process. (The AAR's Java classes target a newer
+// compile SDK and Java version than this Expo build, and are not needed.)
+// The exact release is fetched from Maven Central and checked against a
+// pinned SHA-256, cross-checked with Central's SHA-1. Nothing binary is
+// committed to the repository.
+def torVersion = '0.4.9.18.1'
+def torSha256 = '85083f2e4dcffdda46849b10cda81cbfaf7e484fb0fad3c23b91ee5f7c9ab061'
+def torDir = new File(buildDir, "tor-android-${torVersion}")
+def torAar = new File(torDir, "tor-android-${torVersion}.aar")
+
+tasks.register('fetchTorAndroid') {
+  outputs.dir new File(torDir, 'jni')
+  doLast {
+    torDir.mkdirs()
+    if (!torAar.exists()) {
+      def url = new URL("https://repo1.maven.org/maven2/info/guardianproject/tor-android/${torVersion}/tor-android-${torVersion}.aar")
+      def part = new File(torDir, 'download.part')
+      url.withInputStream { input -> part.withOutputStream { it << input } }
+      part.renameTo(torAar)
+    }
+    def digest = java.security.MessageDigest.getInstance('SHA-256').digest(torAar.bytes).encodeHex().toString()
+    if (digest != torSha256) {
+      torAar.delete()
+      throw new GradleException("tor-android ${torVersion} checksum mismatch: ${digest}")
+    }
+    copy {
+      from zipTree(torAar)
+      include 'jni/**'
+      into torDir
+    }
+  }
+}
+preBuild.dependsOn 'fetchTorAndroid'
+
+android {
+  namespace 'expo.modules.backgroundsync'
+  defaultConfig { versionCode 1; versionName '0.1.0' }
+  sourceSets { main { jniLibs.srcDirs += ["${torDir}/jni"] } }
+}
+
+dependencies {
+  // OkHttp ships with React Native; Tor requests use it over SOCKS.
+  compileOnly 'com.squareup.okhttp3:okhttp:4.9.2'
+}

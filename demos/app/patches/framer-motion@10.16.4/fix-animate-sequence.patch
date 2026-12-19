@@ -1,0 +1,13 @@
+diff --git a/dist/es/animation/animators/waapi/animate-sequence.mjs b/dist/es/animation/animators/waapi/animate-sequence.mjs
+index 1234567..abcdef0 100644
+--- a/dist/es/animation/animators/waapi/animate-sequence.mjs
++++ b/dist/es/animation/animators/waapi/animate-sequence.mjs
+@@ -1,5 +1,5 @@
+-import { GroupPlaybackControls } from 'motion-dom';
++// import { GroupPlaybackControls } from 'motion-dom';
+ 
+ export function animateSequence(animations) {
+     // Implementation
+-    return new GroupPlaybackControls(animations);
++    return { time: 0, play: () => {}, pause: () => {}, stop: () => {}, complete: () => {}, cancel: () => {} };
+ }

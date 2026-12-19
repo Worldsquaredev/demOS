@@ -1,0 +1,5 @@
+Everyone is permitted to copy and distribute verbatim copies of this document, but changing it is
+not allowed.
+
+(This applies to the license texts in LICENSE and LICENSES/ and to the Developer Certificate of
+Origin in DCO, each as published by its author.)

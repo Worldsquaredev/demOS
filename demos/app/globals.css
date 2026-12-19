@@ -1,0 +1,249 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Fonts (Inter, Plus Jakarta Sans) are linked from the root layout <head>;
+   families are mapped in tailwind.config.ts (font-sans, font-display). */
+
+/*
+ * demOS design tokens. HSL triplets keep shadcn/ui compatibility
+ * (hsl(var(--token) / alpha)). Light mode is "Open clarity"; dark mode is
+ * "Immersive depth". Both share one hierarchy; only the atmosphere changes.
+ * Contrast for key pairs is guarded by lib/design-contrast.test.ts.
+ */
+@layer base {
+  :root {
+    /* Surfaces and text */
+    --background: 230 45% 98%;
+    --foreground: 231 48% 12%;
+    --card: 0 0% 100%;
+    --card-foreground: 231 48% 12%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 231 48% 12%;
+    --surface-2: 230 40% 96%;
+
+    /* Actions */
+    --primary: 262 70% 50%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 230 38% 94%;
+    --secondary-foreground: 231 48% 16%;
+    --muted: 230 33% 95%;
+    --muted-foreground: 230 18% 40%;
+    --accent: 262 72% 96%;
+    --accent-foreground: 262 62% 38%;
+    --destructive: 0 72% 46%;
+    --destructive-foreground: 0 0% 100%;
+    --link: 262 70% 46%;
+
+    /* Lines and focus */
+    --border: 230 30% 89%;
+    --input: 230 14% 58%;
+    --ring: 222 92% 52%;
+
+    /* Status (lifecycle only; never used to favor an option or outcome) */
+    --success: 166 82% 25%;
+    --warning: 31 92% 33%;
+    --info: 214 84% 42%;
+
+    /* Brand stops: decorative ribbons, gradients, and illustrations only */
+    --brand-navy: 231 62% 9%;
+    --brand-blue: 226 92% 58%;
+    --brand-electric: 199 100% 50%;
+    --brand-violet: 262 83% 62%;
+    --brand-teal: 170 72% 42%;
+    --brand-amber: 38 96% 55%;
+    --brand-coral: 16 92% 60%;
+
+    /* Shape */
+    --radius: 1rem;
+
+    /* Elevation: soft, navy-tinted layers */
+    --shadow-xs: 0 1px 2px hsl(231 50% 20% / 0.06);
+    --shadow-sm: 0 1px 2px hsl(231 50% 20% / 0.06), 0 4px 12px -6px hsl(231 50% 20% / 0.12);
+    --shadow-md: 0 1px 2px hsl(231 50% 20% / 0.06), 0 12px 28px -14px hsl(231 50% 20% / 0.22);
+    --shadow-lg: 0 2px 4px hsl(231 50% 20% / 0.05), 0 28px 56px -28px hsl(262 55% 30% / 0.32);
+    --highlight: inset 0 1px 0 hsl(0 0% 100% / 0.7);
+
+    /* Motion */
+    --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --ease-in: cubic-bezier(0.4, 0, 1, 1);
+    --dur-1: 120ms;
+    --dur-2: 200ms;
+    --dur-3: 320ms;
+    --dur-4: 600ms;
+
+    color-scheme: light;
+  }
+
+  .dark {
+    --background: 231 55% 6%;
+    --foreground: 228 60% 96%;
+    --card: 231 46% 10%;
+    --card-foreground: 228 60% 96%;
+    --popover: 231 44% 11%;
+    --popover-foreground: 228 60% 96%;
+    --surface-2: 231 40% 14%;
+
+    --primary: 258 92% 76%;
+    --primary-foreground: 231 55% 8%;
+    --secondary: 231 36% 16%;
+    --secondary-foreground: 228 60% 94%;
+    --muted: 231 36% 14%;
+    --muted-foreground: 228 24% 72%;
+    --accent: 258 40% 20%;
+    --accent-foreground: 258 95% 88%;
+    --destructive: 0 84% 66%;
+    --destructive-foreground: 231 55% 8%;
+    --link: 258 95% 80%;
+
+    --border: 231 32% 20%;
+    --input: 231 20% 48%;
+    --ring: 199 100% 60%;
+
+    --success: 162 68% 56%;
+    --warning: 38 95% 64%;
+    --info: 210 95% 72%;
+
+    /* Elevation: depth plus a faint luminous top edge */
+    --shadow-xs: 0 1px 2px hsl(231 70% 2% / 0.5);
+    --shadow-sm: 0 1px 2px hsl(231 70% 2% / 0.5), 0 6px 16px -8px hsl(231 80% 2% / 0.7);
+    --shadow-md: 0 2px 4px hsl(231 70% 2% / 0.4), 0 16px 36px -18px hsl(231 80% 2% / 0.85);
+    --shadow-lg: 0 2px 6px hsl(231 70% 2% / 0.4), 0 32px 64px -28px hsl(258 80% 25% / 0.55);
+    --highlight: inset 0 1px 0 hsl(0 0% 100% / 0.06);
+
+    color-scheme: dark;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    -webkit-tap-highlight-color: transparent;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-display tracking-tight;
+  }
+
+  ::selection {
+    background: hsl(var(--primary) / 0.22);
+  }
+
+  a {
+    text-underline-offset: 3px;
+  }
+}
+
+@layer components {
+  /* Gradient text for rare, celebrated brand moments (marketing only). */
+  .text-gradient-brand {
+    background-image: linear-gradient(100deg, hsl(var(--brand-amber)), hsl(var(--brand-coral)) 50%, hsl(var(--brand-violet)));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .bg-brand-gradient {
+    background-image: linear-gradient(135deg, hsl(258 80% 56%), hsl(226 88% 54%) 60%, hsl(205 95% 48%));
+  }
+
+  /* Deep navy stage used by the public hero and auth screens. */
+  .bg-night {
+    background-color: hsl(var(--brand-navy));
+    background-image:
+      radial-gradient(120% 80% at 85% 0%, hsl(258 85% 45% / 0.45), transparent 60%),
+      radial-gradient(90% 70% at 0% 30%, hsl(226 90% 45% / 0.35), transparent 60%),
+      radial-gradient(80% 60% at 50% 100%, hsl(16 92% 50% / 0.18), transparent 70%);
+  }
+
+  /* Layered surface with a subtle top highlight. */
+  .surface {
+    @apply rounded-2xl border bg-card text-card-foreground;
+    box-shadow: var(--highlight), var(--shadow-sm);
+  }
+
+  .surface-raised {
+    @apply rounded-2xl border bg-card text-card-foreground;
+    box-shadow: var(--highlight), var(--shadow-md);
+  }
+
+  .surface-glass {
+    background: hsl(var(--card) / 0.78);
+    -webkit-backdrop-filter: blur(16px) saturate(140%);
+    backdrop-filter: blur(16px) saturate(140%);
+  }
+
+  .focus-ring {
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background;
+  }
+
+  /* Horizontal scrollers (chips, tabs, carousels) without visible scrollbars. */
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* ---- Legacy utilities still used by unlinked legacy pages ---- */
+.hero-gradient {
+  background: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(var(--primary)/0.8) 100%);
+}
+
+.card-hover {
+  transition: all 0.3s ease;
+}
+
+.card-hover:hover {
+  transform: translateY(-5px);
+  box-shadow: var(--shadow-md);
+}
+
+.badge-glow {
+  animation: glow 2s infinite alternate;
+}
+
+@keyframes glow {
+  from {
+    box-shadow: 0 0 5px -5px hsl(var(--primary));
+  }
+  to {
+    box-shadow: 0 0 20px -5px hsl(var(--primary));
+  }
+}
+
+.count-up {
+  counter-reset: count 0;
+  animation: count-up 2s forwards;
+}
+
+@keyframes count-up {
+  from {
+    counter-increment: count 0;
+  }
+  to {
+    counter-increment: count var(--value);
+  }
+}
+
+.count-up::after {
+  content: counter(count);
+}
+
+/* SUPPORT NEXTJS ERROR UI */
+nextjs-portal {
+  display: none;
+}

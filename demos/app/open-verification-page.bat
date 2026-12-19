@@ -1,0 +1,3 @@
+@echo off
+echo Opening Identity Verification page...
+start http://localhost:3000/identity/verification

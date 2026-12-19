@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>{{title}}</title></head>
+<body>
+<h1>{{title}}</h1>
+<p>Initiative</p>
+{{#if watermark.text}}<p>{{watermark.text}}</p>{{/if}}
+<p>Author: {{metadata.submittedBy}}</p>
+<p>Created: {{createdAt}}</p>
+{{#if content}}<p>{{content}}</p>{{/if}}
+{{#each sections}}
+<h2>{{title}}</h2>
+<p>{{content}}</p>
+{{/each}}
+<h2>Document metadata</h2>
+<p>Document ID: {{id}}</p>
+<p>Version: {{metadata.documentVersion}}</p>
+<p>Status: {{metadata.status}}</p>
+<p>Updated: {{updatedAt}}</p>
+<p>Exported: {{exportDate}}</p>
+</body>
+</html>

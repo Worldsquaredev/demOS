@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<!--
+  demOS link-preview image (1200x1200), centered-mark variant chosen by
+  the owner. The 1200x630 stage is cropped at the sides to its central
+  630x630 square, then scaled up. site/scripts/render-og.mjs replaces the double-underscore
+  font and logo placeholders with base64 data URLs so the render is
+  deterministic and offline, then screenshots it with headless Edge.
+-->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 800;
+  src: url('__FONT_JAKARTA_800__') format('truetype');
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 700;
+  src: url('__FONT_INTER_700__') format('truetype');
+}
+
+:root {
+  --brand-navy: 231 62% 9%;
+  /* .badge-beta warning tokens, dark theme */
+  --warning-dark: 38 95% 64%;
+}
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 1200px;
+  height: 1200px;
+  overflow: hidden;
+}
+body {
+  font-family: 'Inter', 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.frame {
+  width: 630px;
+  height: 630px;
+  overflow: hidden;
+  transform: scale(calc(1200 / 630));
+  transform-origin: 0 0;
+}
+
+.stage {
+  position: relative;
+  left: -285px;
+  width: 1200px;
+  height: 630px;
+  overflow: hidden;
+}
+
+/* Navy stage, verbatim .act-hero / .bg-night. */
+.stage-navy {
+  background-color: hsl(var(--brand-navy));
+  background-image:
+    radial-gradient(120% 80% at 85% 0%, hsl(258 85% 45% / 0.45), transparent 60%),
+    radial-gradient(90% 70% at 0% 30%, hsl(226 90% 45% / 0.35), transparent 60%),
+    radial-gradient(80% 60% at 50% 100%, hsl(16 92% 50% / 0.18), transparent 70%);
+}
+
+.ribbons-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.ribbons-full { position: absolute; inset: 0; }
+
+/* The pillar mark as a CSS mask (same technique as the app LogoMark). */
+.pillar-mask {
+  display: inline-block;
+  flex-shrink: 0;
+  background: #fff;
+  -webkit-mask-image: url('__LOGO_PNG__');
+  mask-image: url('__LOGO_PNG__');
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+}
+
+.wordmark {
+  font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+/* .badge-beta (site): uppercase warning pill. */
+.beta {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid;
+  border-radius: 999px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  line-height: 1.4;
+  background: hsl(var(--warning-dark) / 0.14);
+  border-color: hsl(var(--warning-dark) / 0.35);
+  color: hsl(var(--warning-dark));
+  font-size: 22px;
+  padding: 3px 14px;
+}
+
+.mark-content {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  /* Scaled so the blank band around the content is about 100px of the
+     1200px image on every side. */
+  transform: translate(-50%, -50%) scale(1.265);
+  width: 630px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.mark-content .pillar-mask { width: 200px; height: 200px; margin-bottom: 26px; }
+.mark-row {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 26px;
+}
+.mark-row .wordmark { font-size: 84px; color: #fff; }
+.tagline {
+  font-family: 'Inter', sans-serif;
+  font-weight: 700;
+  font-size: 40px;
+  line-height: 1.25;
+  color: #fff;
+  margin: 0;
+}
+</style>
+</head>
+<body>
+
+<div class="frame">
+<section class="stage stage-navy">
+  <div class="ribbons-full" aria-hidden="true">
+    <svg class="ribbons-svg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <linearGradient id="m-warm" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="hsl(262 83% 62%)" />
+          <stop offset="45%" stop-color="hsl(16 92% 60%)" />
+          <stop offset="100%" stop-color="hsl(38 96% 58%)" />
+        </linearGradient>
+        <linearGradient id="m-cool" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="hsl(199 100% 55%)" />
+          <stop offset="55%" stop-color="hsl(226 92% 62%)" />
+          <stop offset="100%" stop-color="hsl(262 83% 66%)" />
+        </linearGradient>
+        <linearGradient id="m-teal" x1="0" y1="1" x2="1" y2="0">
+          <stop offset="0%" stop-color="hsl(170 72% 45%)" />
+          <stop offset="100%" stop-color="hsl(199 100% 55%)" />
+        </linearGradient>
+      </defs>
+      <g opacity="0.55">
+        <path d="M1500 110 C1180 150 1040 420 760 470 S260 560 -60 860" fill="none" stroke="url(#m-warm)" stroke-width="120" stroke-linecap="round" opacity="0.16" />
+        <path d="M1500 110 C1180 150 1040 420 760 470 S260 560 -60 860" fill="none" stroke="url(#m-warm)" stroke-width="30" stroke-linecap="round" opacity="0.32" />
+        <path d="M1500 96 C1180 136 1040 404 760 452 S260 540 -60 842" fill="none" stroke="white" stroke-width="2" opacity="0.5" />
+      </g>
+      <g opacity="0.5">
+        <path d="M-80 250 C220 170 420 330 640 360 S1120 300 1520 520" fill="none" stroke="url(#m-cool)" stroke-width="100" stroke-linecap="round" opacity="0.14" />
+        <path d="M-80 250 C220 170 420 330 640 360 S1120 300 1520 520" fill="none" stroke="url(#m-cool)" stroke-width="22" stroke-linecap="round" opacity="0.3" />
+      </g>
+      <g opacity="0.5">
+        <path d="M880 990 C1040 770 1240 700 1520 720" fill="none" stroke="url(#m-teal)" stroke-width="20" stroke-linecap="round" opacity="0.3" />
+        <path d="M-60 650 C300 600 520 710 820 640 S1300 520 1520 300" fill="none" stroke="url(#m-warm)" stroke-width="8" stroke-linecap="round" opacity="0.28" />
+      </g>
+    </svg>
+  </div>
+  <div class="mark-content">
+    <span class="pillar-mask" aria-hidden="true"></span>
+    <div class="mark-row">
+      <span class="wordmark">demOS</span>
+      <span class="beta">beta</span>
+    </div>
+    <p class="tagline">Turn shared dreams<br>into shared decisions</p>
+  </div>
+</section>
+</div>
+
+</body>
+</html>

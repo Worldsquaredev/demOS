@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>demOS: an introduction for your group</title>
+<style>
+@font-face { font-family: 'Jakarta'; font-weight: 800; src: url(__FONT_JAKARTA_800__) format('truetype'); }
+@font-face { font-family: 'Jakarta'; font-weight: 700; src: url(__FONT_JAKARTA_700__) format('truetype'); }
+@font-face { font-family: 'Inter'; font-weight: 400; src: url(__FONT_INTER_400__) format('truetype'); }
+@font-face { font-family: 'Inter'; font-weight: 600; src: url(__FONT_INTER_600__) format('truetype'); }
+@page { size: Letter; margin: 0.75in; }
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font-family: 'Inter', sans-serif; font-size: 11.5pt; line-height: 1.5; color: #14173a; }
+.brand { display: flex; align-items: center; gap: 10pt; }
+.mark { width: 34pt; height: 34pt; background: #14173a; -webkit-mask: url(__LOGO_PNG__) center / contain no-repeat; mask: url(__LOGO_PNG__) center / contain no-repeat; }
+.word { font-family: 'Jakarta'; font-weight: 800; font-size: 22pt; letter-spacing: -0.02em; }
+.beta { font-size: 8pt; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; border: 1pt solid #14173a; border-radius: 99pt; padding: 1pt 6pt; }
+h1 { font-family: 'Jakarta'; font-weight: 800; font-size: 30pt; line-height: 1.08; letter-spacing: -0.03em; margin: 26pt 0 8pt; }
+.lede { font-size: 13.5pt; margin: 0 0 18pt; }
+.rule { height: 3pt; border: 0; border-radius: 99pt; margin: 0 0 16pt; background: linear-gradient(100deg, #f5a623, #f2734a 50%, #7c4ddb); }
+h2 { font-family: 'Jakarta'; font-weight: 700; font-size: 14pt; letter-spacing: -0.01em; margin: 16pt 0 4pt; }
+p { margin: 0; }
+.foot { display: flex; align-items: center; justify-content: space-between; gap: 18pt; margin-top: 22pt; border-top: 1pt solid #14173a; padding-top: 14pt; }
+.url { font-family: 'Jakarta'; font-weight: 800; font-size: 18pt; color: #14173a; text-decoration: none; }
+.foot p { font-size: 10pt; margin-top: 4pt; }
+.qr { width: 1.35in; height: 1.35in; flex-shrink: 0; }
+.qr svg { display: block; width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+<div class="brand"><span class="mark"></span><span class="word">demOS</span><span class="beta">Beta</span></div>
+<h1>Turn shared dreams into shared decisions.</h1>
+<p class="lede">demOS makes it easier for people to organize effectively, together.</p>
+<hr class="rule">
+<h2>What could your group accomplish together?</h2>
+<p>Give members a way to contribute between meetings. Compare proposals, choose representatives and keep a shared record of what you decided and who agreed to follow through.</p>
+<h2>How it works</h2>
+<p>Start with an idea. Members can ask questions, suggest changes and put forward alternatives. Your group can decide by consent or vote under its own rules. Record the outcome, agree on responsibilities and set a date to see how things worked out.</p>
+<h2>Privacy and accountability</h2>
+<p>Private community content is encrypted for members. Voting is anonymous by default. Members can see the rules, follow decisions and challenge an outcome.</p>
+<h2>Explore demOS</h2>
+<p>Free for Windows and Android · Beta. Try the voting example at demos.us.com without an account. Keep using your established procedures for official decisions and elections.</p>
+<div class="foot">
+  <div><a class="url" href="https://demos.us.com">https://demos.us.com</a><p>Scan the code or type the address.</p></div>
+  <div class="qr" role="img" aria-label="QR code for https://demos.us.com">__QR_SVG__</div>
+</div>
+</body>
+</html>

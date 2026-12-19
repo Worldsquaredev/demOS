@@ -1,0 +1,86 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install repo-root dependencies
+        run: npm install --no-save --no-package-lock --ignore-scripts --workspaces=false
+      - name: Install app dependencies
+        working-directory: demos/app
+        run: npm ci
+      - name: Install storage-layer dependencies
+        working-directory: demos
+        run: npm ci
+      # The release-kit NOTICE test reads the installed Android packages' licences.
+      - name: Install Android app dependencies
+        working-directory: packages
+        run: npm ci -w mobile --ignore-scripts --no-audit --no-fund
+      - name: Type-check
+        working-directory: demos/app
+        run: npm run type-check
+      - name: Test
+        working-directory: demos
+        run: npx jest --config jest.config.cjs
+      - name: Build
+        working-directory: demos/app
+        run: npm run build
+
+  # License, provenance and secret checks (CONTRIBUTING.md, RELEASING.md).
+  compliance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Dependency licenses (npm lockfiles)
+        run: node scripts/oss/license-audit.mjs
+      - name: REUSE compliance
+        run: pipx run reuse==6.3.0 lint
+      - name: Secret scan (gitleaks)
+        env:
+          GITLEAKS_VERSION: 8.30.1
+        run: |
+          base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
+          curl -fsSLO "${base}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -fsSL "${base}/gitleaks_${GITLEAKS_VERSION}_checksums.txt" | grep "linux_x64.tar.gz" | sha256sum -c -
+          tar -xzf "gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" gitleaks
+          ./gitleaks git --redact --no-banner .
+
+  # Every commit in a pull request carries a Developer Certificate of Origin
+  # sign-off (DCO, CONTRIBUTING.md).
+  dco:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check Signed-off-by on every commit
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          missing=0
+          for c in $(git rev-list --no-merges "$BASE..$HEAD"); do
+            if ! git log -1 --format=%B "$c" | grep -qiE '^Signed-off-by: .+ <.+>'; then
+              echo "::error::Commit $c has no Signed-off-by line (use git commit -s)"
+              missing=1
+            fi
+          done
+          exit $missing

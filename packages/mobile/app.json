@@ -1,0 +1,36 @@
+{
+  "expo": {
+    "name": "demOS",
+    "slug": "demos-mobile",
+    "version": "0.1.7",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "scheme": "demos",
+    "platforms": [
+      "android",
+      "ios"
+    ],
+    "entryPoint": "./index.js",
+    "android": {
+      "package": "org.demos.mobile",
+      "versionCode": 8,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/launcher-foreground.png",
+        "backgroundColor": "#FFFFFF"
+      },
+      "edgeToEdgeEnabled": true,
+      "permissions": ["ACCESS_NETWORK_STATE"]
+    },
+    "ios": {
+      "bundleIdentifier": "org.demos.mobile",
+      "supportsTablet": true
+    },
+    "description": "demOS mobile node \u2014 your community's record, held on your device.",
+    "plugins": [
+      "./plugins/with-cleartext-traffic.js",
+      "./plugins/with-release-signing.js",
+      "./plugins/with-entry-file.js",
+      "./plugins/with-extracted-native-libs.js"
+    ]
+  }
+}

@@ -1,0 +1,69 @@
+/*
+ * Accessibility layer, aligned with the design system.
+ * Replaces the earlier global overrides (per-element font sizes, a hard-coded
+ * focus outline on every click, and automatic margins between adjacent links
+ * and buttons), which broke type scale inheritance and stacked layouts.
+ * Touch-target sizing now lives in the components themselves.
+ */
+
+/* Optional text-size preference (classes set by the accessibility provider).
+   Scales rem units instead of overriding every element's font size. */
+html.text-size-large {
+  font-size: 112.5%;
+}
+
+html.text-size-x-large {
+  font-size: 125%;
+}
+
+/* Opt-in high contrast */
+html.high-contrast {
+  filter: contrast(1.25);
+}
+
+/* Reduced motion: honor the OS preference and the opt-in class. Motion is
+   never the only way information is conveyed, so it is safe to remove. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+html.reduced-motion *,
+html.reduced-motion *::before,
+html.reduced-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* Keyboard focus: a clear ring for keyboard users only. Components that draw
+   their own focus ring opt out with focus-visible:outline-none. */
+:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+
+/* Skip link: hidden until focused */
+.skip-to-content {
+  position: absolute;
+  left: 0.75rem;
+  top: -100px;
+  z-index: 100;
+  padding: 0.625rem 1rem;
+  border-radius: 0.75rem;
+  background: hsl(var(--foreground));
+  color: hsl(var(--background));
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.skip-to-content:focus {
+  top: 0.75rem;
+}

@@ -1,0 +1,21 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-FileCopyrightText: 2025-2026 Josef Sellers and demOS contributors
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.qrscanner'
+version = '0.1.0'
+
+android {
+  namespace 'expo.modules.qrscanner'
+  defaultConfig { versionCode 1; versionName '0.1.0' }
+}
+
+dependencies {
+  // Free QR scanning (Apache-2.0, built on ZXing core). Replaces expo-camera,
+  // whose barcode scanning pulls in Google's proprietary ML Kit and Play
+  // services libraries (docs/legal/DEPENDENCY_LICENSE_AUDIT.md).
+  implementation 'com.journeyapps:zxing-android-embedded:4.3.0'
+}

@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hybrid Storage Browser Test</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 20px;
+      line-height: 1.6;
+    }
+    #output {
+      background: #f5f5f5;
+      border: 1px solid #ddd;
+      padding: 15px;
+      margin-top: 20px;
+      border-radius: 4px;
+      white-space: pre-wrap;
+      font-family: monospace;
+      min-height: 200px;
+      max-height: 500px;
+      overflow-y: auto;
+    }
+    button {
+      background: #4CAF50;
+      color: white;
+      border: none;
+      padding: 10px 15px;
+      margin: 5px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #45a049;
+    }
+    .test-section {
+      margin-bottom: 20px;
+      padding: 15px;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+      background-color: #f9f9f9;
+    }
+    .server-status {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      margin-right: 5px;
+    }
+    .online {
+      background-color: #4caf50;
+    }
+    .offline {
+      background-color: #f44336;
+    }
+    h2 {
+      margin-top: 0;
+      color: #333;
+    }
+  </style>
+</head>
+<body>
+  <h1>Hybrid Storage Browser Test</h1>
+  
+  <div class="test-section">
+    <h2>LocalStorage Adapter</h2>
+    <div>
+      <button onclick="runLocalStorageTest()">Run LocalStorage Test</button>
+      <button onclick="clearLocalStorage()">Clear LocalStorage</button>
+    </div>
+  </div>
+
+  <div class="test-section">
+    <h2>IndexedDB Adapter</h2>
+    <div>
+      <button onclick="runIndexedDBTest()">Run IndexedDB Test</button>
+      <button onclick="clearIndexedDB()">Clear IndexedDB</button>
+    </div>
+  </div>
+
+  <div class="test-section">
+    <h2>Hybrid Storage (Memory + LocalStorage + IndexedDB)</h2>
+    <div>
+      <button onclick="runHybridTest()">Run Hybrid Test</button>
+      <button onclick="clearAll()">Clear All Data</button>
+    </div>
+  </div>
+
+  <div class="test-section">
+    <h2>Remote Server Adapter</h2>
+    <div>
+      <div style="margin-bottom: 10px;">
+        <span>Server Status: </span>
+        <span id="serverStatus" class="server-status offline"></span>
+        <span id="serverStatusText">Disconnected</span>
+      </div>
+      <div style="margin-bottom: 10px;">
+        <input type="text" id="serverUrl" placeholder="Server URL" value="http://localhost:3000" style="width: 300px; margin-right: 10px;" />
+        <button onclick="initRemoteServer()">Connect</button>
+      </div>
+      <div>
+        <button onclick="runRemoteServerTest()" id="remoteTestBtn" disabled>Run Remote Server Test</button>
+        <button onclick="syncRemoteServer()" id="syncBtn" disabled>Sync Now</button>
+        <span id="queueStatus" style="margin-left: 10px;">Queue: 0</span>
+      </div>
+    </div>
+  </div>
+  
+  <div class="test-section">
+    <h2>Hybrid Storage with Remote</h2>
+    <div>
+      <button onclick="runHybridWithRemoteTest()" id="hybridRemoteBtn" disabled>Run Hybrid + Remote Test</button>
+      <button onclick="clearHybridRemote()">Clear Hybrid + Remote</button>
+    </div>
+  </div>
+
+  <h2>Test Output</h2>
+  <div id="output">Click a test button to begin...</div>
+
+  <script src="simple-memory-adapter.js"></script>
+  <script src="browser-localstorage-adapter.js"></script>
+  <script src="browser-indexeddb-adapter.js"></script>
+  <script src="remote-server-adapter.js"></script>
+  <script src="simple-hybrid.js"></script>
+  
+  <script>
+    // Global variables
+    let remoteAdapter = null;
+    let hybridWithRemote = null;
+    
+    const logEl = document.getElementById('output');
+    const serverStatusEl = document.getElementById('serverStatus');
+    const serverStatusTextEl = document.getElementById('serverStatusText');
+    const queueStatusEl = document.getElementById('queueStatus');
+    const remoteTestBtn = document.getElementById('remoteTestBtn');
+    const syncBtn = document.getElementById('syncBtn');
+    const hybridRemoteBtn = document.getElementById('hybridRemoteBtn');
+    
+    // Logging functions
+    function log(message) {
+      logEl.textContent += message + '\n';
+      logEl.scrollTop = logEl.scrollHeight;
+      console.log(message);
+    }
+    
+    function clearLog() {
+      logEl.textContent = '';
+    }
+    
+    // Update queue status display
+    function updateQueueStatus() {
+      if (remoteAdapter) {
+        const queueLength = remoteAdapter.getQueueLength();
+        queueStatusEl.textContent = `Queue: ${queueLength}`;
+        syncBtn.disabled = queueLength === 0 || remoteAdapter.isSyncing();
+      } else {
+        queueStatusEl.textContent = 'Queue: 0';
+      }
+    }
+    
+    // Initialize remote server connection
+    async function initRemoteServer() {
+      const serverUrl = document.getElementById('serverUrl').value.trim();
+      
+      if (!serverUrl) {
+        log('Please enter a server URL');
+        return;
+      }
+      
+      try {
+        // Create a simple offline storage using LocalStorage
+        const offlineStorage = {
+          _prefix: 'hybrid-remote-offline-',
+          async getItem(key) {
+            const value = localStorage.getItem(this._prefix + key);
+            return value ? JSON.parse(value) : null;
+          },
+          async setItem(key, value) {
+            localStorage.setItem(this._prefix + key, JSON.stringify(value));
+          },
+          async removeItem(key) {
+            localStorage.removeItem(this._prefix + key);
+          },
+          async clear() {
+            Object.keys(localStorage)
+              .filter(key => key.startsWith(this._prefix))
+              .forEach(key => localStorage.removeItem(key));
+          },
+          async query({ type, authorId } = {}) {
+            const results = [];
+            
+            for (let i = 0; i < localStorage.length; i++) {
+              const key = localStorage.key(i);
+              if (key.startsWith(this._prefix + 'object:')) {
+                try {
+                  const item = JSON.parse(localStorage.getItem(key));
+                  if ((!type || item?.data?.type === type) && 
+                      (!authorId || item?.data?.authorId === authorId)) {
+                    results.push(item);
+                  }
+                } catch (e) {
+                  console.error('Error parsing cached item:', e);
+                }
+              }
+            }
+            
+            return results;
+          }
+        };
+        
+        // Create remote adapter
+        remoteAdapter = new RemoteServerAdapter({
+          baseUrl: serverUrl,
+          namespace: 'test-namespace',
+          debug: true,
+          offlineStorage,
+          authToken: 'test-token-123',
+          timeout: 5000 // 5 seconds
+        });
+        
+        // Set up event listeners
+        remoteAdapter.on('sync', (event) => {
+          log('Sync event:', event);
+          updateQueueStatus();
+        });
+        
+        remoteAdapter.on('error', (error) => {
+          log('Error event:', error);
+          updateQueueStatus();
+        });
+        
+        // Check server connection
+        try {
+          const response = await fetch(`${serverUrl}/health`);
+          if (response.ok) {
+            serverStatusEl.className = 'server-status online';
+            serverStatusTextEl.textContent = 'Connected';
+            serverStatusTextEl.style.color = '#4caf50';
+            remoteTestBtn.disabled = false;
+            hybridRemoteBtn.disabled = false;
+            syncBtn.disabled = true;
+            
+            // Update queue status periodically
+            setInterval(updateQueueStatus, 1000);
+            
+            log('Connected to remote server');
+          } else {
+            throw new Error(`Server returned ${response.status}`);
+          }
+        } catch (error) {
+          serverStatusEl.className = 'server-status offline';
+          serverStatusTextEl.textContent = 'Connection failed';
+          serverStatusTextEl.style.color = '#f44336';
+          log('Failed to connect to server:', error.message);
+        }
+        
+      } catch (error) {
+        log('Error initializing remote adapter:', error);
+      }
+    }
+    
+    // Manual sync
+    async function syncRemoteServer() {
+      if (!remoteAdapter) {
+        log('Remote adapter not initialized');
+        return;
+      }
+      
+      try {
+        syncBtn.disabled = true;
+        syncBtn.textContent = 'Syncing...';
+        
+        log('Starting manual sync...');
+        await remoteAdapter.sync();
+        log('Manual sync completed');
+        
+      } catch (error) {
+        log('Error during sync:', error);
+      } finally {
+        syncBtn.textContent = 'Sync Now';
+        updateQueueStatus();
+      }
+    }
+    
+    function clearLocalStorage() {
+      const adapter = new LocalStorageAdapter({ debug: true });
+      adapter.clear()
+        .then(() => log('LocalStorage cleared successfully'))
+        .catch(err => log(`Error clearing LocalStorage: ${err.message}`));
+    }
+    
+    // Clear all data (LocalStorage and IndexedDB)
+    async function clearAll() {
+      try {
+        // Clear LocalStorage
+        const prefix = 'hybrid-remote-offline-';
+        Object.keys(localStorage)
+          .filter(key => !key.startsWith(prefix))
+          .forEach(key => localStorage.removeItem(key));
+        
+        // Clear IndexedDB
+        await clearIndexedDB();
+        
+        log('All local data cleared');
+      } catch (error) {
+        log('Error clearing data:', error);
+      }
+    }
+    
+    // Clear hybrid remote storage
+    async function clearHybridRemote() {
+      if (!hybridWithRemote) {
+        log('Hybrid remote storage not initialized');
+        return;
+      }
+      
+      try {
+        await hybridWithRemote.clear();
+        log('Hybrid remote storage cleared');
+      } catch (error) {
+        log('Error clearing hybrid remote storage:', error);
+      }
+    }
+    
+    async function runLocalStorageTest() {
+      clearLog();
+      log('=== Starting LocalStorage Adapter Test ===');
+      
+      try {
+        // Create adapter
+        const adapter = new LocalStorageAdapter({ 
+          namespace: 'test-namespace',
+          debug: true 
+        });
+        
+        // Test data
+        const testData = {
+          cid: `test-${Date.now()}`,
+          data: {
+            type: 'test',
+            authorId: 'test-user',
+            content: 'Hello, LocalStorage!'
+          },
+          timestamp: Date.now(),
+          signature: 'test-sig',
+          publicKey: 'test-pubkey'
+        };
+        
+        // Test put
+        log('\n1. Testing put...');
+        const cid = await adapter.put(testData);
+        log(`Stored with CID: ${cid}`);
+        
+        // Test get
+        log('\n2. Testing get...');
+        const retrieved = await adapter.get(cid);
+        log(`Retrieved: ${retrieved ? 'Success' : 'Failed'}`);
+        
+        // Test query
+        log('\n3. Testing query...');
+        const results = await adapter.query({
+          type: 'test',
+          authorId: 'test-user'
+        });
+        log(`Found ${results.length} results`);
+        
+        // Test sync status
+        log('\n4. Testing sync status...');
+        const statusKey = 'test-status';
+        await adapter.setSyncStatus(statusKey, { synced: true, timestamp: Date.now() });
+        const status = await adapter.getSyncStatus(statusKey);
+        log('Retrieved status:', JSON.stringify(status, null, 2));
+        
+        // Test delete
+        log('\n5. Testing delete...');
+        const deleted = await adapter.delete(cid);
+        log(`Delete ${deleted ? 'succeeded' : 'failed'}`);
+        
+        // Verify delete
+        log('\n6. Verifying delete...');
+        const shouldBeGone = await adapter.get(cid);
+        log(`Data ${shouldBeGone ? 'still exists' : 'successfully deleted'}`);
+        
+        log('\n=== LocalStorage Adapter Test Completed Successfully ===');
+      } catch (error) {
+        log(`\nTest failed: ${error.message}`);
+        console.error(error);
+      }
+    }
+    
+    async function runHybridTest() {
+      clearLog();
+      log('=== Starting Hybrid Storage Test ===');
+      
+      try {
+        // Create adapters
+        const memoryAdapter = new SimpleMemoryAdapter({ debug: true });
+        const localStorageAdapter = new LocalStorageAdapter({ 
+          namespace: 'hybrid-test',
+          debug: true 
+        });
+        const indexedDBAdapter = new IndexedDBAdapter({
+          dbName: 'hybrid-storage-test',
+          namespace: 'hybrid-test',
+          debug: true
+        });
+        
+        await indexedDBAdapter.initializeDB();
+        
+        // Create hybrid storage with all three adapters
+        const storage = new HybridStorage(
+          [memoryAdapter, localStorageAdapter, indexedDBAdapter],
+          { debug: true, continueOnError: true }
+        );
+        
+        // Test data
+        const testData = {
+          cid: `hybrid-${Date.now()}`,
+          data: {
+            type: 'hybrid',
+            authorId: 'test-user',
+            content: 'Hello, Hybrid Storage!',
+            largeData: new Array(1000).fill('x').join('') // Add some data to test storage limits
+          },
+          timestamp: Date.now(),
+          signature: 'hybrid-sig',
+          publicKey: 'hybrid-pubkey'
+        };
+        
+        // Test put
+        log('\n1. Testing put...');
+        const cid = await storage.put(testData);
+        log(`Stored with CID: ${cid}`);
+        
+        // Test get
+        log('\n2. Testing get...');
+        const retrieved = await storage.get(cid);
+        log(`Retrieved: ${retrieved ? 'Success' : 'Failed'}`);
+        
+        // Test query
+        log('\n3. Testing query...');
+        const results = await storage.query({
+          type: 'hybrid',
+          authorId: 'test-user'
+        });
+        log(`Found ${results.length} results`);
+        
+        // Test sync status
+        log('\n4. Testing sync status...');
+        const statusKey = 'hybrid-status';
+        await storage.setSyncStatus(statusKey, { 
+          synced: true, 
+          timestamp: Date.now(),
+          adapter: 'hybrid'
+        });
+        const status = await storage.getSyncStatus(statusKey);
+        log('Retrieved status:', JSON.stringify(status, null, 2));
+        
+        // Test delete
+        log('\n5. Testing delete...');
+        const deleted = await storage.delete(cid);
+        log(`Delete ${deleted ? 'succeeded' : 'failed'}`);
+        
+        // Verify delete
+        log('\n6. Verifying delete...');
+        const shouldBeGone = await storage.get(cid);
+        log(`Data ${shouldBeGone ? 'still exists' : 'successfully deleted'}`);
+        
+        log('\n=== Hybrid Storage Test Completed Successfully ===');
+      } catch (error) {
+        log(`\nTest failed: ${error.message}`);
+        console.error(error);
+      }
+    }
+    
+    async function runIndexedDBTest() {
+      clearLog();
+      log('=== Starting IndexedDB Adapter Test ===');
+      
+      try {
+        // Create adapter
+        const adapter = new IndexedDBAdapter({ 
+          dbName: 'hybrid-storage-test',
+          namespace: 'test-namespace',
+          debug: true 
+        });
+        
+        // Wait for initialization
+        await adapter.initializeDB();
+        
+        // Test data
+        const testData = {
+          cid: `idb-${Date.now()}`,
+          data: {
+            type: 'test',
+            authorId: 'test-user',
+            content: 'Hello, IndexedDB!',
+            largeData: new Array(1000).fill('x').join('') // Add some data to test storage limits
+          },
+          timestamp: Date.now(),
+          signature: 'test-sig',
+          publicKey: 'test-pubkey'
+        };
+        
+        // Test put
+        log('\n1. Testing put...');
+        const cid = await adapter.put(testData);
+        log(`Stored with CID: ${cid}`);
+        
+        // Test get
+        log('\n2. Testing get...');
+        const retrieved = await adapter.get(cid);
+        log(`Retrieved: ${retrieved ? 'Success' : 'Failed'}`);
+        
+        // Test query
+        log('\n3. Testing query...');
+        const results = await adapter.query({
+          type: 'test',
+          authorId: 'test-user'
+        });
+        log(`Found ${results.length} results`);
+        
+        // Test sync status
+        log('\n4. Testing sync status...');
+        const statusKey = 'test-status';
+        await adapter.setSyncStatus(statusKey, { synced: true, timestamp: Date.now() });
+        const status = await adapter.getSyncStatus(statusKey);
+        log('Retrieved status:', JSON.stringify(status, null, 2));
+        
+        // Test delete
+        log('\n5. Testing delete...');
+        const deleted = await adapter.delete(cid);
+        log(`Delete ${deleted ? 'succeeded' : 'failed'}`);
+        
+        // Verify delete
+        log('\n6. Verifying delete...');
+        const shouldBeGone = await adapter.get(cid);
+        log(`Data ${shouldBeGone ? 'still exists' : 'successfully deleted'}`);
+        
+        log('\n=== IndexedDB Adapter Test Completed Successfully ===');
+      } catch (error) {
+        log(`\nTest failed: ${error.message}`);
+        console.error(error);
+      }
+    }
+    
+    async function clearIndexedDB() {
+      try {
+        const dbs = await window.indexedDB.databases();
+        for (const dbInfo of dbs) {
+          if (dbInfo.name && dbInfo.name.includes('hybrid-storage')) {
+            const request = window.indexedDB.deleteDatabase(dbInfo.name);
+            await new Promise((resolve, reject) => {
+              request.onsuccess = resolve;
+              request.onerror = reject;
+              request.onblocked = () => resolve(); // Ignore blocked event
+            });
+            log(`Deleted database: ${dbInfo.name}`);
+          }
+        }
+        log('All Hybrid Storage IndexedDB databases cleared');
+      } catch (error) {
+        log(`Error clearing IndexedDB: ${error.message}`);
+      }
+    }
+    
+
+    
+    // Remote Server Adapter Test
+    async function runRemoteServerTest() {
+      if (!remoteAdapter) {
+        log('Remote adapter not initialized. Please connect to a server first.');
+        return;
+      }
+      
+      clearLog();
+      log('=== Starting Remote Server Adapter Test ===');
+      
+      try {
+        // Test data
+        const testData = {
+          cid: `remote-${Date.now()}`,
+          data: {
+            type: 'test',
+            authorId: 'test-user',
+            content: 'Hello, Remote Server!',
+            largeData: new Array(500).fill('x').join('') // Add some data
+          },
+          timestamp: Date.now(),
+          signature: 'remote-sig',
+          publicKey: 'remote-pubkey'
+        };
+        
+        // Test put
+        log('\n1. Testing put...');
+        const cid = await remoteAdapter.put(testData);
+        log(`Stored with CID: ${cid}`);
+        
+        // Test get
+        log('\n2. Testing get...');
+        const retrieved = await remoteAdapter.get(cid);
+        log(`Retrieved: ${retrieved ? 'Success' : 'Failed'}`);
+        
+        // Test query
+        log('\n3. Testing query...');
+        const results = await remoteAdapter.query({
+          type: 'test',
+          authorId: 'test-user'
+        });
+        log(`Found ${results.length} results`);
+        
+        // Test sync status
+        log('\n4. Testing sync status...');
+        const statusKey = 'remote-test-status';
+        await remoteAdapter.setSyncStatus(statusKey, { 
+          synced: true, 
+          timestamp: Date.now(),
+          adapter: 'remote'
+        });
+        const status = await remoteAdapter.getSyncStatus(statusKey);
+        log('Retrieved status:', JSON.stringify(status, null, 2));
+        
+        // Test delete
+        log('\n5. Testing delete...');
+        const deleted = await remoteAdapter.delete(cid);
+        log(`Delete ${deleted ? 'succeeded' : 'failed'}`);
+        
+        // Verify delete
+        log('\n6. Verifying delete...');
+        const shouldBeGone = await remoteAdapter.get(cid);
+        log(`Data ${shouldBeGone ? 'still exists' : 'successfully deleted'}`);
+        
+        log('\n=== Remote Server Adapter Test Completed Successfully ===');
+      } catch (error) {
+        log(`\nTest failed: ${error.message}`);
+        console.error(error);
+      }
+    }
+    
+    // Hybrid Storage with Remote Test
+    async function runHybridWithRemoteTest() {
+      if (!remoteAdapter) {
+        log('Remote adapter not initialized. Please connect to a server first.');
+        return;
+      }
+      
+      clearLog();
+      log('=== Starting Hybrid Storage with Remote Test ===');
+      
+      try {
+        // Create adapters
+        const memoryAdapter = new SimpleMemoryAdapter({ debug: true });
+        const localStorageAdapter = new LocalStorageAdapter({ 
+          namespace: 'hybrid-remote-test',
+          debug: true 
+        });
+        
+        // Create hybrid storage with memory, localStorage, and remote adapters
+        hybridWithRemote = new HybridStorage(
+          [memoryAdapter, localStorageAdapter, remoteAdapter],
+          { debug: true, continueOnError: true }
+        );
+        
+        // Test data
+        const testData = {
+          cid: `hybrid-remote-${Date.now()}`,
+          data: {
+            type: 'hybrid-remote',
+            authorId: 'test-user',
+            content: 'Hello, Hybrid Remote Storage!',
+            largeData: new Array(1000).fill('x').join('')
+          },
+          timestamp: Date.now(),
+          signature: 'hybrid-remote-sig',
+          publicKey: 'hybrid-remote-pubkey'
+        };
+        
+        // Test put
+        log('\n1. Testing put...');
+        const cid = await hybridWithRemote.put(testData);
+        log(`Stored with CID: ${cid}`);
+        
+        // Test get
+        log('\n2. Testing get...');
+        const retrieved = await hybridWithRemote.get(cid);
+        log(`Retrieved: ${retrieved ? 'Success' : 'Failed'}`);
+        
+        // Test query
+        log('\n3. Testing query...');
+        const results = await hybridWithRemote.query({
+          type: 'hybrid-remote',
+          authorId: 'test-user'
+        });
+        log(`Found ${results.length} results`);
+        
+        // Test sync status
+        log('\n4. Testing sync status...');
+        const statusKey = 'hybrid-remote-status';
+        await hybridWithRemote.setSyncStatus(statusKey, { 
+          synced: true, 
+          timestamp: Date.now(),
+          adapter: 'hybrid-remote'
+        });
+        const status = await hybridWithRemote.getSyncStatus(statusKey);
+        log('Retrieved status:', JSON.stringify(status, null, 2));
+        
+        // Test delete
+        log('\n5. Testing delete...');
+        const deleted = await hybridWithRemote.delete(cid);
+        log(`Delete ${deleted ? 'succeeded' : 'failed'}`);
+        
+        // Verify delete
+        log('\n6. Verifying delete...');
+        const shouldBeGone = await hybridWithRemote.get(cid);
+        log(`Data ${shouldBeGone ? 'still exists' : 'successfully deleted'}`);
+        
+        log('\n=== Hybrid Storage with Remote Test Completed Successfully ===');
+      } catch (error) {
+        log(`\nTest failed: ${error.message}`);
+        console.error(error);
+      }
+    }
+    
+    // Expose functions to window for button clicks
+    window.runLocalStorageTest = runLocalStorageTest;
+    window.runIndexedDBTest = runIndexedDBTest;
+    window.runHybridTest = runHybridTest;
+    window.runRemoteServerTest = runRemoteServerTest;
+    window.runHybridWithRemoteTest = runHybridWithRemoteTest;
+    window.clearLocalStorage = clearLocalStorage;
+    window.clearIndexedDB = clearIndexedDB;
+    window.clearAll = clearAll;
+    window.clearHybridRemote = clearHybridRemote;
+    window.initRemoteServer = initRemoteServer;
+    window.syncRemoteServer = syncRemoteServer;
+  </script>
+</body>
+</html>

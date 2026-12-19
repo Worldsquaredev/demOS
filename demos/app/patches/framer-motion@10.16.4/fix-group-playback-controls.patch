@@ -1,0 +1,22 @@
+diff --git a/dist/es/animation/animate/index.mjs b/dist/es/animation/animate/index.mjs
+index 1234567..abcdef0 100644
+--- a/dist/es/animation/animate/index.mjs
++++ b/dist/es/animation/animate/index.mjs
+@@ -1,5 +1,5 @@
+ import { warning } from "../../utils/errors.mjs";
+-import { GroupPlaybackControls } from 'motion-dom';
++// import { GroupPlaybackControls } from 'motion-dom';
+ import { animateElements } from "../animators/waapi/animate-style.mjs";
+ import { isMotionValue } from "../../value/utils/is-motion-value.mjs";
+ import { animateValue } from "../interfaces/motion-value.mjs";
+@@ -33,7 +33,7 @@ export function animate(target, keyframes, options = {}) {
+         const animations = animateTarget(resolveElements(target), keyframes, options);
+         
+         if (animations.length === 0)
+-            return new GroupPlaybackControls([]);
++            return { time: 0, play: () => {}, pause: () => {}, stop: () => {}, complete: () => {}, cancel: () => {} };
+         
+-        const animation = new GroupPlaybackControls(animations);
++        const animation = { time: 0, play: () => {}, pause: () => {}, stop: () => {}, complete: () => {}, cancel: () => {} };
+         return animation;
+     }

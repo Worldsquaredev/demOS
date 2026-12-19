@@ -1,0 +1,7 @@
+{
+  "identifier": "background-settings",
+  "description": "Only the local demOS main window may change background preferences.",
+  "windows": ["main"],
+  "remote": { "urls": ["http://127.0.0.1:3000/*", "http://127.0.0.1:43179/*"] },
+  "permissions": ["allow-background-settings"]
+}

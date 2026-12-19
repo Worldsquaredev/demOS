@@ -1,0 +1,21 @@
+{
+  "name": "demos-site",
+  "private": true,
+  "version": "0.1.0",
+  "license": "AGPL-3.0-or-later",
+  "scripts": {
+    "dev": "node ../node_modules/next/dist/bin/next dev",
+    "build": "node ../node_modules/next/dist/bin/next build",
+    "test": "node ../node_modules/jest/bin/jest.js --config jest.config.cjs --runInBand",
+    "deploy-check": "node scripts/deploy-check.mjs",
+    "typecheck": "node ../node_modules/typescript/bin/tsc --project tsconfig.json --noEmit --pretty false"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0",
+    "axe-core": "4.10.3",
+    "jsdom": "26.1.0"
+  },
+  "dependencies": {
+    "qrcode": "1.5.4"
+  }
+}

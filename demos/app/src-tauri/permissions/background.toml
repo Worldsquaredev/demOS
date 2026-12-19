@@ -1,0 +1,4 @@
+[[permission]]
+identifier = "allow-background-settings"
+description = "Read and change desktop background preferences."
+commands.allow = ["get_desktop_settings", "set_desktop_settings"]

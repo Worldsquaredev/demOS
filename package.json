@@ -1,0 +1,142 @@
+{
+  "name": "socra",
+  "license": "AGPL-3.0-or-later",
+  "private": true,
+  "workspaces": [
+    "packages/desktop",
+    "packages/shared",
+    "packages/ui",
+    "packages/web"
+  ],
+  "engines": {
+    "node": ">=14.0.0"
+  },
+  "scripts": {
+    "install:all": "npm install && npm run install:workspaces",
+    "install:workspaces": "npm install --workspaces",
+    "test:reliable-pubsub": "ts-node demos/scripts/test-reliable-pubsub.ts",
+    "test:reliable-pubsub:multi": "ts-node demos/scripts/test-reliable-pubsub-multi-peer.ts",
+    "test:p2p": "ts-node demos/scripts/test-core-p2p.ts",
+    "test:reliable-messaging": "ts-node demos/scripts/test-reliable-messaging.ts",
+    "test:peer-discovery": "ts-node demos/scripts/test-peer-discovery.ts",
+    "test:connection-management": "ts-node demos/scripts/test-connection-management.ts",
+    "test:hybrid-storage": "ts-node --esm demos/scripts/test-hybrid-storage.ts",
+    "test:hybrid-storage-js": "node demos/scripts/test-hybrid-storage.js"
+  },
+  "dependencies": {
+    "@chainsafe/libp2p-gossipsub": "^14.1.1",
+    "@chainsafe/libp2p-noise": "^16.1.3",
+    "@libp2p/bootstrap": "^11.0.38",
+    "@libp2p/interface-peer-discovery": "^2.0.0",
+    "@libp2p/interface-peer-id": "^2.0.2",
+    "@libp2p/interface-peer-info": "^1.0.10",
+    "@libp2p/interface-peer-store": "^2.0.4",
+    "@libp2p/kad-dht": "^15.1.2",
+    "@libp2p/mdns": "^11.0.38",
+    "@libp2p/mplex": "^11.0.38",
+    "@libp2p/peer-id-factory": "^4.2.4",
+    "@libp2p/peer-record": "^8.0.30",
+    "@libp2p/pubsub-peer-discovery": "^11.0.1",
+    "@libp2p/websockets": "^9.2.13",
+    "@react-native-async-storage/async-storage": "^2.2.0",
+    "@tauri-apps/api": "^2.6.0",
+    "libp2p": "^2.8.8",
+    "react": "18.2.0",
+    "react-dom": "18.2.0"
+  },
+  "devDependencies": {
+    "@babel/preset-env": "^7.27.2",
+    "@babel/preset-react": "^7.27.1",
+    "@babel/preset-typescript": "^7.27.1",
+    "@testing-library/jest-dom": "^6.6.3",
+    "@testing-library/react": "^14.2.0",
+    "@types/jest": "^29.5.14",
+    "@types/react-native": "^0.73.0",
+    "babel-jest": "^29.7.0",
+    "eslint": "^8.57.1",
+    "expo": "^48.0.21",
+    "jest": "^30.0.4",
+    "next": "^15.3.3",
+    "ts-jest": "^29.3.4",
+    "typescript": "^5.8.3"
+  },
+  "overrides": {
+    "react": "18.2.0",
+    "react-dom": "18.2.0",
+    "react-test-renderer": "18.2.0",
+    "react-native": {
+      "react": "18.2.0"
+    },
+    "react-native-web": {
+      "react": "18.2.0",
+      "react-dom": "18.2.0"
+    },
+    "@react-native/virtualized-lists": {
+      "react": "18.2.0"
+    },
+    "@testing-library/react-native": {
+      "react": "18.2.0",
+      "react-test-renderer": "18.2.0"
+    },
+    "@testing-library/react": {
+      "react": "18.2.0",
+      "react-dom": "18.2.0"
+    },
+    "@react-navigation/core": {
+      "react": "18.2.0"
+    },
+    "@react-navigation/native": {
+      "react": "18.2.0"
+    },
+    "@react-navigation/stack": {
+      "react": "18.2.0"
+    },
+    "@react-navigation/bottom-tabs": {
+      "react": "18.2.0"
+    },
+    "use-sync-external-store": {
+      "react": "18.2.0"
+    },
+    "use-latest-callback": {
+      "react": "18.2.0"
+    },
+    "react-native-gesture-handler": {
+      "react": "18.2.0"
+    },
+    "react-native-reanimated": {
+      "react": "18.2.0"
+    },
+    "react-native-safe-area-context": {
+      "react": "18.2.0"
+    },
+    "react-native-screens": {
+      "react": "18.2.0"
+    },
+    "react-freeze": {
+      "react": "18.2.0"
+    },
+    "react-native-is-edge-to-edge": {
+      "react": "18.2.0"
+    },
+    "react-shallow-renderer": {
+      "react": "18.2.0"
+    },
+    "expo": {
+      "react": "18.2.0"
+    },
+    "expo-router": {
+      "react": "18.2.0"
+    },
+    "jest-expo": {
+      "react": "18.2.0",
+      "react-test-renderer": "18.2.0"
+    },
+    "next": {
+      "react": "18.2.0",
+      "react-dom": "18.2.0"
+    },
+    "styled-jsx": {
+      "react": "18.2.0"
+    }
+  }
+}

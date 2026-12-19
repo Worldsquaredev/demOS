@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/Worldsquaredev/demOS/security/advisories/new
+    about: Report privately. Please don't open a public issue (SECURITY.md).
+  - name: Propose a significant change (RFC)
+    url: https://github.com/Worldsquaredev/demOS/tree/main/governance/rfcs
+    about: Protocol, cryptography, governance, licensing and other significant changes need an RFC.

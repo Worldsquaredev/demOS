@@ -1,0 +1,32 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "demOS",
+  "version": "0.1.7",
+  "identifier": "org.demos.desktop",
+  "build": {
+    "beforeBuildCommand": "npm run desktop:prepare",
+    "beforeDevCommand": "node desktop/prepare.cjs --dev",
+    "frontendDist": "bootstrap"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [],
+    "security": { "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'" }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "icon": ["icons/icon.ico"],
+    "resources": ["runtime/**/*"],
+    "license": "AGPL-3.0-or-later",
+    "licenseFile": "../../../LICENSE",
+    "copyright": "Copyright (C) 2025-2026 Josef Sellers and demOS contributors",
+    "windows": {
+      "webviewInstallMode": { "type": "skip" },
+      "nsis": {
+        "template": "./windows/installer.nsi",
+        "installerHooks": "./windows/kit-hooks.nsh"
+      }
+    }
+  }
+}

@@ -1,0 +1,9 @@
+# Code owners review changes in their areas (GOVERNANCE.md). During the founding period, the
+# Founding Steward owns everything. Add Maintainers per area as they are appointed.
+*                                   @Worldsquaredev
+/LICENSE                            @Worldsquaredev
+/LICENSES/                          @Worldsquaredev
+/GOVERNANCE.md                      @Worldsquaredev
+/demos/lib/core/release/            @Worldsquaredev
+/demos/app/desktop/                 @Worldsquaredev
+/demos/app/lib/charter.ts           @Worldsquaredev

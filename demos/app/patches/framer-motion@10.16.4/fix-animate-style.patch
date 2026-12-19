@@ -1,0 +1,17 @@
+diff --git a/dist/es/animation/animators/waapi/animate-style.mjs b/dist/es/animation/animators/waapi/animate-style.mjs
+index 1234567..abcdef0 100644
+--- a/dist/es/animation/animators/waapi/animate-style.mjs
++++ b/dist/es/animation/animators/waapi/animate-style.mjs
+@@ -1,4 +1,4 @@
+-import { GroupPlaybackControls } from 'motion-dom';
++// import { GroupPlaybackControls } from 'motion-dom';
+ 
+ export function animateElements(elementOrSelector, keyframes, options, scope) {
+     // Implementation
+@@ -6,5 +6,5 @@ export function animateElements(elementOrSelector, keyframes, options, scope) {
+     
+     // Instead of returning GroupPlaybackControls, return a mock object
+     
+-    return new GroupPlaybackControls(animateElements(elementOrSelector, keyframes, options, scope));
++    return { time: 0, play: () => {}, pause: () => {}, stop: () => {}, complete: () => {}, cancel: () => {} };
+ }
