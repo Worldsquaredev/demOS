@@ -45,3 +45,17 @@ declare module 'qrcode' {
   };
   export default QRCode;
 }
+
+// React Native storage, imported only on the React Native branch of the
+// legacy hybrid local-storage adapter; never loaded by the desktop app.
+declare module '@react-native-async-storage/async-storage' {
+  const AsyncStorage: {
+    getItem(key: string): Promise<string | null>;
+    setItem(key: string, value: string): Promise<void>;
+    removeItem(key: string): Promise<void>;
+    getAllKeys(): Promise<readonly string[]>;
+    multiRemove(keys: readonly string[]): Promise<void>;
+    clear(): Promise<void>;
+  };
+  export default AsyncStorage;
+}

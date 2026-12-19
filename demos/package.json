@@ -20,6 +20,7 @@
     "@noble/curves": "1.8.0",
     "@noble/hashes": "^1.8.0",
     "idb": "^8.0.4",
+    "multiformats": "9.9.0",
     "react-dropzone": "^14.3.8",
     "react-intersection-observer": "^9.16.0",
     "uuid": "^11.1.0",
