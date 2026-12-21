@@ -49,6 +49,10 @@ jobs:
           node-version: '20'
       - name: Install repo-root dependencies
         run: npm install --no-save --no-package-lock --ignore-scripts --workspaces=false
+      # site/tsconfig.json takes the React types from demos/app.
+      - name: Install app dependencies
+        working-directory: demos/app
+        run: npm ci
       - name: Install storage-layer dependencies
         working-directory: demos
         run: npm ci
