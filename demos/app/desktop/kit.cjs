@@ -18,11 +18,22 @@ const rm = require('./release-manifest.cjs');
 const KIT_FILES = { 'windows-x64': 'demos-windows-setup.exe', 'android-apk': 'demos-android.apk' };
 const MANIFEST_NAMES = ['manifest.json', 'demos-manifest.json'];
 
-function loadTrustedKeys(keysDir) {
+/** Development builds, tests and lab builds (DEMOS_ACCEPT_DEV_KITS=1) may
+ *  trust non-release keys; an installed release never does. */
+function acceptDevKits(env = process.env) {
+  return env.DEMOS_ACCEPT_DEV_KITS === '1' || env.NODE_ENV !== 'production';
+}
+
+/** The trusted keys in a runtime's release-keys dir. An installed release
+ *  reads only release*.pub: the Windows installer does not delete files an
+ *  older version left (0.1.6 staged dev-release.pub there), so a stale
+ *  development key must never be trusted (SECURITY.md; found 2026-12-19). */
+function loadTrustedKeys(keysDir, { includeDev = acceptDevKits() } = {}) {
   const keys = [];
   if (!fs.existsSync(keysDir)) return keys;
   for (const name of fs.readdirSync(keysDir).sort()) {
     if (!name.endsWith('.pub')) continue;
+    if (!name.startsWith('release') && !includeDev) continue;
     try {
       keys.push({ publicKey: rm.readPublicKeyFile(path.join(keysDir, name)), kind: name.startsWith('release') ? 'release' : 'development' });
     } catch { /* ignore malformed key files */ }
@@ -137,4 +148,4 @@ async function prepareKit({ runtimeDir, installDir = path.dirname(runtimeDir), d
   return status;
 }
 
-module.exports = { prepareKit, loadTrustedKeys, KIT_FILES };
+module.exports = { prepareKit, loadTrustedKeys, acceptDevKits, KIT_FILES };

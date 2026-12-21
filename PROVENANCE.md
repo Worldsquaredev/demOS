@@ -1,7 +1,8 @@
 # Provenance
 
 This file records where the demOS source came from. The public repository starts from a single
-commit, so this record stands in for the earlier history (Charter Article VII).
+commit (0.1.7, 19 December 2026), so this record stands in for the earlier history (Charter
+Article VII). Development has continued in this repository since then.
 
 ## Earlier history
 
@@ -30,6 +31,8 @@ commit, so this record stands in for the earlier history (Charter Article VII).
   material may not be protected by copyright in some countries. That doesn't affect anyone's
   rights under the license, but it may limit what can be enforced for those parts.
 - **No outside human contributions** were received before the public release.
+- **After the public release,** the Steward's commits carry the name "Fractal Forge" and the
+  project address demos.beta.team@gmail.com, with a matching DCO sign-off.
 
 ## Third-party material
 

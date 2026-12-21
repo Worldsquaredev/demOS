@@ -20,6 +20,12 @@ npm install --no-save --no-package-lock --ignore-scripts --workspaces=false   # 
 (cd packages && npm ci -w mobile --ignore-scripts --no-audit --no-fund)
 ```
 
+The repository-root install does not use a lockfile. With npm 11 (Node 24 and later) it picks
+`react-native` 0.89, whose types the app's type check cannot find (`TS2688: Cannot find type
+definition file for 'react-native'`). Install the version in `package-lock.json` at the root:
+`npm install --no-save --no-package-lock --ignore-scripts --workspaces=false react-native@0.80.1`.
+CI uses Node 20 (npm 10) and is not affected.
+
 Checks:
 
 ```sh
