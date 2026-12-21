@@ -144,7 +144,7 @@ function Hero({ latest, wording }: { latest: Entry; wording: Wording }) {
 /* ---------------- What's possible ---------------- */
 
 export const BENEFITS: Array<{ icon: IconType; tone: ChipTone; title: string; text: string }> = [
-  { icon: Sparkles, tone: 'violet', title: 'Make better decisions together', text: 'Bring different perspectives into the conversation, explore alternatives and develop solutions that no one person might have considered alone.' },
+  { icon: Sparkles, tone: 'violet', title: 'Make better decisions', text: 'Bring different perspectives into the conversation, explore alternatives and develop solutions that no one person might have considered alone.' },
   { icon: MessagesSquare, tone: 'teal', title: 'Keep things moving between meetings', text: 'Give everyone the opportunity to contribute on their own time, wherever they are. An idea doesn’t have to wait until the next meeting to move forward.' },
   { icon: ListChecks, tone: 'blue', title: 'Turn ideas into action', text: 'Establish who will carry a decision forward, follow its progress and revisit the outcome together.' },
   { icon: ScrollText, tone: 'amber', title: 'Never lose sight of what was decided', text: 'Keep a shared history of proposals, discussions and decisions that members can return to, even as people and leadership change.' },
