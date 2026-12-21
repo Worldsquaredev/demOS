@@ -8,8 +8,10 @@ not sent by the site. The public build does not include network-browsing pages.
 
 Live at https://demos.us.com (custom domain, HTTPS) and
 https://demos-8av.pages.dev (Cloudflare Pages project `demos`). The Download Beta
-buttons follow the latest GitHub release on `Worldsquaredev/demOS-releases`, so
-publishing a new app release needs no site change.
+buttons follow the latest GitHub release on `Worldsquaredev/demOS-releases`, so they need no
+change for a new app release. The release's changelog entry does change the site: every release
+needs a site build, its checks, an authorized deploy and the live check below. Changelog wording
+follows `../docs/WEBSITE_EDITORIAL_GUIDE.md`, the authoritative editorial policy.
 
 ## What is on the site
 
@@ -40,7 +42,9 @@ npm test
 ```
 
 The export is written to `out/`. The build uses the repository's Next.js and
-React dependencies and selected shared code from `demos/`.
+React dependencies and selected shared code from `demos/`. CI runs the same four commands on
+every pull request (`site` job). After an authorized deploy, `npm run live-check` compares the
+live hero and `/changelog/` with `CHANGELOG.md`.
 
 ## Link preview image
 
