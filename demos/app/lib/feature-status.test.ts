@@ -49,6 +49,13 @@ describe('feature readiness labels', () => {
     expect(desc('rules')).toMatch(/enforced automatically/i);
   });
 
+  it('lists network reach and invites as early, with their limits', () => {
+    expect(status('anywhere')).toBe('early');
+    expect(desc('anywhere')).toMatch(/where Tor is blocked/i);
+    expect(status('invites')).toBe('early');
+    expect(desc('invites')).toMatch(/must be online/i);
+  });
+
   it('has unique keys and a label for every status', () => {
     const keys = FEATURES.map((f) => f.key);
     expect(new Set(keys).size).toBe(keys.length);

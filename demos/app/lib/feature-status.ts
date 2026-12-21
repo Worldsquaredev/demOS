@@ -99,6 +99,18 @@ export const FEATURES: Feature[] = [
     status: 'available',
   },
   {
+    key: 'anywhere',
+    title: 'Connect from any network',
+    description: 'Your devices sync through Tor from different networks with no setup, using about 2 MB an hour while running, and where Tor is blocked only devices on the same network connect.',
+    status: 'early',
+  },
+  {
+    key: 'invites',
+    title: 'Invite people with a link or QR code',
+    description: 'Private-group links work once and a member approves each request, and the device that made the link must be online.',
+    status: 'early',
+  },
+  {
     key: 'moderation',
     title: 'Community moderation',
     description: 'Everyone can flag content, and the community votes on removal under its own rules, with every report on a public ledger.',
