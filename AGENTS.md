@@ -1,6 +1,6 @@
 # demOS — working notes for contributors and agents
 
-Last reviewed 2026-12-17 (after the 0.1.6 release). Governing text: Charter 1.2 (`/charter`,
+Last reviewed 2026-12-21 (after the 0.1.7 release). Governing text: Charter 1.2 (`/charter`,
 `demos/app/lib/charter.ts`). License: AGPL-3.0-or-later (`LICENSE`); how the project is run and how
 to contribute: `GOVERNANCE.md`, `CONTRIBUTING.md`, `SECURITY.md`. Every commit needs a DCO
 `Signed-off-by` line from the human who submits it.
@@ -9,7 +9,7 @@ The steward keeps private owner documents (alpha runbook, project status, decisi
 risk register) outside this repository. Owner sessions start from the alpha runbook there; other
 contributors do not need them. Never copy their contents, key locations or personal paths into
 this repository. The alpha replaces email sign-in, the node allowlist and manual
-peer setup (ADR 006, 011, 012). The team alpha is live at 0.1.6 (`v0.1.6-beta.9`); what changed per version is in `CHANGELOG.md`. Entries dated in the text below are
+peer setup (ADR 006, 011, 012). The team alpha is live at 0.1.7 (`v0.1.7-beta.10`, 2026-12-19), the first open-source release. Development happens in this repository (https://github.com/Worldsquaredev/demOS): changes reach `main` through pull requests that pass CI; the history before 0.1.7 is kept privately (`PROVENANCE.md`). What changed per version is in `CHANGELOG.md`. Entries dated in the text below are
 historical evidence, not necessarily current state.
 
 ## Layout
@@ -231,7 +231,7 @@ historical evidence, not necessarily current state.
   loopback server is not a hardened multi-user security boundary; audit before broad distribution.
 - Release artifacts: never link or publish a binary unless it was built from the tagged commit
   in a clean environment and its SHA-256 matches the file actually verified. Build releases in the
-  main checkout `C:\dev\demOS\DEMOS_P2t`, which has real `node_modules`: a worktree whose
+  main checkout, which has real `node_modules` (not junctions): a worktree whose
   `node_modules` are junction links produced a wrong Android bundle (stale RN/React copies, much
   smaller JS bundle; the correct release bundle is ~3.3 MB) and failed the Tauri bundle when the
   `runtime/**/*` resource walk crossed the symlinked dirs. The binaries in
