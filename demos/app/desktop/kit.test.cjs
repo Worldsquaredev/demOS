@@ -165,3 +165,20 @@ test('the desktop accepts the dev key only outside a production server or with D
   assert.equal(acceptDevKits({ NODE_ENV: 'production', DEMOS_ACCEPT_DEV_KITS: '1' }), true);
   assert.equal(acceptDevKits({ NODE_ENV: 'development' }), true);
 });
+
+test('an installed release never trusts a stale development key left in release-keys', () => {
+  const { loadTrustedKeys } = require('./kit.cjs');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'demos-keys-'));
+  try {
+    const rel = rm.generateKeyPair(); const dev = rm.generateKeyPair();
+    fs.writeFileSync(path.join(dir, 'release.pub'), `# release\n${rel.publicKey}\n`);
+    fs.writeFileSync(path.join(dir, 'dev-release.pub'), `# dev (left by 0.1.6)\n${dev.publicKey}\n`);
+    assert.deepEqual(loadTrustedKeys(dir, { includeDev: false }).map((k) => k.publicKey), [rel.publicKey]);
+    assert.equal(loadTrustedKeys(dir, { includeDev: true }).length, 2);
+    const saved = { ...process.env };
+    try {
+      process.env.NODE_ENV = 'production'; delete process.env.DEMOS_ACCEPT_DEV_KITS;
+      assert.deepEqual(loadTrustedKeys(dir).map((k) => k.kind), ['release']);
+    } finally { process.env.NODE_ENV = saved.NODE_ENV; if (saved.DEMOS_ACCEPT_DEV_KITS !== undefined) process.env.DEMOS_ACCEPT_DEV_KITS = saved.DEMOS_ACCEPT_DEV_KITS; else delete process.env.DEMOS_ACCEPT_DEV_KITS; if (saved.NODE_ENV === undefined) delete process.env.NODE_ENV; }
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
