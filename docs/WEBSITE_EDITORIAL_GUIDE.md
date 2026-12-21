@@ -4,12 +4,75 @@ How demOS writes about its releases and keeps demos.us.com true. Consult this du
 release. The website was last restructured in December 2026 from an owner-approved brief; settled
 design decisions from that brief are not reopened here.
 
+## Scope: every published release
+
+This guide is the authoritative changelog policy. The framework set in the December 2026 website
+revision is a permanent project standard. It applies to 0.1.8 and every later release: major and
+minor releases, patches, maintenance releases and emergency fixes alike. Anyone preparing or
+changing a release announcement reads this guide first and follows it; no release is published
+until the checks under "Before publication" are done and the owner has approved the wording.
+Other documents (`RELEASING.md`, `site/README.md`, `AGENTS.md`) point here rather than repeat it.
+
 ## Who we write for
 
 Write equally for existing users and community organizers, then for prospective users, technically
 curious readers and developers. For each change, ask what difference it makes to someone using
 demOS. Use conversational, practical language. Be brief about ordinary fixes. Explain in a personal
 voice when acknowledging a mistake or an important decision.
+
+## Audience priority
+
+1. **People who already use demOS and the organizers who run groups with it.** They come first:
+   what changes for them, what they must do, and what they can now do.
+2. **Prospective users** deciding whether demOS suits their group.
+3. **Technically curious readers and developers**, who get the technical detail separately (the
+   full announcement's later sections, the release record and the source).
+
+Consider both primary audiences, members and organizers, for every entry. A change that matters
+only to one of them is still described in terms that the other can follow.
+
+## Editorial voice
+
+- Conversational, practical and plain. Short sentences, everyday words, no jargon without an
+  explanation. Many readers are not technically confident.
+- "We" when the project takes responsibility: for a mistake, a removal, a decision or a known
+  limitation. Say what happened and what we did about it.
+- Questions to introduce unfamiliar ideas ("Why does this need two other devices?").
+- No hype, no superlatives, no claims the evidence does not support (Charter Art. III and VII).
+  Calm about problems, specific about fixes.
+
+## Information hierarchy
+
+Order every announcement by what a reader most needs to know:
+
+1. Required actions, compatibility, data changes, privacy effects and important limitations
+   (the notices). These come first and are never only in a later section.
+2. The headline and the summary: what this release means for people, in a sentence or two.
+3. What is new, what is improved, what we fixed, the most consequential first.
+4. Technical detail, offered separately for those who want it.
+
+## Content selection
+
+Include what changes someone's experience, safety, privacy, data or trust: features, fixes that
+people noticed or could have been affected by, behaviour changes, removals and limitations. Leave
+out internal work (tests, refactoring, routine dependency updates, build changes) unless it has a
+consequence for users, and then describe the consequence. Never pad an entry to look bigger, and
+never leave out a change people need to know about to keep it short.
+
+## Transparency
+
+- Disclose consequences plainly: who is affected, what happens, and what to do.
+- Name the limitations and known problems that apply to the release, including carried-over ones.
+- When something went wrong (a bug that lost or exposed data, a broken update, a mistaken claim),
+  say so in the entry for the release that fixes it.
+- Only claim what has been verified; say "early" or "in testing" where that is the truth.
+
+## Proportional coverage
+
+Coverage follows significance, not a template. A major release gets a meaningful headline, a short
+overview and full sections. A small fix may be two sentences. An emergency fix leads with the
+problem, who is affected and what to do, even if that is all it says. No word counts, no required
+number of highlights, no empty or invented sections.
 
 ## What goes in a release announcement
 
@@ -131,3 +194,40 @@ Other standing rules:
    the hero panel and `/changelog/` show the new version, old anchors still open their release,
    downloads resolve, and no draft is visible.
 7. Record the checks and any outstanding differences in the session handoff.
+
+## Before publication
+
+A release is editorially ready only when all of these hold. A person checks them; the automated
+checks below cover structure, not judgment.
+
+- The announcement reflects the actual release contents: the draft was kept current during
+  development and reconciled against every change since the previous release tag
+  (`git log v<previous>..HEAD`), with nothing important missing and nothing unshipped claimed.
+- Both primary audiences, members and organizers, have been considered.
+- Important user consequences (actions, compatibility, data, privacy, limitations) are disclosed,
+  up front and in the full sections.
+- The short version (hero panel) and the full announcement have both been reviewed in a draft
+  preview build.
+- The owner has approved the final wording of both.
+- Structural validation has passed: `npm test` and `npm run deploy-check` in `site/`, and
+  `node scripts/release-kit.mjs notes --version <x.y.z>` in `demos/app`.
+
+Publishing a new changelog entry is a website content change, even when nothing else on the site
+changed: it needs the site build, the checks above and an authorized deploy.
+
+**Automated safeguards (structure only).** The site build refuses an entry without a Headline or
+Summary, entries out of order, a second draft, a published entry without a date, a duplicate
+version, a Notice without a title and text, and a Record that is not the public page for its own
+version (`validateChangelog`). Site tests require every app version to have an entry and refuse a
+published entry newer than the apps. `deploy-check` refuses a build that leaks a draft, lacks a
+`/changelog/` anchor for a published version, does not show the newest version in the hero, or
+whose newest entry has no Record. `release-kit notes` refuses a draft, or a released entry without
+a Headline or Summary. CI runs the site checks on every pull request.
+
+## After publication
+
+After the owner-authorized deploy, run `npm run live-check` in `site/`. It compares the live hero
+and `/changelog/` with `CHANGELOG.md` (headline, summary, Record, anchors, no draft). Then open
+`/changelog/#x.y.z` yourself and compare it with the approved text, the download links and any
+homepage announcement. Record the editorial review, the owner's approval, the local checks and the
+live checks as four separate lines in the session handoff, with any discrepancy still open.

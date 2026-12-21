@@ -315,10 +315,17 @@ export function releaseNotes({ changelog, version, allowDraft = false }) {
   if (draft && !allowDraft) {
     throw new Error(`the CHANGELOG.md entry for ${version} is still marked "${entries[0].note}"`);
   }
+  const end = entries[1]?.at ?? lines.length;
+  if (!draft) {
+    for (const field of ['Headline', 'Summary']) {
+      if (!lines.slice(entries[0].at + 1, end).some((l) => new RegExp(`^> ${field}: \\S`).test(l))) {
+        throw new Error(`the CHANGELOG.md entry ${version} needs a ${field} line (docs/WEBSITE_EDITORIAL_GUIDE.md)`);
+      }
+    }
+  }
   if (!draft && gpollResetIsPlaceholder()) {
     throw new Error('GPOLL_RESET_AT is still the placeholder: set it to the release build time (demos/lib/core/gpolls.ts)');
   }
-  const end = entries[1]?.at ?? lines.length;
   return formatReleaseNotes(lines.slice(entries[0].at + 1, end));
 }
 

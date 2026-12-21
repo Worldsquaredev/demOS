@@ -37,6 +37,41 @@ jobs:
         working-directory: demos/app
         run: npm run build
 
+  # The public website (site/README.md): the changelog record, the static
+  # export and the deploy gate. Deploying stays a separate, owner-approved step.
+  site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install repo-root dependencies
+        run: npm install --no-save --no-package-lock --ignore-scripts --workspaces=false
+      # site/tsconfig.json takes the React types from demos/app.
+      - name: Install app dependencies
+        working-directory: demos/app
+        run: npm ci
+      - name: Install storage-layer dependencies
+        working-directory: demos
+        run: npm ci
+      - name: Install site dependencies
+        working-directory: site
+        run: npm ci
+      - name: Build
+        working-directory: site
+        run: npm run build
+      - name: Type-check
+        working-directory: site
+        run: npm run typecheck
+      - name: Test
+        working-directory: site
+        run: npm test
+      - name: Deploy gate
+        working-directory: site
+        run: npm run deploy-check
+
   # License, provenance and secret checks (CONTRIBUTING.md, RELEASING.md).
   compliance:
     runs-on: ubuntu-latest

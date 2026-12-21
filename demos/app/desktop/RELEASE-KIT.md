@@ -137,5 +137,7 @@ it gets traced into the Next standalone payload (a 0.1.5 W0 came out at 82 MiB t
 - Release notes come from the repo's `CHANGELOG.md`, the same file the site's `/changelog` page is
   built from: `node scripts/release-kit.mjs notes --version <x.y.z> --out notes.md`. It refuses a
   version with no entry, one that is not the newest entry, or an entry still marked draft
-  (`DEMOS_ALLOW_DRAFT_CHANGELOG=1` allows a draft for test builds only).
+  (`DEMOS_ALLOW_DRAFT_CHANGELOG=1` allows a draft for test builds only), and a released entry
+  without a Headline or Summary. What the notes say, and the owner's approval of them, follow
+  `docs/WEBSITE_EDITORIAL_GUIDE.md`.
 - The full release procedure (build, stage, sign, publish, verify) is `RELEASING.md`.

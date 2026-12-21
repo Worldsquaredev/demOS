@@ -90,6 +90,11 @@ historical evidence, not necessarily current state.
 - Ballots and results style every option identically; a leader is a text label, never a color,
   animation, or celebration. Elections always carry the "Unverified" notice.
 - Homepage photography: real photos only (owner direction) — on the public site (`site/`).
+- Release announcements: anyone preparing or changing one (a `CHANGELOG.md` entry, release notes,
+  the hero's "What's new" panel) must read and follow `docs/WEBSITE_EDITORIAL_GUIDE.md`, the
+  authoritative editorial policy for every release, patches and emergency fixes included.
+  Compliance means editorial quality, audience relevance and transparency (the guide's "Before
+  publication" checks and the owner's approval), not only a passing build.
 - Public site copy and releases follow `docs/WEBSITE_EDITORIAL_GUIDE.md`. `CHANGELOG.md` entries need
   `> Headline:` and `> Summary:` lines (the site build fails without them); a `draft` entry never reaches
   a public build (`DEMOS_SITE_PREVIEW_DRAFTS=1 npm run build` in `site/` makes a review build that

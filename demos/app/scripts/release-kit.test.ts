@@ -164,7 +164,7 @@ describe('release-kit notes (CHANGELOG.md is the one source)', () => {
   });
 
   it('a dated (released) entry is refused while GPOLL_RESET_AT is still the placeholder', () => {
-    writeFileSync(log, '# What\'s new\n\n## 0.2.0 (1 March 2027)\n\n- New thing.\n');
+    writeFileSync(log, '# What\'s new\n\n## 0.2.0 (1 March 2027)\n\n> Headline: New\n> Summary: A new thing.\n\n- New thing.\n');
     const placeholder = /export const GPOLL_RESET_PLACEHOLDER = true;/.test(
       readFileSync(resolve(__dirname, '..', '..', 'lib', 'core', 'gpolls.ts'), 'utf8'));
     const r = notes('0.2.0');
@@ -172,6 +172,13 @@ describe('release-kit notes (CHANGELOG.md is the one source)', () => {
       expect(r.status).toBe(1);
       expect(r.stderr).toMatch(/GPOLL_RESET_AT is still the placeholder/);
     } else expect(r.status).toBe(0);
+  });
+
+  it('refuses a dated (released) entry without a Headline or Summary line', () => {
+    writeFileSync(log, '# What\'s new\n\n## 0.2.0 (1 March 2027)\n\n> Summary: A new thing.\n\n- New thing.\n');
+    expect(notes('0.2.0').stderr).toMatch(/0\.2\.0 needs a Headline line/);
+    writeFileSync(log, '# What\'s new\n\n## 0.2.0 (1 March 2027)\n\n> Headline: New\n\n- New thing.\n');
+    expect(notes('0.2.0').stderr).toMatch(/0\.2\.0 needs a Summary line/);
   });
 
   it('a release-ready CHANGELOG.md (newest entry dated) needs GPOLL_RESET_AT set', () => {

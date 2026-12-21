@@ -8,6 +8,7 @@
     "build": "node ../node_modules/next/dist/bin/next build",
     "test": "node ../node_modules/jest/bin/jest.js --config jest.config.cjs --runInBand",
     "deploy-check": "node scripts/deploy-check.mjs",
+    "live-check": "node scripts/live-check.mjs",
     "typecheck": "node ../node_modules/typescript/bin/tsc --project tsconfig.json --noEmit --pretty false"
   },
   "devDependencies": {

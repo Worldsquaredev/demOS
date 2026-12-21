@@ -16,6 +16,25 @@ are in the Steward's private runbook. Build details are in `BUILDING.md` and
   `src-tauri/tauri.conf.json`, `packages/mobile/app.json` (version, and raise `versionCode`),
   `packages/mobile/package.json`, and the `packages/mobile` entry in `packages/package-lock.json`.
 
+## Editorially ready (every release, mandatory)
+
+Read `docs/WEBSITE_EDITORIAL_GUIDE.md` before preparing release communications. It is the
+authoritative policy and applies to every release, patches and emergency fixes included. A release
+is not editorially ready for publication until:
+
+- [ ] the announcement reflects the actual release contents (reconciled against every change since
+      the previous tag);
+- [ ] both primary audiences, members and organizers, have been considered;
+- [ ] important user consequences are disclosed;
+- [ ] the short and full presentations have been reviewed;
+- [ ] the owner has approved the final wording;
+- [ ] the required structural validation has passed (`npm test` and `npm run deploy-check` in
+      `site/`, `release-kit.mjs notes`).
+
+Publishing a new changelog entry is a website content change, even when no other website content
+has changed. It requires the site build, its checks, an authorized deployment and the live check
+(step 9 below).
+
 ## License compliance (every release)
 
 1. CI is green on the release commit, including the `compliance` job: the dependency license
@@ -65,7 +84,9 @@ are in the Steward's private runbook. Build details are in `BUILDING.md` and
 8. **Verify in public.** Download every file through the `releases/latest/download/` addresses
    and compare hashes. Check the source tag and archive download without signing in. Run the
    update check against the live manifest.
-9. **Website**, only if it changed: build and check it (`BUILDING.md`), then deploy.
+9. **Website.** Every release changes it, because the new changelog entry is website content. Build
+   and check it (`BUILDING.md`), deploy with authorization, then run `npm run live-check` in `site/`
+   and compare `/changelog/#x.y.z` with the approved text (`docs/WEBSITE_EDITORIAL_GUIDE.md`).
 
 ## Libraries with their own source obligations
 
