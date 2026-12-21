@@ -14,6 +14,10 @@
   only `release*.pub` unless the build sets `DEMOS_ACCEPT_DEV_KITS=1` (lab builds); the desktop
   server also ignores `dev-release.pub` when `NODE_ENV=production`, and Android trusts it only
   when `__DEV__` is set (`defaultTrustedKitKeys`).
+  The Windows installer does not delete files an older version left, so a PC updated from 0.1.6
+  still has 0.1.6's `runtime/release-keys/dev-release.pub`; 0.1.7's `kit.cjs` trusted it. From the
+  release after 0.1.7, `loadTrustedKeys` reads only `release*.pub` in a production server
+  (found 2026-12-19). Check upgraded installs, not only fresh ones.
 - The permanent Android signing key also exists (`demos-release.jks`, alias `demos-release`,
   outside the repo; applied by `packages/mobile/plugins/with-release-signing.js` when
   `DEMOS_UPLOAD_STORE_FILE` is set). It is a different key from the ed25519 manifest key.
