@@ -101,7 +101,7 @@ export function parseChangelog(md: string): Changelog {
         case 'Highlight': entry.highlights.push(inline(value)); break;
         case 'Notice': {
           const bar = value.indexOf(' | ');
-          if (bar < 0) throw new Error(`CHANGELOG ${entry.version}: a Notice needs "Title | text"`);
+          if (bar < 0 || !value.slice(0, bar).trim() || !value.slice(bar + 3).trim()) throw new Error(`CHANGELOG ${entry.version}: a Notice needs "Title | text"`);
           entry.notices.push({ title: value.slice(0, bar).trim(), text: inline(value.slice(bar + 3).trim()) });
           break;
         }
@@ -141,6 +141,10 @@ export function validateChangelog(doc: Changelog): string[] {
     if (e.record && !/^https:\/\/github\.com\/Worldsquaredev\/demOS(-releases)?\//.test(e.record)) {
       problems.push(`${at} the Record link must be a public demOS release or source address`);
     }
+    else if (e.record && !new RegExp(`/v${e.version.split('.').join('\\.')}(?![0-9.])`).test(e.record)) {
+      problems.push(`${at} the Record link must be the page for ${e.version}`);
+    }
+    if (doc.entries.findIndex((x) => x.version === e.version) !== i) problems.push(`${at} appears more than once`);
   });
   return problems;
 }

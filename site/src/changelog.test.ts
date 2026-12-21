@@ -68,3 +68,36 @@ describe('CHANGELOG.md (one record per version for the site and the release note
     expect(dateLabel('draft, not released')).toBe('draft, not released');
   });
 });
+
+describe('release safeguards (WEBSITE_EDITORIAL_GUIDE.md, "Before publication")', () => {
+  const version = (file: string, pick: (j: any) => string) => pick(JSON.parse(readFileSync(join(__dirname, '..', '..', file), 'utf8')));
+  const appVersions = [
+    version('demos/app/package.json', (j) => j.version),
+    version('packages/mobile/app.json', (j) => j.expo.version),
+    version('packages/mobile/package.json', (j) => j.version),
+  ];
+  const num = (v: string) => v.split('.').map(Number).reduce((a, n) => a * 1000 + n, 0);
+
+  it('the apps all report one version, and it has a changelog entry (draft or published)', () => {
+    expect(new Set(appVersions).size).toBe(1);
+    expect(doc.entries.map((e) => e.version)).toContain(appVersions[0]);
+  });
+
+  it('no published entry announces a version newer than the apps', () => {
+    const newest = publishedEntries(doc)[0];
+    expect(num(newest.version)).toBeLessThanOrEqual(num(appVersions[0]));
+  });
+
+  it('validation refuses duplicate versions and a Record for another version; a Notice must have a title and text', () => {
+    const bad = parseChangelog([
+      '# t', '',
+      '## 0.1.3 (6 December 2026)', '', '> Headline: h', '> Summary: s', '> Record: https://github.com/Worldsquaredev/demOS-releases/releases/tag/v0.1.2-beta.3', '',
+      '## 0.1.3 (5 December 2026)', '', '> Headline: h', '> Summary: s', '',
+    ].join('\n'));
+    const problems = validateChangelog(bad).join('\n');
+    expect(problems).toContain('0.1.3: appears more than once');
+    expect(problems).toContain('0.1.3: the Record link must be the page for 0.1.3');
+    expect(() => parseChangelog('# t\n\n## 0.1.0 (1 May 2026)\n\n> Notice: Before you update\n')).toThrow('Title | text');
+    expect(() => parseChangelog('# t\n\n## 0.1.0 (1 May 2026)\n\n> Notice: Before you update |\n')).toThrow('Title | text');
+  });
+});

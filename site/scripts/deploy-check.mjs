@@ -10,6 +10,8 @@
  *     the printable introduction (one-page PDF) exist,
  *   - this is not a draft-preview build, and nothing from a draft release
  *     (its version in "What's new", its headline or summary) is in out/,
+ *   - every published version has its /changelog/ anchor, the hero shows the
+ *     newest one, and that entry links its public Record,
  *   - no private repository address is in out/, and source, license and
  *     name-policy links appear only when the source is marked public,
  *   - the removed "What works today" section and its anchor are gone,
@@ -97,6 +99,24 @@ for (const sec of sections) {
   }
 }
 if (!draftLeaks) ok('no draft release content in out/');
+
+// Published entries reach the site in full (WEBSITE_EDITORIAL_GUIDE.md, "Before publication").
+const published = sections.map((sec) => {
+  const head = /^## (\d+\.\d+\.\d+) \(([^)]*)\)/.exec(sec);
+  return head && !/draft/i.test(head[2]) ? { version: head[1], record: /^> Record: (.+)$/m.exec(sec)?.[1] ?? '' } : null;
+}).filter(Boolean);
+const html = (f) => (existsSync(join(OUT, f)) ? readFileSync(join(OUT, f), 'utf8').replace(/<!-- -->/g, '') : '');
+const historyHtml = html('changelog/index.html');
+const missingAnchors = published.filter((e) => !historyHtml.includes(`id="${e.version}"`)).map((e) => e.version);
+if (missingAnchors.length) fail(`/changelog/ has no anchor for ${missingAnchors.join(', ')}`);
+else ok(`/changelog/ has an anchor for each of the ${published.length} published versions`);
+if (published[0]) {
+  const newest = published[0].version;
+  if (!html('index.html').includes(`What’s new in ${newest}`)) fail(`the homepage hero does not show "What’s new in ${newest}"`);
+  else ok(`homepage hero shows What’s new in ${newest}`);
+  if (!published[0].record) fail(`the newest published entry ${newest} has no Record link`);
+  else ok(`${newest} links its public record`);
+}
 
 for (const n of ['DEMOS_P2t', 'Worldsquaredev/DEMOS']) {
   const hits = anywhere(n);
