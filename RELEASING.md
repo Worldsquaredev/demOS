@@ -29,7 +29,8 @@ are in the Steward's private runbook. Build details are in `BUILDING.md` and
 
 ## Build and publish
 
-1. **Tag the source.** Tag the release commit `v<x.y.z>` in this repository with a signed tag
+1. **Tag the source.** The release commit is on `main`, merged through a pull request with CI
+   green. Tag it `v<x.y.z>` in this repository with a signed tag
    (`git tag -s v0.1.7`) and push the tag. `v<x.y.z>` is the tag the apps link to as "the source
    of this version" (`demos/lib/core/source.ts`), so it must exist before any binary is
    distributed. The binaries repository may use its own release names (for example
