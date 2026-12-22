@@ -7,7 +7,7 @@
  * (the card is a modal with a live title); nothing moves when the system
  * asks to reduce motion.
  */
-import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Modal, View, useWindowDimensions } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { parseSeen, serializeSeen, tourSteps, type TourId } from './vendor/core/help/tours';
@@ -60,7 +60,8 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
   const [active, setActive] = useState<Active>(null);
   const [box, setBox] = useState<Box | null>(null);
   const start = useCallback((id: TourId) => setActive((a) => a ?? { id, index: 0 }), []);
-  const steps = active ? tourSteps(active.id, 'phone') : [];
+  const activeId = active?.id;
+  const steps = useMemo(() => (activeId ? tourSteps(activeId, 'phone') : []), [activeId]);
   const step = active ? steps[active.index] : undefined;
   const { width, height } = useWindowDimensions();
   const t = useTheme();

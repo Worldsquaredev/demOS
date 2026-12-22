@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Button } from '@/components/ui/button';
 import { parseSeen, serializeSeen, tourSteps, type TourId } from '../../../lib/core/help/tours';
 
@@ -20,7 +21,7 @@ export function resetTours() { try { localStorage.removeItem(KEY); } catch { /* 
 type Rect = { top: number; left: number; width: number; height: number };
 
 export function Tour({ id, delayMs = 700, enabled = true }: { id: TourId; delayMs?: number; enabled?: boolean }) {
-  const steps = tourSteps(id, 'desktop');
+  const steps = useMemo(() => tourSteps(id, 'desktop'), [id]);
   const [index, setIndex] = useState<number | null>(null);
   const [rect, setRect] = useState<Rect | null>(null);
   const next = useRef<HTMLButtonElement>(null);
@@ -66,13 +67,15 @@ export function Tour({ id, delayMs = 700, enabled = true }: { id: TourId; delayM
   const cardTop = rect ? (rect.top + rect.height + pad + 220 < window.innerHeight ? rect.top + rect.height + pad + 4 : Math.max(16, rect.top - pad - 220)) : null;
   const cardLeft = rect ? Math.min(Math.max(16, rect.left), window.innerWidth - 376) : null;
 
-  return (
+  // A portal: page content sits inside an animated (transformed) wrapper,
+  // which would make "fixed" relative to it instead of the window.
+  return createPortal(
     <div className="fixed inset-0 z-[100]" data-testid="tour-overlay">
       {rect ? (
-        <div aria-hidden="true" className="pointer-events-none fixed rounded-xl ring-2 ring-primary"
+        <div aria-hidden="true" className="pointer-events-none fixed rounded-xl ring-4 ring-primary"
           style={{ top: rect.top - pad, left: rect.left - pad, width: rect.width + pad * 2, height: rect.height + pad * 2, boxShadow: '0 0 0 9999px hsl(0 0% 0% / 0.55)' }} />
       ) : (
-        <div aria-hidden="true" className="fixed inset-0 bg-black/55" />
+        <div aria-hidden="true" className="fixed inset-0" style={{ background: 'hsl(0 0% 0% / 0.55)' }} />
       )}
       <div role="dialog" aria-modal="true" aria-labelledby="tour-title" aria-describedby="tour-body"
         className="surface fixed w-[min(360px,calc(100vw-32px))] space-y-3 p-5 shadow-xl"
@@ -86,7 +89,8 @@ export function Tour({ id, delayMs = 700, enabled = true }: { id: TourId; delayM
           {!last && <Button size="sm" variant="ghost" onClick={close}>Skip tour</Button>}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
