@@ -19,7 +19,8 @@
       "@site/*": ["./src/*"],
       "react": ["../demos/app/node_modules/@types/react"],
       "react-dom": ["../demos/app/node_modules/@types/react-dom"],
-      "react/jsx-runtime": ["../demos/app/node_modules/@types/react/jsx-runtime"]
+      "react/jsx-runtime": ["../demos/app/node_modules/@types/react/jsx-runtime"],
+      "multiformats/*": ["../demos/node_modules/multiformats/types/src/*"]
     }
   },
   "include": ["app", "src", "next-env.d.ts"],
