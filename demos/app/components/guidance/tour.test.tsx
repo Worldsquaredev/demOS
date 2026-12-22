@@ -13,11 +13,11 @@ it('starts the first time, steps through to Done, and does not start again', () 
   const { unmount } = render(<><a data-tour="nav-home">Home</a><Tour id="home" /></>);
   start();
   expect(screen.getByRole('dialog')).toBeTruthy();
-  expect(screen.getByText('Step 1 of 4')).toBeTruthy();
+  expect(screen.getByText('Step 1 of 5')).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-  expect(screen.getByText('Step 2 of 4')).toBeTruthy();
+  expect(screen.getByText('Step 2 of 5')).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Back' }));
-  for (let i = 0; i < 3; i++) fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+  for (let i = 0; i < 4; i++) fireEvent.click(screen.getByRole('button', { name: 'Next' }));
   fireEvent.click(screen.getByRole('button', { name: 'Done' }));
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(tourSeen('home')).toBe(true);

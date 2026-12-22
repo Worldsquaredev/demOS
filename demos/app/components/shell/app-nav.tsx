@@ -85,7 +85,7 @@ function HistoryGroup({ collapsed }: { pathname: string; collapsed: boolean }) {
   if (!data) return null;
   return (
     <div className="contents">
-      {!collapsed && <p className="px-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">History</p>}
+      {!collapsed && <p data-tour="history" className="px-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">History</p>}
       <ul className="contents" aria-label={collapsed ? 'History' : undefined}>
         {HISTORY_CATEGORIES.map((c) => {
           const look = HISTORY_LOOK[c];
