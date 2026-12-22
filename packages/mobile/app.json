@@ -1,5 +1,6 @@
 {
   "expo": {
+    "experiments": { "tsconfigPaths": false },
     "name": "demOS",
     "slug": "demos-mobile",
     "version": "0.1.8",
