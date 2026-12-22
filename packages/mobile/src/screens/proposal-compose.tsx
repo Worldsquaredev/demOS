@@ -7,6 +7,7 @@
  * durable revision, exactly like the web. Attachment records on mobile
  * are metadata references only — no file bytes leave the device.
  */
+import { PROPOSAL_TEMPLATES } from '../vendor/core/proposals/templates';
 import { TourStart, TourTarget } from '../tour';
 import React, { useEffect, useState } from 'react';
 import { Alert, Text, TouchableOpacity, View } from 'react-native';
@@ -17,7 +18,7 @@ import {
   ApiError, addAttachment, createProposal, editProposal, getProposal,
   type ProposalSection,
 } from '../node/api';
-import { Btn, Callout, Field, Loading, StatusChip, Txt } from '../ui';
+import { Btn, Callout, Field, ListRow, Loading, StatusChip, Txt } from '../ui';
 import { useNav } from '../nav';
 import { delivery } from '../node/api/delivery';
 import { getRoles } from '../node/api/roles';
@@ -53,7 +54,7 @@ function ProposalBodyField(props: { label: string; value: string; onChangeText: 
   </View>;
 }
 
-interface Section extends ProposalSection { key: number }
+interface Section extends ProposalSection { key: number; hint?: string }
 let nextKey = 1;
 
 export function ProposalComposeScreen({
@@ -186,7 +187,15 @@ export function ProposalComposeScreen({
       <ProposalTags value={tagIds} onChange={setTagIds} />
       <TourTarget id="proposal-body"><Txt variant="h2">Sections</Txt></TourTarget>
       {sections.length === 0 && (
-        <Txt variant="note">No sections yet — the full text can live in one section.</Txt>
+        <Txt variant="note">No sections yet — the full text can live in one section, or start from a template.</Txt>
+      )}
+      {sections.length === 0 && !editing && (
+        <View accessibilityLabel="Proposal templates" style={{ gap: 6, marginBottom: 12 }}>
+          {PROPOSAL_TEMPLATES.map((tpl) => (
+            <ListRow key={tpl.id} title={tpl.name} meta={tpl.description}
+              onPress={() => setSections(tpl.sections.map((sec) => ({ key: nextKey++, title: sec.title, content: '', hint: sec.hint })))} />
+          ))}
+        </View>
       )}
       {sections.map((s, i) => (
         <View key={s.key} style={{
@@ -198,7 +207,7 @@ export function ProposalComposeScreen({
             placeholder="Section heading (optional)" />
           <ProposalBodyField label={`Section ${i + 1} text`} value={s.content} multiline
             onChangeText={(v) => setSections((x) => x.map((y, j) => j === i ? { ...y, content: v } : y))}
-            placeholder="Section text" />
+            placeholder={s.hint || 'Section text'} />
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Move section ${i + 1} up`}
               disabled={i === 0} onPress={() => move(i, -1)}
