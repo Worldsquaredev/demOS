@@ -12,6 +12,8 @@
     "typecheck": "node ../node_modules/typescript/bin/tsc --project tsconfig.json --noEmit --pretty false"
   },
   "devDependencies": {
+    "@noble/curves": "^1.9.7",
+    "@noble/hashes": "^1.8.0",
     "@types/react": "19.3.0",
     "axe-core": "4.10.3",
     "jsdom": "26.1.0"
