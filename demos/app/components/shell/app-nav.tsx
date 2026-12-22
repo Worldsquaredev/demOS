@@ -43,15 +43,15 @@ export function AppTopBar() {
 function NavGroup({ title, items, pathname, collapsed = false }: { title?: string; items: NavItem[]; pathname: string; collapsed?: boolean }) {
   // `contents`: every link is its own item of the menu column, so all of
   // them spread evenly down the sidebar on any screen (owner, 2026-12-21).
-  // A section title sits just above its first link without taking a slot.
+  // Expanded, a section title takes its own evenly spaced slot, centred.
   return (
     <div className="contents">
+      {title && !collapsed && <SectionLabel>{title}</SectionLabel>}
       <ul className="contents">
-        {items.map(({ href, label, icon: Icon, tour }, i) => {
+        {items.map(({ href, label, icon: Icon, tour }) => {
           const active = isActive(pathname, href);
           return (
-            <li key={href} className="relative">
-              {i === 0 && title && !collapsed && <SectionLabel>{title}</SectionLabel>}
+            <li key={href}>
               <Link
                 href={href}
                 data-tour={tour}
@@ -80,7 +80,7 @@ function NavGroup({ title, items, pathname, collapsed = false }: { title?: strin
  *  category colours; each opens the History page filtered to it. Collapsed,
  *  the number sits under its icon. */
 function SectionLabel({ children, ...rest }: { children: React.ReactNode } & React.HTMLAttributes<HTMLParagraphElement>) {
-  return <p {...rest} className="pointer-events-none absolute left-3 top-0 -translate-y-full text-[10px] font-semibold uppercase leading-none tracking-[0.14em] text-muted-foreground">{children}</p>;
+  return <p {...rest} className="flex h-10 items-center justify-center text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{children}</p>;
 }
 
 function HistoryGroup({ collapsed }: { pathname: string; collapsed: boolean }) {
@@ -88,6 +88,7 @@ function HistoryGroup({ collapsed }: { pathname: string; collapsed: boolean }) {
   if (!data) return null;
   return (
     <div className="contents">
+      {!collapsed && <SectionLabel>History</SectionLabel>}
       <ul className="contents" aria-label="History">
         {/* Icons in their category colours; the numbers in the Activity icon's light blue (owner, 2026-12-21). */}
         {HISTORY_CATEGORIES.map((c, i) => {
@@ -95,8 +96,7 @@ function HistoryGroup({ collapsed }: { pathname: string; collapsed: boolean }) {
           const n = data.counts[c];
           const active = false;
           return (
-            <li key={c} className="relative" {...(i === 0 ? { 'data-tour': 'history' } : {})}>
-              {i === 0 && !collapsed && <SectionLabel>History</SectionLabel>}{/* tour target: data-tour="history" on the first item */}
+            <li key={c} {...(i === 0 ? { 'data-tour': 'history' } : {})}>{/* tour target: data-tour="history" on the first item */}
               <Link href={`/history?category=${c}`} aria-current={active ? 'page' : undefined}
                 aria-label={`${look.label}: ${n}`} title={collapsed ? `${look.label}: ${n}` : undefined}
                 className={cn(

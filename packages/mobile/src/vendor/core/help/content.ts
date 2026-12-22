@@ -165,6 +165,10 @@ export const HELP_TOPICS: HelpTopic[] = [
         'Create your account on one device, then link the other to it. They then share your account and your groups.',
         { desktop: 'On the computer, open Settings, go to Devices and choose “Link a phone”. On the phone, choose “Link to my account on a computer” and scan the code the computer shows. Both devices need to be on the same Wi-Fi for this step.', phone: 'On the phone, choose “Link a computer” in Settings (or “Link to my account on a computer” when you first open demOS) and scan the code the computer shows. Both devices need to be on the same Wi-Fi for this step.' },
       ] },
+      { id: 'locked', q: 'What does my device do while demOS is locked?', a: [
+        { desktop: 'While demOS runs (also in the tray), this computer keeps syncing and relaying, and does its share of voting work: handing out voting tokens, confirming which ballots arrived and helping count results.', phone: 'While demOS is locked, this phone keeps syncing and relaying, and does its share of voting work: handing out voting tokens, confirming which ballots arrived and helping count results.' },
+        'It uses a separate duty key for this. The duty key cannot vote for you, post, read private groups or change your account. Someone using your unlocked device could make it do that voting work, but nothing in your name.',
+      ] },
       { id: 'new-device', q: 'I have a new phone or computer. What do I do?', a: [
         'If your old device still works, link the new one to it. If not, install demOS on the new device and choose “Restore account” with your backup file and passphrase.',
       ] },

@@ -9,18 +9,8 @@ import QRCode from 'qrcode';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Section } from './section';
 
-function Section({ id, title, description, children }: { id: string; title: string; description?: string; children: React.ReactNode }) {
-  return (
-    <section aria-labelledby={id} className="surface space-y-4 p-5">
-      <div>
-        <h2 id={id} className="font-display text-lg font-bold">{title}</h2>
-        {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
-      </div>
-      {children}
-    </section>
-  );
-}
 
 type Status = {
   hasAccount: boolean;
@@ -87,13 +77,7 @@ export function ThisDeviceSection() {
           <Link href="/node"><ShieldCheck aria-hidden="true" /> Network status</Link>
         </Button>
       </div>
-      <p className="text-sm text-muted-foreground">
-        While demOS is locked, this device keeps syncing and relaying, and keeps doing its share of
-        voting work: handing out voting tokens, confirming which ballots arrived and helping count
-        results. It uses a separate duty key for this. The duty key cannot vote for you, post, read
-        private groups or change your account. Someone using your unlocked Windows account could
-        make this device do that voting work, but nothing in your name.
-      </p>
+      <p className="text-sm text-muted-foreground">What this device does for voting while locked: <a href="/help#help-devices" className="font-semibold text-link underline">Help &amp; tips</a>.</p>
     </Section>
   );
 }
@@ -143,7 +127,7 @@ export function DevicesSection() {
 
   if (!devices) return null;
   return (
-    <Section id="devices" title="Devices" description="Devices that can sign for this account.">
+    <Section id="devices" title="Devices on this account" description="Devices that can sign for this account.">
       <ul className="space-y-2">
         {devices.map((d) => (
           <li key={d.entry.address} className="rounded-md border p-3 text-sm">
