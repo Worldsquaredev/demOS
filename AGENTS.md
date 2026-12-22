@@ -90,6 +90,12 @@ historical evidence, not necessarily current state.
 - Ballots and results style every option identically; a leader is a text label, never a color,
   animation, or celebration. Elections always carry the "Unverified" notice.
 - Homepage photography: real photos only (owner direction) — on the public site (`site/`).
+- Help & tips and the product tours are shared content (`demos/lib/core/help/content.ts`,
+  `tours.ts`, vendored to mobile). When a change alters a screen, a name on it, or what an answer
+  describes, update the help answer and the tour steps in the same change; at the end of every round,
+  before the changelog, packaging and publishing, read both against what shipped.
+  `help.test.ts` fails when a tour step's target (`data-tour` on the desktop, `useTourTarget` /
+  `<TourTarget>` on the phone) no longer exists; it cannot tell whether the words are still true.
 - Release announcements: anyone preparing or changing one (a `CHANGELOG.md` entry, release notes,
   the hero's "What's new" panel) must read and follow `docs/WEBSITE_EDITORIAL_GUIDE.md`, the
   authoritative editorial policy for every release, patches and emergency fixes included.

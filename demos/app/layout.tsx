@@ -6,8 +6,6 @@ import "./styles/accessibility.css";
 import { AppChrome } from "@/components/shell/app-chrome";
 import { AuthProvider } from "@/components/auth-provider";
 import { Providers } from "@/providers";
-import { BadgeProvider } from "@/providers/badge-provider";
-import { GoalsProvider } from "@/components/gamification/GoalsProvider";
 import { MonitoringProvider } from "@/components/monitoring/monitoring-provider";
 import { ServiceWorkerRegister } from "@/components/service-worker-register";
 
@@ -59,14 +57,10 @@ export default async function RootLayout({
         </a>
         <Providers session={session}>
           <AuthProvider>
-              <BadgeProvider>
-                <GoalsProvider>
-                    <MonitoringProvider>
-                      <AppChrome>{children}</AppChrome>
-                      <ServiceWorkerRegister />
-                    </MonitoringProvider>
-                </GoalsProvider>
-              </BadgeProvider>
+            <MonitoringProvider>
+              <AppChrome>{children}</AppChrome>
+              <ServiceWorkerRegister />
+            </MonitoringProvider>
           </AuthProvider>
         </Providers>
       </body>

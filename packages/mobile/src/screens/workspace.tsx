@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { TourStart, TourTarget } from '../tour';
 import { Alert, Linking, Share, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 import { createInviteLink, joinRequests, decideJoinRequest } from '../node/invites';
@@ -7,7 +8,7 @@ import type { InviteState } from '../vendor/core/records/invite-link';
 import { myProfile, saveProfile, leaveCommunity, updateCommunity, communityInvites, setCommunityInvite,
   myRealName, setRealName, withdrawRealName, nicknameCollision,
   proposeRuleChange, communityResources, saveCommunityResource,
-  type CommunityResource, type ResourceKind, type RuleField, type ResourceInput } from '../node/api/workspace';
+  type CommunityResource, type ResourceKind, type RuleField, type ResourceInput, deleteCommunity } from '../node/api/workspace';
 import { getCommunity, describeRules, type CommunityDetail } from '../node/api';
 import { RULE_SPECS, GUARDRAIL_NOTE } from '../vendor/core/records/rules';
 import { Btn, Callout, Card, Empty, Field, Loading, Txt } from '../ui';
@@ -189,6 +190,12 @@ export function CommunitySettingsScreen({ communityId }: { communityId: string }
         'Your signed history is retained. You stop receiving future private keys. Rejoining a private community needs an active invitation.', [
           { text: 'Stay', style: 'cancel' }, { text: 'Leave', style: 'destructive', onPress: () => void act(async () => { await leaveCommunity(communityId); nav.setTab('communities'); }) },
         ])} />}
+      {/* Owner, 2026-12-21: the creator may delete a group nobody else ever joined. */}
+      {community.canDelete && <Btn label="Delete this group" variant="danger" disabled={busy} onPress={() => Alert.alert('Delete this group?',
+        'Nobody else has joined it, so you can delete it. It disappears for good, on every device.', [
+          { text: 'Keep it', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: () => void act(async () => { await deleteCommunity(communityId); nav.setTab('communities'); }) },
+        ])} />}
+      {member && !community.canDelete && !community.virtual && community.closed !== 'archived' && <Txt variant="note">{'To close a group that has other members, propose “Archive the group (read-only)” under the rules above. It needs at least two-thirds of the votes.'}</Txt>}
     </>}
   </View>;
 }
@@ -248,6 +255,7 @@ export function ResourcesScreen({ communityId, kind }: { communityId: string; ki
  *  once and a member approves the person here (owner, 2026-12-19). */
 function InvitePeopleCard({ communityId, isPublic }: { communityId: string; isPublic: boolean }) {
   const [link, setLink] = useState('');
+  const [message, setMessage] = useState('');
   const [requests, setRequests] = useState<InviteState[]>([]);
   const { busy, error, act } = useAction();
   const load = useCallback(async () => setRequests(await joinRequests(communityId)), [communityId]);
@@ -256,19 +264,26 @@ function InvitePeopleCard({ communityId, isPublic }: { communityId: string; isPu
     <Txt variant="h2">Invite people</Txt>
     <Txt variant="note">
       {isPublic
-        ? 'Anyone with this link or QR code can find and join this group in demOS. You can share it as often as you like.'
-        : 'Each link works once, for one person. When they use it you\u2019ll see their request here and can approve or decline it. Links expire after 7 days.'}
+        ? 'Anyone with this link or QR code can join this group in demOS. You can share it as often as you like.'
+        : 'Each link works once, for one person, and expires after 7 days. You approve the person before they join.'}
     </Txt>
-    <Btn label={link ? 'Make another link' : 'Create invite link'} disabled={busy} onPress={() => void act(async () => {
-      setLink((await createInviteLink(communityId)).link);
-    })} />
+    <TourStart id="invite" />
+    <TourTarget id="invite-create"><Btn label={link ? 'Make another link' : 'Create invite link'} disabled={busy} onPress={() => void act(async () => {
+      const made = await createInviteLink(communityId);
+      setLink(made.link); setMessage(made.message);
+    })} /></TourTarget>
     {!!error && <Txt variant="err" accessibilityLiveRegion="assertive">{error}</Txt>}
     {!!link && <View style={{ gap: 10, alignItems: 'center', marginTop: 8 }}>
       <View style={{ backgroundColor: '#fff', padding: 12, borderRadius: 12 }}>
         <QRCode value={link} size={220} />
       </View>
-      <Txt variant="note">They scan this in demOS (Communities, Join with an invite), or you send the link.</Txt>
-      <Btn label="Share link" variant="secondary" onPress={() => { void Share.share({ message: `Join my group in demOS: ${link}` }).catch(() => {}); }} />
+      <View accessibilityLabel="How to invite someone" style={{ alignSelf: 'stretch', gap: 4 }}>
+        <Txt variant="p">{'1. Tap Share invite and send it by message or email. It includes simple steps for people new to demOS.'}</Txt>
+        <Txt variant="p">{'2. Or, if they are next to you, they point their phone camera at this QR code and tap the link that appears.'}</Txt>
+        <Txt variant="p">{'3. If demOS is installed, the link opens it. If not, the page that opens shows them how to install it first.'}</Txt>
+        {!isPublic && <Txt variant="p">{'4. Their request appears below. Tap Approve and they join automatically.'}</Txt>}
+      </View>
+      <Btn label="Share invite" variant="secondary" onPress={() => { void Share.share({ message: message || link }).catch(() => {}); }} />
       <Txt variant="note" selectable>{link}</Txt>
     </View>}
     {requests.length > 0 && <View style={{ marginTop: 12, gap: 6 }}>
@@ -278,7 +293,7 @@ function InvitePeopleCard({ communityId, isPublic }: { communityId: string; isPu
         {r.request!.status === 'pending' ? <View style={{ flexDirection: 'row', gap: 8 }}>
           <Btn label="Approve" disabled={busy} onPress={() => void act(async () => { await decideJoinRequest(r.token, true); await load(); })} />
           <Btn label="Decline" variant="ghost" disabled={busy} onPress={() => void act(async () => { await decideJoinRequest(r.token, false); await load(); })} />
-        </View> : <Txt variant="note">{r.request!.status === 'approved' ? 'Approved \u2014 they can join now.' : 'Declined.'}</Txt>}
+        </View> : <Txt variant="note">{r.request!.status === 'approved' ? 'Approved. They join automatically when their device next connects.' : 'Declined.'}</Txt>}
       </View>)}
     </View>}
   </Card>;

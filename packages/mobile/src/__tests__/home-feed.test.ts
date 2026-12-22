@@ -90,7 +90,7 @@ describe('homeContent feed', () => {
     expect(afterBoth).not.toContain(`poll:${poll.id}`);
   });
 
-  it('drops a poll once its answer is recorded', async () => {
+  it('an answered poll stays, first, until it closes (owner, 2026-12-21: your things take priority)', async () => {
     await clearSkips();
     const a = await mkAcct('feed-answered');
     asAccount(a);
@@ -102,8 +102,9 @@ describe('homeContent feed', () => {
     const optionId = detail.options[0].id;
     await castAnonVote('poll', poll.id, { selections: [optionId] });
 
-    const keys = (await homeContent()).feed.map((i) => i.key);
-    expect(keys).not.toContain(`poll:${poll.id}`);
+    const feed = (await homeContent()).feed;
+    expect(feed[0].key).toBe(`poll:${poll.id}`);
+    expect((feed[0] as { answered?: boolean }).answered).toBe(true);
   });
 
   it('the cap keeps showing the next poll after a skip', async () => {
@@ -117,20 +118,21 @@ describe('homeContent feed', () => {
         title: `Cap poll ${i}`, options: ['Yes', 'No'], publish: true,
       }));
     }
-    // Newest first — the last created leads; the feed caps at 20 so the
-    // oldest sits just outside.
+    // Owner, 2026-12-21: votes closing soonest lead (core/feed/rank); the
+    // feed caps at 20, so one of the 21 polls sits just outside.
     const feed = (await homeContent()).feed;
     const keys = feed.map((i) => i.key);
-    const oldestKey = `poll:${polls[0].id}`;
-    const leadKey = `poll:${polls[20].id}`;
-    expect(keys.indexOf(leadKey)).toBe(0);
-    expect(keys.slice(0, 20)).not.toContain(oldestKey);
+    expect(keys).toHaveLength(20);
+    const ends = feed.map((i) => Date.parse(String((i as { endsAt?: string }).endsAt)));
+    for (let i = 1; i < ends.length; i++) expect(ends[i]).toBeGreaterThanOrEqual(ends[i - 1]);
+    const outside = polls.map((p) => `poll:${p.id}`).find((k) => !keys.includes(k))!;
+    expect(outside).toBeDefined();
 
-    await skipFeedItem(leadKey);
+    await skipFeedItem(keys[0]);
     const keys2 = (await homeContent()).feed.map((i) => i.key);
-    expect(keys2).not.toContain(leadKey);
+    expect(keys2).not.toContain(keys[0]);
     // Skipping the first row surfaces the next poll inside the cap.
-    expect(keys2.slice(0, 20)).toContain(oldestKey);
+    expect(keys2.slice(0, 20)).toContain(outside);
   });
 
   it('muting the global community mutes the catalogue polls too', async () => {

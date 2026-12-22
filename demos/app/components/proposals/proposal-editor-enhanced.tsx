@@ -1,5 +1,6 @@
 'use client';
 
+import { PROPOSAL_TEMPLATES } from '../../../lib/core/proposals/templates';
 import React, { useCallback, useMemo, useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -29,6 +30,8 @@ type Section = {
   isExpanded: boolean;
   lockedBy?: string | null;
   lastUpdatedBy?: string;
+  /** From a template: what to write here (shown as the placeholder only). */
+  hint?: string;
   lastUpdatedAt?: Date | string;
 };
 
@@ -37,7 +40,6 @@ type Template = {
   name: string;
   description: string;
   sections: Omit<Section, 'isExpanded'>[];
-  category: string;
 };
 
 // Shape returned by GET /api/proposals/[id]/versions.
@@ -77,35 +79,12 @@ interface ProposalEditorProps {
   className?: string;
 }
 
-// Default templates
-const DEFAULT_TEMPLATES: Template[] = [
-  {
-    id: 'business-proposal',
-    name: 'Business Proposal',
-    description: 'A professional business proposal template',
-    category: 'Business',
-    sections: [
-      { id: 'executive-summary', title: 'Executive Summary', content: '', order: 0, attachments: [] },
-      { id: 'problem-statement', title: 'Problem Statement', content: '', order: 1, attachments: [] },
-      { id: 'proposed-solution', title: 'Proposed Solution', content: '', order: 2, attachments: [] },
-      { id: 'budget', title: 'Budget', content: '', order: 3, attachments: [] },
-      { id: 'timeline', title: 'Timeline', content: '', order: 4, attachments: [] },
-    ],
-  },
-  {
-    id: 'project-proposal',
-    name: 'Project Proposal',
-    description: 'A template for project proposals',
-    category: 'Project',
-    sections: [
-      { id: 'project-overview', title: 'Project Overview', content: '', order: 0, attachments: [] },
-      { id: 'objectives', title: 'Objectives', content: '', order: 1, attachments: [] },
-      { id: 'methodology', title: 'Methodology', content: '', order: 2, attachments: [] },
-      { id: 'deliverables', title: 'Deliverables', content: '', order: 3, attachments: [] },
-      { id: 'budget', title: 'Budget', content: '', order: 4, attachments: [] },
-    ],
-  },
-];
+// Templates: the shared library (lib/core/proposals/templates.ts); each
+// section's prompt is hint text, never saved as the proposal's words.
+const DEFAULT_TEMPLATES: Template[] = PROPOSAL_TEMPLATES.map((t) => ({
+  id: t.id, name: t.name, description: t.description,
+  sections: t.sections.map((sec, i) => ({ id: sec.id, title: sec.title, content: '', order: i, attachments: [], hint: sec.hint })),
+}));
 
 export function ProposalEditorEnhanced({
   initialSections = [],
@@ -266,7 +245,6 @@ export function ProposalEditorEnhanced({
 
     setSections(newSections);
     setActiveSectionId(newSections[0]?.id || '');
-    setTitle(template.name);
     setShowTemplates(false);
 
     toast({
@@ -589,6 +567,7 @@ export function ProposalEditorEnhanced({
       <div className="border-b p-4 flex justify-between items-center">
         <div className="flex-1">
           <Input
+            data-tour="proposal-title"
             value={title}
             onChange={(e) => handleTitleChange(e.target.value)}
             placeholder="Proposal Title"
@@ -648,6 +627,7 @@ export function ProposalEditorEnhanced({
             </Button>
           )}
           <Button
+            data-tour="proposal-save"
             onClick={handleSave}
             disabled={isSaving || readOnly}
             className="ml-2"
@@ -740,7 +720,7 @@ export function ProposalEditorEnhanced({
         </div>
 
         {/* Main Content */}
-        <div className="flex-1 overflow-y-auto p-6">
+        <div className="flex-1 overflow-y-auto p-6" data-tour="proposal-body">
           {sections.map((section) => (
             <div
               key={section.id}
@@ -793,7 +773,7 @@ export function ProposalEditorEnhanced({
                   content={section.content}
                   onChange={(content) => handleSectionContentChange(section.id, content)}
                   className="w-full min-h-[300px] mb-4"
-                  placeholder={`Enter ${section.title.toLowerCase()}...`}
+                  placeholder={section.hint || `Enter ${section.title.toLowerCase()}...`}
                   readOnly={readOnly || (isLocked && lockedBy?.id !== session?.user?.id)}
                 />
 
@@ -876,11 +856,6 @@ export function ProposalEditorEnhanced({
                 >
                   <h3 className="font-medium">{template.name}</h3>
                   <p className="text-sm text-muted-foreground mt-1">{template.description}</p>
-                  <div className="mt-2">
-                    <span className="text-xs px-2 py-1 bg-muted rounded-full">
-                      {template.category}
-                    </span>
-                  </div>
                   <div className="mt-3 text-xs text-muted-foreground">
                     {template.sections.length} sections
                   </div>

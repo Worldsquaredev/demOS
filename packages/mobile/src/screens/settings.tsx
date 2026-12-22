@@ -2,12 +2,14 @@
  * Settings tab — This device / Devices / Backup, extracted from
  * App.tsx Settings; the DID/network detail moved to the Network screen.
  */
+import { helpFor } from '../vendor/core/help/content';
+import { resetTours } from '../tour';
 import React, { useEffect, useState } from 'react';
-import { Alert, Linking, Platform, Share, View } from 'react-native';
+import { Alert, Linking, Platform, Share, Text, TouchableOpacity, View } from 'react-native';
 import {
   listDevices, lock, revokeDevice, type AccountStatus,
 } from '../node/account';
-import { addConnectionLink, connectionLinkText, getNetworkSupport, setNetworkSupport, getStatus, getRendezvousSettings, listCandidates, setPeerUrl, setRendezvousEnabled, writeTestNote, type NodeStatus } from '../node/node';
+import { addConnectionLink, connectionLinkText, getNetworkSupport, setNetworkSupport, getStatus, listCandidates, setPeerUrl, writeTestNote, type NodeStatus } from '../node/node';
 import {
   applyUpdate, checkForUpdates, currentAppVersion,
   fetchKit, isKitServeEnabled, kitServingAvailable, kitServeStatus, localKitSummary,
@@ -19,7 +21,7 @@ import {
   mergedResultLine, nearbyOutcomeOf, onlineOutcomeOf, runMergedUpdateCheck,
   type MergedUpdateResult,
 } from '../node/update-check';
-import { Card, Btn, Field, Txt, ListRow, Toggle } from '../ui';
+import { Card, Btn, Field, Txt, ListRow, Toggle, CollapsibleCards } from '../ui';
 import { useNav, Icon } from '../nav';
 import { useTheme, useThemePreference, setThemePreference, type ThemePreference } from '../theme';
 import { backgroundAvailable, isBackgroundEnabled, openAppSettings, openSyncNoticeSettings, setBackgroundEnabled } from '../node/background';
@@ -131,33 +133,6 @@ function NetworkUseCard() {
   </Card>;
 }
 
-function RendezvousCard() {
-  const [settings, setSettings] = useState<Awaited<ReturnType<typeof getRendezvousSettings>> | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
-  useEffect(() => {
-    void getRendezvousSettings().then(setSettings).catch(() => setError('Could not load this setting.'));
-  }, []);
-  const save = async (enabled: boolean) => {
-    setSaving(true);
-    setError('');
-    try {
-      await setRendezvousEnabled(enabled);
-      setSettings(await getRendezvousSettings());
-    } catch { setError('Could not save this setting. Please try again.'); }
-    finally { setSaving(false); }
-  };
-  return <Card>
-    <Txt variant="h">Rendezvous nodes</Txt>
-    {settings && <>
-      <Toggle label="Use rendezvous nodes to find peers" value={settings.enabled} disabled={saving}
-        onChange={enabled => { void save(enabled); }}
-        hint="On by default. Turning it off stops lookups, not sync with peers already found." />
-      {!settings.available && <Txt variant="note">No rendezvous nodes are configured in this build.</Txt>}
-    </>}
-    {!!error && <Txt variant="err" accessibilityLiveRegion="assertive">{error}</Txt>}
-  </Card>;
-}
 
 function NotificationsCard() {
   const [muted, setMuted] = useState<string[]>([]);
@@ -212,30 +187,23 @@ export function Settings({ status, refresh, backgroundError, node }: { status: A
   };
 
   return (
-    <View>
+    // Owner, 2026-12-21: the agreed order, the same as on Windows, each
+    // section collapsed to its title bar: Account, Devices, Backup,
+    // Notifications, Appearance, Privacy, Network (with Support the network
+    // and Updates & sharing inside), Help, About demOS.
+    <CollapsibleCards.Provider value={true}><View>
       <Card>
+        <Txt variant="h">Account</Txt>
         <ListRow title="Your profile" meta={status.displayName} onPress={() => nav.navigate('profile')} />
-        <Txt variant="h">This device</Txt>
-        <Txt variant="p" selectable>Account: {status.accountId}</Txt>
-        <Txt variant="p">Device name: {status.deviceLabel}</Txt>
-        <Txt variant="p">Protection: {status.protection === 'device-credential' ? 'fingerprint or screen lock' : 'app PIN'}</Txt>
-        <ListRow
-          icon={<Icon name="clock" color={t.accentForeground} size={20} />}
-          title="Network"
-          meta={`Peer: ${node?.peer ?? 'not configured'} · ${connectivityLabel(node?.connectivity)} · ${node?.recordCount ?? '…'} records`}
-          onPress={() => nav.navigate('network')}
-        />
+        <Txt variant="p" selectable>Account ID: {status.accountId}</Txt>
         <Btn label="Lock now" onPress={() => { lock(); void refresh(); }} />
-        <Txt variant="p">
-          While demOS is locked, this device keeps syncing and relaying, and keeps doing its share
-          of voting work: handing out voting tokens, confirming which ballots arrived and helping
-          count results. It uses a separate duty key for this. The duty key cannot vote for you,
-          post, read private groups or change your account. Someone using your unlocked phone could
-          make this device do that voting work, but nothing in your name.
-        </Txt>
       </Card>
       <Card>
         <Txt variant="h">Devices</Txt>
+        <Txt variant="h2">This device</Txt>
+        <Txt variant="p">Device name: {status.deviceLabel}</Txt>
+        <Txt variant="p">Protection: {status.protection === 'device-credential' ? 'fingerprint or screen lock' : 'app PIN'}</Txt>
+        <Txt variant="h2">Devices on this account</Txt>
         {devices.map((d) => (
           <View key={d.entry.address} style={{ marginBottom: 8 }}>
             <Txt variant="p">
@@ -248,47 +216,48 @@ export function Settings({ status, refresh, backgroundError, node }: { status: A
           </View>
         ))}
         {!!err && <Txt variant="err" accessibilityLiveRegion="assertive">{err}</Txt>}
-        <View style={{ height: 8 }} />
         <Btn label="Link a computer" variant="ghost" onPress={() => nav.navigate('link-scan')} />
+        {pairedPresenceAvailable && <PairedPresenceCard />}
       </Card>
-      {pairedPresenceAvailable && <PairedPresenceCard />}
-      <Card>
-        <Txt variant="h">Transparency</Txt>
-        <ListRow title="Help & tips" meta="Accounts, communities, voting and recovery" onPress={() => nav.navigate('help')} />
-        <ListRow title="The Charter" meta={`Read Charter ${CHARTER_VERSION}`} onPress={() => nav.navigate('charter')} />
-        <ListRow
-          icon={<Icon name="shield" color={t.accentForeground} size={20} />}
-          title="Moderation ledger"
-          meta="Every report and its outcome — in the open"
-          onPress={() => nav.navigate('moderation-ledger')}
-        />
-        <ListRow
-          icon={<Icon name="file" color={t.accentForeground} size={20} />}
-          title="About, license and source"
-          meta="Free software under the GNU AGPL, with third-party notices"
-          onPress={() => nav.navigate('notices')}
-        />
-        <ListRow
-          icon={<Icon name="bug" color={t.accentForeground} size={20} />}
-          title="Report a problem"
-          meta="Email a diagnostic report to the team"
-          onPress={() => nav.navigate('bug-report')}
-        />
-      </Card>
-      <AppearanceCard />
-      <NotificationsCard />
-      <ShareKitCard />
       <Card>
         <Txt variant="h">Backup</Txt>
         <Txt variant="p">Last saved: {status.backupSavedAt ? new Date(status.backupSavedAt).toLocaleString() : 'never'}</Txt>
         <Txt variant="note">A new backup replaces earlier ones — older backups stop working.</Txt>
         <Btn label="Save a new backup" variant="ghost" onPress={() => nav.navigate('backup')} />
       </Card>
-      <NetworkUseCard />
-      <RendezvousCard />
-      <SupportNetworkCard />
-      <BackgroundSyncCard startupError={backgroundError} />
-    </View>
+      <NotificationsCard />
+      <AppearanceCard />
+      <Card>
+        <Txt variant="h">Privacy</Txt>
+        <Txt variant="p">{'Your records are kept on this phone and copied to other members\u2019 devices. Public posts can be read by anyone using demOS; private groups are locked so only their members\u2019 devices can read them.'}</Txt>
+        <Txt variant="p">{'Poll and election ballots carry nothing that names you. This protection is weaker in groups with fewer than 5 voters and has not yet been checked by outside experts. Moderation votes are not anonymous.'}</Txt>
+        <Txt variant="p">{'Your theme, tours and history stay on this phone.'}</Txt>
+      </Card>
+      <Card>
+        <Txt variant="h">Network</Txt>
+        <ListRow
+          icon={<Icon name="clock" color={t.accentForeground} size={20} />}
+          title="Network status and details"
+          meta={`${connectivityLabel(node?.connectivity)} · ${node?.recordCount ?? '…'} records`}
+          onPress={() => nav.navigate('network')}
+        />
+        <BackgroundSyncCard startupError={backgroundError} />
+        <NetworkUseCard />
+        <SupportNetworkCard />
+        <ShareKitCard />
+      </Card>
+      <Card>
+        <Txt variant="h">Help</Txt>
+        <ListRow title="Help & tips" meta="Answers to common questions, and the tours" onPress={() => nav.navigate('help')} />
+        <ListRow icon={<Icon name="bug" color={t.accentForeground} size={20} />} title="Report a problem" meta="Email a diagnostic report to the team" onPress={() => nav.navigate('bug-report')} />
+        <ListRow title="The Charter" meta={`Read Charter ${CHARTER_VERSION}`} onPress={() => nav.navigate('charter')} />
+        <ListRow icon={<Icon name="shield" color={t.accentForeground} size={20} />} title="Moderation ledger" meta="Every report and its outcome — in the open" onPress={() => nav.navigate('moderation-ledger')} />
+      </Card>
+      <Card>
+        <Txt variant="h">About demOS</Txt>
+        <ListRow icon={<Icon name="file" color={t.accentForeground} size={20} />} title="About, license and source" meta="Free software under the GNU AGPL, with third-party notices" onPress={() => nav.navigate('notices')} />
+      </Card>
+    </View></CollapsibleCards.Provider>
   );
 }
 
@@ -462,7 +431,7 @@ function ShareKitCard() {
 
   return (
     <Card>
-      <Txt variant="h">Share &amp; updates</Txt>
+      <Txt variant="h">Updates &amp; sharing</Txt>
       <Txt variant="note">
         Other devices on the same Wi-Fi can download the app packages from this phone. It works only
         while demOS is open or running in the background, and receivers always verify the signed
@@ -589,31 +558,45 @@ export function CharterScreen() {
   </View>;
 }
 
+/** Help & tips (owner, 2026-12-21): the shared plain-language library
+ *  (vendor/core/help/content.ts), one collapsed question per row. */
 export function HelpScreen() {
   const nav = useNav();
+  const [open, setOpen] = useState<string | null>(null);
+  const [replayed, setReplayed] = useState(false);
   return <View>
     <Txt variant="h">Help & tips</Txt>
-    <Card>
-      <Txt variant="h2">Start with a community</Txt>
-      <Txt variant="p">Home shows open votes and recent proposals from your unmuted communities. Communities lets you browse, join, or create a group. Global includes every account.</Txt>
-      <Btn label="Browse communities" variant="secondary" onPress={() => nav.setTab('communities')} />
-    </Card>
-    <Card>
-      <Txt variant="h2">Propose, discuss, vote</Txt>
-      <Txt variant="p">Inside a community, use Proposals to write a draft, publish it, discuss changes, and second other people’s proposals. Decisions contains polls and elections. A vote’s electorate is fixed when voting is opened or scheduled; joining later does not automatically make you eligible.</Txt>
-      <Txt variant="p">Attributed votes are linked to accounts. Anonymous voting needs tokens and reachable relay peers; a queued ballot is not yet a recorded vote. Check its status and receipt. Cryptography alone does not prove unique eligibility or protect against coercion.</Txt>
-    </Card>
-    <Card>
-      <Txt variant="h2">Keep your account recoverable</Txt>
-      <Txt variant="p">Keep a backup somewhere you control. A new backup replaces older ones. Linking and backup flows are available, but device verification remains incomplete in these team test builds.</Txt>
-      <Btn label="Save a backup" variant="secondary" onPress={() => nav.navigate('backup')} />
-    </Card>
-    <Card>
-      <Txt variant="h2">Missing content?</Txt>
-      <Txt variant="p">This phone can show only records it has received. Check Network for the configured peer, connection status and last sync. Content on another device may not have reached this one yet.</Txt>
-      <Btn label="Network details" variant="ghost" onPress={() => nav.navigate('network')} />
-    </Card>
-    <ListRow title="Report a problem" meta="Preview a diagnostic report, then email it" onPress={() => nav.navigate('bug-report')} />
+    <Txt variant="note">Answers to the questions people ask most, in plain words. Tap a question to open it.</Txt>
+    {helpFor('phone').map((topic) => <Card key={topic.id}>
+      <Txt variant="h2" accessibilityRole="header">{topic.title}</Txt>
+      <Txt variant="note">{topic.summary}</Txt>
+      {topic.items.map((item) => {
+        const key = `${topic.id}/${item.id}`;
+        const expanded = open === key;
+        return <View key={key}>
+          <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded }} accessibilityLabel={item.q}
+            onPress={() => setOpen(expanded ? null : key)} style={{ minHeight: 44, justifyContent: 'center', paddingVertical: 6 }}>
+            <Txt variant="p" style={{ marginBottom: 0, fontWeight: '600' }}>{`${expanded ? '\u25BE' : '\u25B8'} ${item.q}`}</Txt>
+          </TouchableOpacity>
+          {expanded && <View style={{ paddingLeft: 16, paddingBottom: 6 }}>
+            {item.a.map((para) => {
+              // Glossary lines read "Term: meaning" — the term in bold, with space between lines.
+              const cut = topic.id === 'words' ? para.indexOf(': ') : -1;
+              return cut > 0
+                ? <Txt key={para} variant="p" style={{ marginBottom: 16 }}><Text style={{ fontWeight: '700' }}>{para.slice(0, cut)}</Text>{para.slice(cut)}</Txt>
+                : <Txt key={para} variant="p">{para}</Txt>;
+            })}
+          </View>}
+        </View>;
+      })}
+      {topic.id === 'start' && <>
+        <Btn label="Show the tours again" variant="secondary" onPress={() => { void resetTours().then(() => setReplayed(true)); }} />
+        {replayed && <Txt variant="note" accessibilityLiveRegion="polite">The tours start again as you open each part of demOS.</Txt>}
+      </>}
+      {topic.id === 'devices' && <Btn label="Save a backup" variant="secondary" onPress={() => nav.navigate('backup')} />}
+      {topic.id === 'connection' && <Btn label="Network details" variant="ghost" onPress={() => nav.navigate('network')} />}
+      {topic.id === 'problem' && <Btn label="Report a problem" variant="secondary" onPress={() => nav.navigate('bug-report')} />}
+    </Card>)}
     <ListRow title="Read the Charter" onPress={() => nav.navigate('charter')} />
   </View>;
 }

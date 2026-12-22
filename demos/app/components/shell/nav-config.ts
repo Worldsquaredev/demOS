@@ -18,12 +18,14 @@ export interface NavItem {
   href: string;
   label: string;
   icon: LucideIcon;
+  /** Product-tour target (lib/core/help/tours.ts). */
+  tour?: string;
 }
 
 /** Single source of navigation for the header, sidebar, tabs and sheets. */
 export const APP_PRIMARY: NavItem[] = [
-  { href: '/dashboard', label: 'Home', icon: Home },
-  { href: '/communities', label: 'Groups', icon: Users },
+  { href: '/dashboard', label: 'Home', icon: Home, tour: 'nav-home' },
+  { href: '/communities', label: 'Groups', icon: Users, tour: 'nav-groups' },
   { href: '/activity', label: 'Activity', icon: Activity },
 ];
 
@@ -36,7 +38,7 @@ export const APP_BROWSE: NavItem[] = [
 
 export const ABOUT_LINKS: NavItem[] = [
   { href: '/charter', label: 'The Charter', icon: Landmark },
-  { href: '/help', label: 'Help & tips', icon: HelpCircle },
+  { href: '/help', label: 'Help & tips', icon: HelpCircle, tour: 'nav-help' },
 ];
 
 export const ACCOUNT_LINKS: NavItem[] = [

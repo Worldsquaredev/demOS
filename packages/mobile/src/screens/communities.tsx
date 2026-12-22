@@ -3,8 +3,9 @@
  * communities, and the create form, over src/node/api. Honest
  * loading/empty/error states only; nothing fabricated.
  */
+import { TourStart, TourTarget } from '../tour';
 import { ScanOrPaste } from './link';
-import { redeemInviteLink, pendingJoins, type JoinAttempt } from '../node/invites';
+import { redeemInviteLink, pendingJoins, incomingInviteLink, clearIncomingInvite, onIncomingInvite, type JoinAttempt } from '../node/invites';
 import { onStatusChange as subscribe } from '../node/node';
 import React, { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
@@ -64,6 +65,8 @@ export function Communities() {
   const [createErr, setCreateErr] = useState('');
   const [muted, setMuted] = useState<Set<string>>(new Set());
   const nav = useNav();
+  const [incoming, setIncoming] = useState(incomingInviteLink());
+  useEffect(() => onIncomingInvite(setIncoming), []);
 
   const refresh = useCallback(async () => {
     try {
@@ -116,7 +119,7 @@ export function Communities() {
       {all !== null && mine.length === 0 && invited.length === 0 && !err && (
         <Empty>You haven't joined a community yet. Join a public one below, or start your own.</Empty>
       )}
-      {mine.map((c) => <CommunityRow key={c.id} c={c} muted={muted.has(c.id)} />)}
+      <TourTarget id="groups-list">{mine.map((c) => <CommunityRow key={c.id} c={c} muted={muted.has(c.id)} />)}</TourTarget>
 
       {invited.length > 0 && (
         <>
@@ -125,7 +128,8 @@ export function Communities() {
         </>
       )}
 
-      <JoinWithInvite onFound={(id) => nav.navigate('community', { id })} />
+      <TourStart id="groups" />
+      <TourTarget id="groups-invite"><JoinWithInvite onFound={(id) => nav.navigate('community', { id })} initialLink={incoming} /></TourTarget>
 
       {joinable.length > 0 && (
         <>
@@ -222,7 +226,7 @@ export function Communities() {
           <Btn label="Cancel" variant="ghost" onPress={() => { setCreating(false); resetCreate(); }} />
         </Card>
       ) : (
-        <Btn label="Start a community" variant="secondary" onPress={() => { resetCreate(); setCreating(true); }} />
+        <TourTarget id="groups-create"><Btn label="Start a community" variant="secondary" onPress={() => { resetCreate(); setCreating(true); }} /></TourTarget>
       )}
     </View>
   );
@@ -230,8 +234,9 @@ export function Communities() {
 
 const JOIN_STATUS: Record<string, string> = {
   sending: 'Sending your request\u2026 demOS keeps trying until the inviting device answers.',
-  pending: 'Request sent. A member will approve it; the group then appears under Invitations.',
-  approved: 'Approved. The group appears under Invitations shortly \u2014 open it and join.',
+  pending: 'Request sent. A member will approve it, and then you join automatically.',
+  approved: 'Approved. You join automatically as soon as the group reaches this phone.',
+  joined: 'You\u2019re a member now.',
   declined: 'A member declined this request.',
   used: 'This invite link has already been used. Ask for a new one.',
   expired: 'This invite link has expired. Ask for a new one.',
@@ -239,7 +244,7 @@ const JOIN_STATUS: Record<string, string> = {
 };
 
 /** Join with an invite: scan the QR code or paste the link. */
-function JoinWithInvite({ onFound }: { onFound: (id: string) => void }) {
+export function JoinWithInvite({ onFound, initialLink }: { onFound: (id: string) => void; initialLink?: string }) {
   const [open, setOpen] = useState(false);
   const [msg, setMsg] = useState('');
   const [joins, setJoins] = useState<JoinAttempt[]>([]);
@@ -248,23 +253,30 @@ function JoinWithInvite({ onFound }: { onFound: (id: string) => void }) {
     load();
     return subscribe(load);
   }, []);
+  const use = (code: string) => {
+    setOpen(false);
+    void redeemInviteLink(code).then((r) => {
+      if (!r) { setMsg('That is not a demOS invite. Check that you copied the whole link.'); return; }
+      if (r.link.p) {
+        setMsg(`Connecting to "${r.link.n}"\u2026 you join automatically when it appears, usually within a minute or two.`);
+        onFound(r.link.c);
+        return;
+      }
+      setMsg(r.error && r.status === 'sending' ? `${JOIN_STATUS.sending} (${r.error})` : JOIN_STATUS[r.status] ?? '');
+      void pendingJoins().then(setJoins);
+    }).catch((e) => setMsg(e instanceof Error ? e.message : String(e)));
+  };
+  // An invite link opened from outside demOS (camera, message, email).
+  const handled = React.useRef('');
+  useEffect(() => {
+    if (initialLink && handled.current !== initialLink) { handled.current = initialLink; clearIncomingInvite(initialLink); use(initialLink); }
+  }, [initialLink]); // eslint-disable-line react-hooks/exhaustive-deps
   return <Card>
     <Txt variant="h2">Join with an invite</Txt>
+    <Txt variant="note">{'Tap the invite link you were sent, or scan an invite QR code with your phone camera, and demOS opens it here. You can also paste the link or scan the code below.'}</Txt>
     {!open && <Btn label="Scan or paste an invite" variant="secondary" onPress={() => { setMsg(''); setOpen(true); }} />}
     {open && <>
-      <ScanOrPaste placeholder="demos-invite:…" onCode={(code) => {
-        setOpen(false);
-        void redeemInviteLink(code).then((r) => {
-          if (!r) { setMsg('That is not a demOS invite.'); return; }
-          if (r.link.p) {
-            setMsg(`Connecting to "${r.link.n}"\u2026 it can take a minute or two to appear.`);
-            onFound(r.link.c);
-            return;
-          }
-          setMsg(r.error && r.status === 'sending' ? `${JOIN_STATUS.sending} (${r.error})` : JOIN_STATUS[r.status] ?? '');
-          void pendingJoins().then(setJoins);
-        }).catch((e) => setMsg(e instanceof Error ? e.message : String(e)));
-      }} />
+      <ScanOrPaste placeholder="https://demos.us.com/join#…" onCode={use} />
       <Btn label="Cancel" variant="ghost" onPress={() => setOpen(false)} />
     </>}
     {!!msg && <Txt variant="note" accessibilityLiveRegion="polite">{msg}</Txt>}

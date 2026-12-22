@@ -46,6 +46,9 @@ export interface CommunityDetail {
   virtual?: boolean;
   /** Round three (ADR 079): set for a place group (advisory, fixed rules). */
   place?: { name: string; via: 'claim' | 'review'; notice: string } | null;
+  /** 'archived': read-only; the creator may delete while alone (owner, 2026-12-21). */
+  closed?: 'archived' | 'deleted' | null;
+  canDelete?: boolean;
   rules?: {
     secondsRequired?: number;
     quorumPercent?: number;

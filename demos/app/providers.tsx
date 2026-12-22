@@ -9,6 +9,7 @@ import { SubmissionProvider } from '@/contexts/submission-context';
 import { Session } from 'next-auth';
 import { Web3Modal } from './components/providers/web3-provider';
 import { Toaster } from './components/ui/toaster';
+import { InviteWatcher } from './components/community/invite-watcher';
 
 interface ProvidersProps {
   children: React.ReactNode;
@@ -32,6 +33,7 @@ export function Providers({ children, session }: ProvidersProps) {
             <SubmissionProvider>
               {children}
               <Toaster />
+              <InviteWatcher />
             </SubmissionProvider>
           </PgpProvider>
         </ThemeProvider>

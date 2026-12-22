@@ -8,7 +8,7 @@
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { noteLaunch } from './node/whats-new';
-import { ActivityIndicator, AppState, Modal, ScrollView, StatusBar, View } from 'react-native';
+import { ActivityIndicator, AppState, Linking, Modal, ScrollView, StatusBar, View } from 'react-native';
 import { useFonts } from 'expo-font';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import {
@@ -22,6 +22,8 @@ import { restoreBackgroundSync } from './node/background';
 import { createRelockGate } from './relock';
 import { syncKitServing } from './node/kit';
 import { maybeAutoUpdate } from './node/online-update';
+import { receiveInviteLink } from './node/invites';
+import { TourProvider, TourStart } from './tour';
 import {
   getAccountStatus, lock, type AccountStatus,
 } from './node/account';
@@ -34,6 +36,7 @@ import { NavigatorProvider, useNav, TabBar, FadeIn, ScreenHeader } from './nav';
 import { Welcome, CharterGate, BackupFlow, Unlock, BrandHeader } from './screens/account';
 import { Home, BrowseScreen } from './screens/home';
 import { Settings, Network, Notices, HelpScreen, CharterScreen } from './screens/settings';
+import { HistoryScreen } from './screens/history';
 import { LinkPhone, LinkScan } from './screens/link';
 import { Communities } from './screens/communities';
 import { CommunityScreen } from './screens/community';
@@ -108,6 +111,7 @@ function Pushed({ name, params, status, node, refresh }: {
       case 'moderation-ledger': return <ModerationLedgerScreen />;
       case 'notices': return <Notices />;
       case 'help': return <HelpScreen />;
+      case 'history': return <HistoryScreen category={params?.category ? String(params.category) : undefined} />;
       case 'charter': return <CharterScreen />;
       case 'bug-report': return <BugReportScreen node={node} status={status} />;
       default: return null;
@@ -173,6 +177,8 @@ function Shell({ status, node, refresh, onBackup, backgroundError }: {
         {content}
       </FadeIn>
       <TabBar />
+      {/* The first tour waits until the backup prompt is answered. */}
+      <TourStart id="home" enabled={skipAck !== null && !blocking && nav.tab === 'home' && !nav.route} />
     </View>
   );
 }
@@ -234,6 +240,18 @@ function Root() {
     return () => { off(); sub.remove(); clearInterval(updateTimer); offServiceTick(); };
   }, [refresh]);
 
+  // Invite links that open the app (ADR: web invite links, 2026-12-21): keep
+  // the link, and once demOS is unlocked show it on the Communities tab.
+  const [hasInvite, setHasInvite] = useState(false);
+  useEffect(() => {
+    void Linking.getInitialURL().then((u) => { if (receiveInviteLink(u)) setHasInvite(true); }).catch(() => {});
+    const sub = Linking.addEventListener('url', (e) => { if (receiveInviteLink(e.url)) setHasInvite(true); });
+    return () => sub.remove();
+  }, []);
+  useEffect(() => {
+    if (gate === 'app' && hasInvite) { nav.setTab('communities'); setHasInvite(false); }
+  }, [gate, hasInvite, nav]);
+
   if (gate === 'loading' || !status) {
     return (
       // a11y: the gate spinner is a live status, not a bare animation.
@@ -274,11 +292,11 @@ export default function App() {
   if (!ready) return <View style={{ flex: 1, backgroundColor: dark.background }} />;
   return (
     <SafeAreaProvider>
-      <NavigatorProvider>
+      <NavigatorProvider><TourProvider>
         <Themed>
           <Root />
         </Themed>
-      </NavigatorProvider>
+      </TourProvider></NavigatorProvider>
     </SafeAreaProvider>
   );
 }

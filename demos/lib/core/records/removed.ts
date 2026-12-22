@@ -22,13 +22,14 @@ export const REMOVED_ACCOUNTS: ReadonlySet<string> = new Set([
 /** Records removed by id (and anything that references them). */
 export const REMOVED_RECORD_IDS: ReadonlySet<string> = new Set([
   '2427aea0-8f93-488e-86af-c81163e055a6', // "[QA] Desktop smoke-test draft"
+  '1d2e8073-2d24-47fe-9b5b-a219fd766a63', // owner's test group "zdsflvbSfb" (2026-12-21) and everything in it
 ]);
 export const REMOVED_CIDS: ReadonlySet<string> = new Set([
   'bafkreiacytj6wl25qkqtqfmzpfiru6xcgptwtrpwvk5jkjunaew2vsse3y',
 ]);
 
 /** Bumped whenever the list changes, so every device purges again. */
-export const REMOVAL_LIST_VERSION = 1;
+export const REMOVAL_LIST_VERSION = 2;
 
 /** The retired built-in country groups (ADR 080). */
 export function isRetiredGeoId(id: unknown): boolean {

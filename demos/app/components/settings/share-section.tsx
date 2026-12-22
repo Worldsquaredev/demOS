@@ -10,6 +10,7 @@ import {
   setAutoUpdateCheck, type OnlineCheckResult,
 } from '@/lib/ui/online-update';
 import { mbOf, mergedResultLine, type MergedUpdateResult } from '@/lib/ui/update-check';
+import { Section } from './section';
 
 type KitPackage = {
   platform: string;
@@ -153,15 +154,7 @@ export function ShareSection() {
   };
 
   return (
-    <section aria-labelledby="share" className="surface space-y-4 p-5">
-      <div>
-        <h2 id="share" className="font-display text-lg font-bold">Share &amp; updates</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          This device can hand the demOS app packages to other devices on your local network. Packages are
-          served over plain HTTP but carry a signed manifest — receivers check the signature and checksums
-          before keeping anything.
-        </p>
-      </div>
+    <Section id="share" title="Updates & sharing" description="This device can hand the demOS app packages to other devices on your local network. Packages are served over plain HTTP but carry a signed manifest — receivers check the signature and checksums before keeping anything.">
 
       {status === null && <p className="text-sm text-muted-foreground">Checking kit status…</p>}
       {status === 'none' && (
@@ -300,6 +293,6 @@ export function ShareSection() {
       <p className="flex items-center gap-2 text-xs text-muted-foreground">
         <Share2 className="h-3.5 w-3.5" aria-hidden="true" /> Kit serving is live on this device&apos;s local network while demOS runs.
       </p>
-    </section>
+    </Section>
   );
 }

@@ -11,6 +11,7 @@ import type { ReplicaView, Verdict } from './types';
 import { REJECTED_TYPES } from './types';
 import { validators, VERSIONED, ANON_TYPES, dutyTypeAllowed } from './validators';
 import { removedReason } from './removed';
+import { closedVerdict } from './closed';
 
 /** Record types the engine can judge. Callers (desktop ingest, mobile
  *  ingest) enforce only these — anything else keeps the legacy path. */
@@ -181,6 +182,9 @@ export async function validateRecord(
   // legacy rule keys are stored even when they fail (D13).
   const verdict = await validate(obj, view, { local: opts.local === true });
   if (!verdict.ok) return verdict;
+  // Deleted and archived groups accept nothing new (owner, 2026-12-21).
+  const closed = await closedVerdict(obj, view);
+  if (closed) return no(closed);
 
   // 4. Rate limits (after type validation so the view queries are cheap).
   // Skipped for sealed-envelope projections: the envelope already counted

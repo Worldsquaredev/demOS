@@ -15,6 +15,8 @@ import { growthSuggestions } from '../../../../lib/core/governance/growth';
 import { dueReviews } from '../../../../lib/core/governance/outcome';
 import { communityRegister } from '../../../../lib/core/governance/outcome';
 import { serverView } from '@/lib/records/server-view';
+import { communityClosed } from '../../../../lib/core/records/closed';
+import { RecordRejected } from '@/lib/records/write';
 
 // Record-level projections for the community detail response.
 // Identity-bearing fields (author ids, emails, embedded inviter
@@ -142,6 +144,11 @@ export async function GET(
         ? await dueReviews(serverView, id, Date.now()).catch(() => [])
         : [],
       myInvite: !!myInvite,
+      // 'archived': read-only (owner, 2026-12-21).
+      closed: id === 'global' ? null : await communityClosed(serverView, id).catch(() => null),
+      // The creator may delete the group while nobody else ever joined.
+      canDelete: !!userId && id !== 'global' && community.ownerId === userId &&
+        (await serverView.heads('membership', (m: any) => m.communityId === id && m.accountId !== userId)).length === 0,
       memberCount: community.memberIds.length,
       // Names and avatars are public community identity. Email addresses,
       // account metadata, and raw profile records are never returned.
@@ -152,6 +159,29 @@ export async function GET(
     });
   } catch (error) {
     console.error('Error fetching community:', error);
+    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+  }
+}
+
+// DELETE /api/communities/[id] — the creator deletes a group nobody else
+// ever joined (owner, 2026-12-21). A group with members is archived by a
+// two-thirds rule change instead.
+export async function DELETE(
+  _request: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const session = await getServerSession(authOptions);
+  const userId = session?.user?.id ?? session?.user?.email;
+  if (!userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const { id } = await params;
+  if (id === 'global') return NextResponse.json({ error: 'reserved-id' }, { status: 403 });
+  try {
+    const done = await communityStorage.remove(id);
+    if (!done) return NextResponse.json({ error: 'Community not found' }, { status: 404 });
+    return NextResponse.json({ deleted: true });
+  } catch (e) {
+    if (e instanceof RecordRejected) return NextResponse.json({ error: e.reason }, { status: 403 });
+    console.error('Error deleting community:', e);
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
   }
 }

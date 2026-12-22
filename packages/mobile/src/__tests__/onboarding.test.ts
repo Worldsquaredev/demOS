@@ -62,12 +62,12 @@ it('explicit skip persists permanently without pretending the backup was saved',
   expect(needsBackupPrompt(undefined, await hasBackupSkipAck())).toBe(false);
   expect(await AsyncStorage.getItem(CHARTER_ACK_KEY)).toBeNull();
 });
-it('keeps background sync exclusively at the bottom of Settings', () => {
+it('keeps background sync only in Settings, inside Network (owner, 2026-12-21)', () => {
   const home = readFileSync(join(__dirname, '../screens/home.tsx'), 'utf8');
   const settings = readFileSync(join(__dirname, '../screens/settings.tsx'), 'utf8');
   expect(home).not.toContain('isBackgroundEnabled');
   expect(home).not.toContain('title="Background sync"');
-  expect(settings).toMatch(/<BackgroundSyncCard startupError=\{backgroundError\} \/>\s*<\/View>/);
+  expect(settings).toMatch(/<Txt variant="h">Network<\/Txt>[\s\S]*?<BackgroundSyncCard startupError=\{backgroundError\} \/>/);
 });
 
 it('keeps the whole Charter byte-identical to the shared web source, including key paragraphs', () => {

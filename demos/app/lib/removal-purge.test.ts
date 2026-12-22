@@ -6,6 +6,7 @@ import hybridStorage from './hybrid-storage';
 import { CryptoUtilsViem } from '../../lib/hybrid/crypto';
 import { mkTestAccount } from '../test-utils/accounts';
 import { GPOLL_RESET_AT } from '../../lib/core/gpolls';
+import { REMOVAL_LIST_VERSION } from '../../lib/core/records/removed';
 
 const FIXTURE_C = 'did:demos:ec3a987aafe7f07350a43a4328f64e6792ead6daf43f2b03efa0204232e281de';
 
@@ -38,6 +39,6 @@ it('purges matching records once, keeps everything else, and writes the marker',
   expect(await hybridStorage.get(fixture.cid)).toBeUndefined();
   expect(await hybridStorage.get(geo.cid)).toBeUndefined();
   expect(await hybridStorage.get(keep.cid)).toBeTruthy();
-  expect(JSON.parse(fs.readFileSync(marker(), 'utf8'))).toMatchObject({ list: 1, resetAt: GPOLL_RESET_AT });
+  expect(JSON.parse(fs.readFileSync(marker(), 'utf8'))).toMatchObject({ list: REMOVAL_LIST_VERSION, resetAt: GPOLL_RESET_AT });
   expect(await hybridStorage._runRemovalPurge()).toBeNull(); // done for this list and cutoff
 });

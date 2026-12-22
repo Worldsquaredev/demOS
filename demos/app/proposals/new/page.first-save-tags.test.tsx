@@ -13,9 +13,6 @@ jest.mock('next/navigation', () => ({
 jest.mock('next-auth/react', () => ({
   useSession: () => ({ data: { user: { id: 'author-1', name: 'Synthetic Author', email: 'a@example.invalid' } } }),
 }));
-jest.mock('@/components/ai/ai-assistant-provider', () => ({
-  AIAssistantProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-}));
 jest.mock('@/components/ui/use-toast', () => ({
   useToast: () => ({ toast: (...args: any[]) => toastSpy(...args) }),
   toast: (...args: any[]) => toastSpy(...args),

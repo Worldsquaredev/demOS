@@ -1,7 +1,8 @@
 'use client';
 
 import { JoinWithInvite } from '@/components/community/invite-section';
-import { useEffect, useState } from 'react';
+import { Tour } from '@/components/guidance/tour';
+import { useEffect, useState, Suspense } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
@@ -58,7 +59,7 @@ function Grid({ items, isMine, muted }: { items: CommunitySummary[]; isMine: (c:
 }
 
 export default function CommunitiesPage() {
-  const { data: session } = useSession();
+  const { data: session, status: sessionStatus } = useSession();
   const queryClient = useQueryClient();
   const { data: communities, isLoading, isError, userKey } = useCommunities();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
@@ -73,6 +74,13 @@ export default function CommunitiesPage() {
   const [represents, setRepresents] = useState<'members' | 'place' | null>(null);
   const [placeName, setPlaceName] = useState('');
   const router = useRouter();
+  // An invite opened from outside (demos:// on Windows) while demOS is locked:
+  // unlock first, then come back here with the invite.
+  useEffect(() => {
+    if (sessionStatus !== 'unauthenticated') return;
+    const invite = new URLSearchParams(window.location.search).get('invite');
+    if (invite) router.replace(`/login?callbackUrl=${encodeURIComponent(`/communities?invite=${encodeURIComponent(invite)}`)}`);
+  }, [sessionStatus, router]);
   const resetCreate = () => {
     setStep(1); setKind(undefined); setRepresents(null); setPlaceName('');
     setName(''); setDescription(''); setVisibility('public');
@@ -130,16 +138,17 @@ export default function CommunitiesPage() {
         description="Groups that organize, deliberate, and make decisions together."
         actions={
           session ? (
-            <Button shape="pill" onClick={() => setIsCreateOpen(true)}><Plus aria-hidden="true" /> Create community</Button>
+            <Button shape="pill" data-tour="groups-create" onClick={() => setIsCreateOpen(true)}><Plus aria-hidden="true" /> Create community</Button>
           ) : (
             <Button asChild variant="outline" shape="pill"><Link href="/login">Sign in to create a community</Link></Button>
           )
         }
       />
 
-      {session && <JoinWithInvite onFound={(cid) => router.push(`/communities/${encodeURIComponent(cid)}`)} />}
+      {session && <Suspense fallback={null}><JoinWithInvite onFound={(cid) => router.push(`/communities/${encodeURIComponent(cid)}`)} /></Suspense>}
 
-      <div className="relative max-w-xl">
+      {session && <Tour id="groups" />}
+      <div className="relative max-w-xl" data-tour="groups-search">
         <Label htmlFor="community-search" className="sr-only">Search communities</Label>
         <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
         <Input id="community-search" type="search" className="pl-10" placeholder="Search by name or description…" value={search} onChange={(e) => setSearch(e.target.value)} />

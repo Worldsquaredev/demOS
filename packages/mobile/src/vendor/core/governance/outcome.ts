@@ -3,6 +3,7 @@
  * register is derived only — every state below is read back out of the
  * stage polls, challenge records and review windows, never stored.
  */
+import { ruleChangeThreshold } from '../records/rules';
 import type { ReplicaView } from '../records/types';
 import type { SignedObject } from '../../hybrid/storage/types';
 import { effectiveRules } from '../records/views';
@@ -178,7 +179,7 @@ export async function proposalOutcome(
       ballotsCast: tally.counted, eligibleCount: eligible(p),
       quorumPercent: quorum(p),
       approvalThreshold: pd.ruleChange
-        ? ((p.data.ruleSnapshot?.ruleChangeThresholdPercent as number | undefined) ?? rules.ruleChangeThresholdPercent) / 100
+        ? ruleChangeThreshold(pd.ruleChange, (p.data.ruleSnapshot?.ruleChangeThresholdPercent as number | undefined) ?? rules.ruleChangeThresholdPercent) / 100
         : undefined,
     });
     base = {

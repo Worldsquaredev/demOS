@@ -15,9 +15,6 @@ jest.mock('@/components/ui/use-toast', () => ({
   useToast: () => ({ toast: (...args: any[]) => toastSpy(...args) }),
   toast: (...args: any[]) => toastSpy(...args),
 }));
-jest.mock('@/components/ai/ai-assistant-provider', () => ({
-  AIAssistantProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-}));
 let editorProps: any = null;
 jest.mock('@/components/proposals/proposal-editor-enhanced', () => ({
   ProposalEditorEnhanced: (props: any) => { editorProps = props; return <div>editor</div>; },

@@ -23,6 +23,9 @@ jest.mock('./components/providers/web3-provider', () => ({
 jest.mock('./components/ui/toaster', () => ({
   Toaster: () => null,
 }));
+jest.mock('./components/community/invite-watcher', () => ({
+  InviteWatcher: () => null,
+}));
 
 function QueryConsumer() {
   const { data, isLoading } = useQuery({

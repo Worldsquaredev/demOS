@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth';
-import { pendingJoins, redeemInviteLink } from '@/lib/network/invites';
+import { pendingJoins, redeemInviteLink, takeNewlyJoined } from '@/lib/network/invites';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,11 +11,13 @@ async function me() {
   return id ? { accountId: id, displayName: session?.user?.name ?? '' } : null;
 }
 
-// GET — this device's join requests (unanswered ones are re-sent).
+// GET — this device's join requests (unanswered ones are re-sent; approved
+// ones become memberships), and the groups joined since the last call.
 export async function GET() {
   const who = await me();
   if (!who) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  return NextResponse.json({ joins: await pendingJoins(who) }, { headers: { 'Cache-Control': 'no-store' } });
+  const joins = await pendingJoins(who);
+  return NextResponse.json({ joins, joined: takeNewlyJoined() }, { headers: { 'Cache-Control': 'no-store' } });
 }
 
 // POST { link } — use an invite link: connect to the inviting device and,

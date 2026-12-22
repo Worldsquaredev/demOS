@@ -253,7 +253,7 @@ export function ActivityFeed({ communityId, communityName, title }: {
           const isOpen = expanded === item.key;
           return (
             <FeedRow key={item.key} title={item.title}
-              icon={<Icon name="vote" color={t.accentForeground} size={20} />}
+              icon={<Icon name={item.kind === 'election' ? 'vote' : 'chart'} color={t.accentForeground} size={20} />}
               meta={`${CONTEXT_LABEL[item.context]} · ${nameOf(item.communityId)}`}
               chip={item.closing
                 ? <View style={{ marginTop: 6 }}><StatusChip label="Closing soon" tone="warning" /></View>
@@ -309,6 +309,19 @@ export function ActivityFeed({ communityId, communityName, title }: {
               icon={<Icon name="file" color={t.accentForeground} size={20} />}
               meta={`The review date arrived in ${nameOf(item.communityId) || 'the community'}`}
               onPress={() => nav.navigate('compose-proposal', { communityId: item.communityId, reviewOf: item.proposalId })}
+              onSkip={() => skip(item)} />
+          );
+        }
+        if (item.type === 'meeting') {
+          const start = Date.parse(item.startsAt);
+          const now = Date.now();
+          const live = start <= now;
+          return (
+            <FeedRow key={item.key} title={item.title}
+              icon={<Icon name="clock" color={t.accentForeground} size={20} />}
+              meta={`${live ? 'Happening now' : `Meeting \u00b7 ${new Date(start).toLocaleString()}`} \u00b7 ${nameOf(item.communityId)}`}
+              chip={live ? <View style={{ marginTop: 6 }}><StatusChip label="Now" tone="warning" /></View> : undefined}
+              onPress={() => nav.navigate('community-resources', { communityId: item.communityId, kind: 'event' })}
               onSkip={() => skip(item)} />
           );
         }

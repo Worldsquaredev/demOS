@@ -64,24 +64,65 @@ fn set_desktop_settings(app: tauri::AppHandle, run_in_background: bool, start_at
     let settings = DesktopSettings { run_in_background, start_at_sign_in };
     std::fs::write(path, serde_json::to_vec(&settings).map_err(|e| e.to_string())?).map_err(|e| e.to_string())
 }
+/// A group invite opened from a `demos://join#demos-invite:...` link
+/// (owner, 2026-12-21). Only the invite code itself is kept: a fixed prefix
+/// and base64url characters, so nothing else from the link reaches the app.
+fn invite_from_args<I: IntoIterator<Item = String>>(args: I) -> Option<String> {
+    for arg in args {
+        let lower = arg.to_ascii_lowercase();
+        if !lower.starts_with("demos://") { continue }
+        let at = lower.find("demos-invite:").map(|i| i + 13)
+            .or_else(|| lower.find("demos-invite%3a").map(|i| i + 15))?;
+        let code: String = arg[at..].chars().take_while(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_').take(2000).collect();
+        if code.len() >= 20 { return Some(format!("demos-invite:{code}")) }
+    }
+    None
+}
+/// Where the window opens: the join screen for an invite, otherwise /login.
+fn start_path(invite: Option<&str>) -> String {
+    match invite {
+        Some(code) => format!("/communities?invite={}", code.replace(':', "%3A")),
+        None => "/login".to_string(),
+    }
+}
+/// HKCU registration of the demos:// link type, so a click on an invite
+/// opens this app. Release builds only (like the sign-in Run key), and
+/// rewritten at each start so an update or a moved install stays current.
+fn register_link_type() -> Result<(), String> {
+    #[cfg(all(windows, not(debug_assertions)))] {
+        use winreg::{RegKey, enums::HKEY_CURRENT_USER};
+        let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+        let (key, _) = RegKey::predef(HKEY_CURRENT_USER).create_subkey("Software\\Classes\\demos").map_err(|e| e.to_string())?;
+        key.set_value("", &"URL:demOS invite").map_err(|e| e.to_string())?;
+        key.set_value("URL Protocol", &"").map_err(|e| e.to_string())?;
+        let (icon, _) = key.create_subkey("DefaultIcon").map_err(|e| e.to_string())?;
+        icon.set_value("", &format!("\"{}\",0", exe.display())).map_err(|e| e.to_string())?;
+        let (cmd, _) = key.create_subkey("shell\\open\\command").map_err(|e| e.to_string())?;
+        cmd.set_value("", &format!("\"{}\" \"%1\"", exe.display())).map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
 /// The window title names the running version ("demOS 0.1.7") so the owner
 /// can see at a glance whether an update has been installed.
 fn window_title(version: &str) -> String { format!("demOS {version}") }
-fn open_main_window(app: &tauri::AppHandle) -> Result<(), Box<dyn std::error::Error>> {
+fn open_main_window(app: &tauri::AppHandle, invite: Option<&str>) -> Result<(), Box<dyn std::error::Error>> {
+    let port = if cfg!(debug_assertions) { 3000 } else { 43179 };
+    let url = format!("http://127.0.0.1:{port}{}", start_path(invite));
     if let Some(window) = app.get_webview_window("main") {
+        if invite.is_some() { window.navigate(url.parse()?)?; }
         window.show()?;
         window.set_focus()?;
     } else {
-        let port = if cfg!(debug_assertions) { 3000 } else { 43179 };
-        tauri::WebviewWindowBuilder::new(app, "main", tauri::WebviewUrl::External(format!("http://127.0.0.1:{port}/login").parse()?))
+        tauri::WebviewWindowBuilder::new(app, "main", tauri::WebviewUrl::External(url.parse()?))
             .title(window_title(&app.package_info().version.to_string())).inner_size(1200.0, 850.0).build()?;
     }
     Ok(())
 }
 fn control_file(data: &std::path::Path) -> std::path::PathBuf { data.join("desktop-control.json") }
 /// Ask the already-running instance to show its window: read {port, token}
-/// from its control file and send `SHOW <token>` on that loopback port.
-fn try_show_running(data: &std::path::Path) -> bool {
+/// from its control file and send `SHOW <token>` on that loopback port, with
+/// the invite code after it when the launch came from a demos:// link.
+fn try_show_running(data: &std::path::Path, invite: Option<&str>) -> bool {
     for attempt in 0..4 {
         if attempt > 0 { std::thread::sleep(Duration::from_millis(500)); }
         let Ok(bytes) = std::fs::read(control_file(data)) else { continue };
@@ -91,7 +132,10 @@ fn try_show_running(data: &std::path::Path) -> bool {
         let shown = (|| -> std::io::Result<bool> {
             let mut s = TcpStream::connect_timeout(&format!("127.0.0.1:{port}").parse().unwrap(), Duration::from_millis(500))?;
             s.set_read_timeout(Some(Duration::from_secs(2)))?;
-            write!(s, "SHOW {token}\n")?;
+            match invite {
+                Some(code) => write!(s, "SHOW {token} {code}\n")?,
+                None => write!(s, "SHOW {token}\n")?,
+            }
             let mut response = String::new();
             s.read_to_string(&mut response)?;
             Ok(response.starts_with("OK"))
@@ -117,9 +161,12 @@ fn start_control_listener(handle: tauri::AppHandle, data: &std::path::Path) -> s
             let mut buf = [0u8; 4096];
             let Ok(n) = s.read(&mut buf) else { continue };
             let Ok(msg) = std::str::from_utf8(&buf[..n]) else { continue };
-            if msg.trim_end() == format!("SHOW {token}") {
+            let msg = msg.trim_end();
+            let Some(rest) = msg.strip_prefix(&format!("SHOW {token}")) else { continue };
+            let invite = invite_from_args([format!("demos://join#{}", rest.trim())]);
+            if rest.is_empty() || invite.is_some() {
                 let _ = s.write_all(b"OK\n");
-                let _ = open_main_window(&handle);
+                let _ = open_main_window(&handle, invite.as_deref());
             }
         }
     });
@@ -141,7 +188,8 @@ fn main() {
         // A second launch tells the running instance to show its window, then
         // exits — a tray-running node must not make the shortcut look dead.
         // --background (autostart) skips this: it never opens a window anyway.
-        if !std::env::args().any(|arg| arg == "--background") && try_show_running(&data) {
+        let invite = invite_from_args(std::env::args().skip(1));
+        if !std::env::args().any(|arg| arg == "--background") && try_show_running(&data, invite.as_deref()) {
             std::process::exit(0);
         }
         let port = if cfg!(debug_assertions) { 3000 } else { 43179 };
@@ -212,6 +260,8 @@ fn main() {
         // A corrupt settings file must not block startup — default on.
         apply_autostart(get_desktop_settings(app.handle().clone())
             .map(|s| s.start_at_sign_in).unwrap_or(true))?;
+        // The invite link type is a convenience: never block startup on it.
+        let _ = register_link_type();
         // Losing the control channel must not block startup.
         let _ = start_control_listener(app.handle().clone(), &data);
         let open = tauri::menu::MenuItem::with_id(app, "open", "Open demOS", true, None::<&str>)?;
@@ -221,11 +271,11 @@ fn main() {
             .icon(tauri::include_image!("icons/icon.png"))
             .tooltip("demOS").menu(&menu)
             .on_menu_event(|app, event| match event.id.as_ref() {
-                "open" => { let _ = open_main_window(app); }
+                "open" => { let _ = open_main_window(app, None); }
                 "quit" => app.exit(0),
                 _ => (),
             }).build(app)?;
-        if !std::env::args().any(|arg| arg == "--background") { open_main_window(app.handle())?; }
+        if !std::env::args().any(|arg| arg == "--background") { open_main_window(app.handle(), invite.as_deref())?; }
         Ok(())
     }).build(tauri::generate_context!()).expect("Unable to start demOS desktop node");
     app.run(|handle, event| {
@@ -245,5 +295,24 @@ mod tests {
     #[test]
     fn window_title_names_the_version() {
         assert_eq!(super::window_title("0.1.7"), "demOS 0.1.7");
+    }
+
+    #[test]
+    fn demos_links_yield_only_the_invite_code() {
+        let code = "A".repeat(40);
+        let a = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        assert_eq!(super::invite_from_args(a(&[&format!("demos://join#demos-invite:{code}")])), Some(format!("demos-invite:{code}")));
+        assert_eq!(super::invite_from_args(a(&["--background", &format!("demos://join/#demos-invite%3A{code}")])), Some(format!("demos-invite:{code}")));
+        // Anything after the code is dropped; other links and short codes are ignored.
+        assert_eq!(super::invite_from_args(a(&[&format!("demos://join#demos-invite:{code}\"&evil")])), Some(format!("demos-invite:{code}")));
+        assert_eq!(super::invite_from_args(a(&["https://example.com/#demos-invite:AAAAAAAAAAAAAAAAAAAAAAAAA"])), None);
+        assert_eq!(super::invite_from_args(a(&["demos://join#demos-invite:short"])), None);
+        assert_eq!(super::invite_from_args(a(&["--background"])), None);
+    }
+
+    #[test]
+    fn an_invite_opens_the_join_screen() {
+        assert_eq!(super::start_path(None), "/login");
+        assert_eq!(super::start_path(Some("demos-invite:AbC")), "/communities?invite=demos-invite%3AAbC");
     }
 }

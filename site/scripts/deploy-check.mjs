@@ -6,7 +6,8 @@
  *
  * Asserts:
  *   - out/index.html, out/download/index.html, out/report/index.html,
- *     out/changelog/index.html, out/technology/index.html, out/404.html and
+ *     out/changelog/index.html, out/technology/index.html, out/join/index.html,
+ *     out/.well-known/assetlinks.json, out/404.html and
  *     the printable introduction (one-page PDF) exist,
  *   - this is not a draft-preview build, and nothing from a draft release
  *     (its version in "What's new", its headline or summary) is in out/,
@@ -42,7 +43,7 @@ if (!existsSync(OUT)) {
   process.exit(1);
 }
 
-for (const f of ['index.html', 'download/index.html', 'report/index.html', 'changelog/index.html', 'technology/index.html', '404.html', 'demOS-introduction.pdf']) {
+for (const f of ['index.html', 'download/index.html', 'report/index.html', 'changelog/index.html', 'technology/index.html', 'join/index.html', '.well-known/assetlinks.json', '404.html', 'demOS-introduction.pdf']) {
   if (existsSync(join(OUT, f))) ok(`out/${f} present`);
   else fail(`out/${f} missing`);
 }
@@ -190,6 +191,14 @@ for (const [tag, expected, attr] of ogChecks) {
   if (got === expected) ok(`index.html <meta ${tag}> = ${expected}`);
   else fail(`index.html <meta ${tag}> = ${JSON.stringify(got)}, expected ${JSON.stringify(expected)}`);
 }
+// Invite links open the Android app only if this file names the app and its release key.
+try {
+  const links = JSON.parse(readFileSync(join(OUT, '.well-known', 'assetlinks.json'), 'utf8'));
+  const t = links?.[0]?.target;
+  if (t?.package_name === 'org.demos.mobile' && /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/.test(t?.sha256_cert_fingerprints?.[0] ?? '')) ok('assetlinks.json names org.demos.mobile and a release-key fingerprint');
+  else fail('assetlinks.json does not name org.demos.mobile with a SHA-256 fingerprint');
+} catch { fail('.well-known/assetlinks.json is not valid JSON'); }
+
 for (const f of ['og-image-square.png', 'og-image.png', 'apple-touch-icon.png']) {
   if (existsSync(join(OUT, f))) ok(`out/${f} present`);
   else fail(`out/${f} missing`);

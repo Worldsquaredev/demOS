@@ -30,12 +30,13 @@
     }
   },
   "include": [
-    "next-env.d.ts",
     "**/*.ts",
     "**/*.tsx",
-    ".next/types/**/*.ts",
     ".build/types/**/*.ts",
-    ".dev/types/**/*.ts"
+    ".dev/types/**/*.ts",
+    ".next/types/**/*.ts",
+    "next-env.d.ts",
+    ".next-review/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"

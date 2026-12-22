@@ -2,6 +2,7 @@
  * Community detail (pushed route) — Proposals / Decisions / Members
  * tabs as a chip-styled switcher; join button for non-members.
  */
+import { TourStart, TourTarget } from '../tour';
 import { richTextToPlain } from '../vendor/core/rich-text';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
@@ -430,6 +431,7 @@ export function CommunityScreen({ id }: { id: string }) {
         <StatusChip label={c.public ? 'Public' : 'Private'} tone={c.public ? 'neutral' : 'info'} />
       </View>
       {!!c.description && <Txt variant="p">{c.description}</Txt>}
+      {c.closed === 'archived' && <Callout tone="info" title="Archived">{'Members voted to archive this group. Everything stays readable; nothing new can be added.'}</Callout>}
       {!isGlobal && <PlaceStatus communityId={id} place={c.place} />}
       <Txt variant="note">
         {c.memberCount === null ? 'Member list not visible to non-members'
@@ -438,10 +440,9 @@ export function CommunityScreen({ id }: { id: string }) {
       </Txt>
       {/* Per-community mute (ADR 020): local-only, feeds activityFeed. */}
       <Toggle
-        label={muted ? 'Muted — not in your activity feed' : 'Mute community'}
+        label="Mute community"
         value={muted}
         onChange={(v) => { setMuted(v); void setCommunityMuted(id, v); }}
-        hint="Muting only affects this device — muted communities stop appearing in your activity feed."
       />
 
       {canJoin && (
@@ -461,7 +462,8 @@ export function CommunityScreen({ id }: { id: string }) {
       {!!joinErr && <Callout tone="warning" title="Could not join">{joinErr}</Callout>}
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
-        <Btn label="Rules & settings" variant="ghost" onPress={() => nav.navigate('community-settings', { communityId: id })} />
+        <TourStart id="group" />
+        <TourTarget id="group-settings"><Btn label="Rules & settings" variant="ghost" onPress={() => nav.navigate('community-settings', { communityId: id })} /></TourTarget>
         {(c.myRole === 'member' || c.myRole === 'owner') && <>
           <Btn label="Meetings" variant="secondary" onPress={() => nav.navigate('community-resources', { communityId: id, kind: 'event' })} />
           <Btn label="Documents" variant="secondary" onPress={() => nav.navigate('community-resources', { communityId: id, kind: 'document' })} />
@@ -484,7 +486,7 @@ export function CommunityScreen({ id }: { id: string }) {
           when it has nothing to show. */}
       <ActivityFeed communityId={id} communityName={c.name} title="Activity" />
 
-      <TabSwitcher tab={tab} setTab={setTab} />
+      <TourTarget id="group-tabs"><TabSwitcher tab={tab} setTab={setTab} /></TourTarget>
 
       {tab === 'proposals' && (c.myRole === 'owner' || c.myRole === 'member') && (
         <>
@@ -531,7 +533,7 @@ export function CommunityScreen({ id }: { id: string }) {
             return (
               <ListRow
                 key={`${v.kind}:${v.id}`}
-                icon={<Icon name="vote" color={t.accentForeground} size={20} />}
+                icon={<Icon name={v.kind === 'election' ? 'vote' : 'chart'} color={t.accentForeground} size={20} />}
                 title={v.title}
                 meta={`${CONTEXT_LABEL[v.context]}${v.anonymous ? ' · Anonymous' : v.context === 'removal' ? ' · Attributed — moderation' : ''}`}
                 accessibilityLabel={`${v.title}, ${CONTEXT_LABEL[v.context]}${v.anonymous ? ', Anonymous' : v.context === 'removal' ? ', Attributed, names are visible' : ''}, ${v.statusLabel}${mine ? `, my vote: ${mine}` : ''}`}
@@ -550,7 +552,7 @@ export function CommunityScreen({ id }: { id: string }) {
           {isGlobal && (gpolls?.polls ?? []).map((p) => (
             <ListRow
               key={`gpoll:${p.id}`}
-              icon={<Icon name="vote" color={t.accentForeground} size={20} />}
+              icon={<Icon name="chart" color={t.accentForeground} size={20} />}
               title={p.question}
               meta={`${CONTEXT_LABEL.poll} · Anonymous`}
               accessibilityLabel={`${p.question}, Poll, Anonymous, Open${p.answered ? `, my answer: ${p.pending ? 'Sending…' : 'Answered'}` : ''}`}

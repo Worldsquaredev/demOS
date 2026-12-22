@@ -43,7 +43,7 @@ export function CharterGate({ onDone, scrollRef }: { onDone: () => void; scrollR
   </Card>;
 }
 
-export function BrandHeader({ tagline }: { tagline?: string }) {
+export function BrandHeader({ tagline, right }: { tagline?: string; right?: React.ReactNode }) {
   const t = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 16 }}>
@@ -67,6 +67,7 @@ export function BrandHeader({ tagline }: { tagline?: string }) {
         </View>
         {!!tagline && <Txt variant="note" style={{ marginBottom: 0 }}>{tagline}</Txt>}
       </View>
+      {right}
     </View>
   );
 }

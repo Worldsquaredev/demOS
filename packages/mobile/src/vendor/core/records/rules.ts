@@ -68,6 +68,10 @@ export interface CommunityRulebook {
   reportReminderDays?: number;
   /** guardrail 5: naming votes. Only applies when every member consents. */
   attributedVotes?: boolean;
+  /** Owner, 2026-12-21: an archived group is read-only. Adopting it needs
+   *  at least two-thirds (ARCHIVE_THRESHOLD_PERCENT) whatever the group's
+   *  own rule-change threshold. */
+  archived?: boolean;
 
   /* 5d role payloads — not rulebook values; shape-checked by
    * checkRolePayload (guardrails.ts), never by RULE_SPECS. */
@@ -118,6 +122,7 @@ export interface ResolvedCommunityRules {
   powerGrantThresholdPercent: number;
   reportReminderDays: number;
   attributedVotes: boolean;
+  archived: boolean;
 }
 
 /** One row of the section 6.1 table, plus the keys that predate it. */
@@ -334,7 +339,22 @@ export const RULE_SPECS: Record<string, RuleSpec> = {
     label: 'Record votes under each member’s name',
     help: 'Ballots are anonymous by default. Switching to named ballots takes effect only if every member votes for it.',
   },
+  archived: {
+    kind: 'bool', default: false, classicDefault: false,
+    label: 'Archive the group (read-only)',
+    help: 'Nothing new can be added once it is archived; everything already there stays readable. Needs at least two-thirds of the votes.',
+  },
 };
+
+/** Archiving a group needs at least this share of the votes (owner, 2026-12-21). */
+export const ARCHIVE_THRESHOLD_PERCENT = 67;
+
+/** The approval share a rule change needs: its group's rule-change
+ *  threshold, and never less than two-thirds when it archives the group. */
+export function ruleChangeThreshold(change: unknown, thresholdPercent: number): number {
+  const archives = typeof change === 'object' && change !== null && (change as { archived?: unknown }).archived === true;
+  return archives ? Math.max(thresholdPercent, ARCHIVE_THRESHOLD_PERCENT) : thresholdPercent;
+}
 
 export const GUARDRAIL_NOTE = GUARDRAIL_NOTES;
 
@@ -369,7 +389,7 @@ export const PLACE_RULES: CommunityRulebook = {
 
 /** The only rulebook settings a place group may change by vote. */
 export const PLACE_ADJUSTABLE: readonly (keyof CommunityRulebook)[] = [
-  'reminderHoursBefore', 'reportReminderDays',
+  'archived', 'reminderHoursBefore', 'reportReminderDays',
 ];
 
 /** The shape of a community record's place claim; null when absent or

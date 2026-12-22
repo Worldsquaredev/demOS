@@ -72,22 +72,47 @@ export function Txt({
 
 /* --------------------------------- Card --------------------------------- */
 
+/** Inside this provider (Settings, owner 2026-12-21) each card starts
+ *  collapsed to its title bar; tapping the bar opens it. A card's title is
+ *  its first \`<Txt variant="h">\`. Cards inside an open card are ordinary. */
+export const CollapsibleCards = React.createContext(false);
+
 export function Card({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
   const t = useTheme();
-  return (
-    <View style={[{
-      backgroundColor: t.card,
-      borderColor: t.border,
-      borderWidth: 1,
-      borderTopColor: t.scheme === 'dark' ? t.highlight : t.border,
-      borderRadius: radius.lg,
-      padding: 16,
-      marginBottom: 16,
-      elevation: elevation.card,
-    }, style]}>
-      {children}
-    </View>
-  );
+  const collapsible = React.useContext(CollapsibleCards);
+  const [open, setOpen] = useState(false);
+  const box: StyleProp<ViewStyle> = [{
+    backgroundColor: t.card,
+    borderColor: t.border,
+    borderWidth: 1,
+    borderTopColor: t.scheme === 'dark' ? t.highlight : t.border,
+    borderRadius: radius.lg,
+    padding: 16,
+    marginBottom: 16,
+    elevation: elevation.card,
+  }, style];
+  if (collapsible) {
+    const kids = React.Children.toArray(children);
+    const at = kids.findIndex((k) => React.isValidElement(k) && (k.props as { variant?: string }).variant === 'h');
+    if (at >= 0) {
+      const title = (kids[at] as React.ReactElement<{ children?: React.ReactNode }>).props.children;
+      const label = typeof title === 'string' ? title : React.Children.toArray(title).filter((x) => typeof x === 'string').join('');
+      return (
+        <View style={[box, { paddingVertical: 4 }]}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ expanded: open }}
+            onPress={() => setOpen((o) => !o)}
+            style={{ minHeight: TOUCH + 8, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <Txt variant="h" style={{ flex: 1, marginBottom: 0 }}>{title}</Txt>
+            <Text style={{ color: t.mutedForeground, fontSize: 18 }}>{open ? '\u25BE' : '\u25B8'}</Text>
+          </TouchableOpacity>
+          {open && <CollapsibleCards.Provider value={false}>
+            <View style={{ paddingBottom: 12 }}>{kids.filter((_, i) => i !== at)}</View>
+          </CollapsibleCards.Provider>}
+        </View>
+      );
+    }
+  }
+  return <View style={box}>{children}</View>;
 }
 
 /* --------------------------------- Button -------------------------------- */

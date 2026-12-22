@@ -1,6 +1,7 @@
 /** @jest-environment node */
 import {
   encodeInviteLink, decodeInviteLink, presentToken, decideRequest, pruneInvites, INVITE_TTL_MS, type InviteState,
+  inviteWebLink, inviteShareMessage,
 } from './invite-link';
 
 const O = `http://${'b'.repeat(56)}.onion`;
@@ -50,5 +51,30 @@ describe('single-use private links', () => {
     expect(pruneInvites(base, now + INVITE_TTL_MS + 1)).toEqual([]);
     const taken = ask(base, 'did:demos:a').invites;
     expect(pruneInvites(taken, now + INVITE_TTL_MS + 1)).toHaveLength(1);
+  });
+});
+
+describe('web invite links (owner, 2026-12-21)', () => {
+  const link = { c: 'g1', n: 'Crew', p: false, t: T, o: O };
+  it('are https://demos.us.com/join# links that both apps read, as do the 0.1.7 apps', () => {
+    const url = inviteWebLink(link);
+    expect(url.startsWith('https://demos.us.com/join#demos-invite:')).toBe(true);
+    expect(decodeInviteLink(url)).toEqual(link);
+    // 0.1.7 apps search for the old code anywhere in the text: the new link carries it unchanged.
+    expect(url.endsWith(encodeInviteLink(link))).toBe(true);
+  });
+  it('survive a messaging app that percent-encodes the colon, and the demos:// form', () => {
+    const code = encodeInviteLink(link);
+    expect(decodeInviteLink(`https://demos.us.com/join#${code.replace(':', '%3A')}`)).toEqual(link);
+    expect(decodeInviteLink(`demos://join#${code}`)).toEqual(link);
+  });
+  it('the share message explains both ways to join, in plain words', () => {
+    const msg = inviteShareMessage(link, inviteWebLink(link));
+    expect(msg).toContain('"Crew"');
+    expect(msg).toContain('https://demos.us.com/download/');
+    expect(msg).toContain(inviteWebLink(link));
+    expect(msg).toMatch(/Join with an invite/);
+    expect(msg).toMatch(/works once/);
+    expect(inviteShareMessage({ ...link, p: true, t: undefined }, 'x')).not.toMatch(/works once/);
   });
 });

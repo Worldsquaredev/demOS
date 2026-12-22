@@ -26,8 +26,6 @@ import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/components/ui/use-toast';
 import { Submission, SubmissionStatus, SubmissionType } from '@/types/submission';
 import { useSubmission } from '@/hooks/use-submission';
-import { SubmissionActivity } from './submission-activity';
-import { SubmissionComments } from './submission-comments';
 
 const statusIcons: Record<SubmissionStatus, React.ReactNode> = {
   DRAFT: <FileText className="h-4 w-4" />,
@@ -210,8 +208,6 @@ export function SubmissionDetail({
       <Tabs defaultValue="overview" onValueChange={setActiveTab} className="space-y-4">
         <TabsList className="grid w-full grid-cols-3 lg:grid-cols-4 max-w-md">
           <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="activity">Activity</TabsTrigger>
-          <TabsTrigger value="comments">Comments</TabsTrigger>
         </TabsList>
         
         <TabsContent value="overview" className="space-y-4">
@@ -401,29 +397,6 @@ export function SubmissionDetail({
           </div>
         </TabsContent>
         
-        <TabsContent value="activity">
-          <Card>
-            <CardHeader>
-              <CardTitle>Activity Log</CardTitle>
-              <CardDescription>View all activities related to this submission</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <SubmissionActivity submissionId={submission.id} />
-            </CardContent>
-          </Card>
-        </TabsContent>
-        
-        <TabsContent value="comments">
-          <Card>
-            <CardHeader>
-              <CardTitle>Comments</CardTitle>
-              <CardDescription>Discuss this submission with your team</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <SubmissionComments submissionId={submission.id} />
-            </CardContent>
-          </Card>
-        </TabsContent>
       </Tabs>
     </div>
   );

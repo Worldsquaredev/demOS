@@ -8,6 +8,8 @@ import { me, view } from './common';
 import { growthSuggestions, type GrowthSuggestion } from '../../vendor/core/governance/growth';
 import { dueReviews, type DueReview } from '../../vendor/core/governance/outcome';
 import type { CommunityRulebook } from '../../vendor/core/records/rules';
+import { rankFeed, toMs, type Rankable } from '../../vendor/core/feed/rank';
+import { communityResources } from './workspace';
 
 type FeedTimestamp = string | number | Date | null;
 
@@ -27,6 +29,25 @@ export interface FeedVoteItem {
   sortAt: FeedTimestamp;
   /** A 'vote-closing' event folded into this tile as a chip. */
   closing: boolean;
+  /** When voting closes; the feed puts the soonest first. */
+  endsAt?: FeedTimestamp;
+  /** Already answered: stays (first, as yours) until it closes. */
+  answered?: boolean;
+}
+
+/** A meeting in one of your groups (owner, 2026-12-21): at the top while it
+ *  is happening, then by how soon it starts. */
+export interface FeedMeetingItem {
+  type: 'meeting';
+  key: string;
+  id: string;
+  title: string;
+  communityId: string;
+  startsAt: string;
+  endsAt: string | null;
+  sortAt: FeedTimestamp;
+  /** You set it up. */
+  mine?: boolean;
 }
 
 export interface FeedUpdateItem {
@@ -78,7 +99,7 @@ export interface FeedReviewItem {
   sortAt: string | null;
 }
 
-export type FeedItem = FeedVoteItem | FeedUpdateItem | FeedProposalItem | FeedSuggestionItem | FeedReviewItem;
+export type FeedItem = FeedVoteItem | FeedUpdateItem | FeedProposalItem | FeedSuggestionItem | FeedReviewItem | FeedMeetingItem;
 
 export interface HomeContent {
   communities: CommunitySummary[];
@@ -113,9 +134,9 @@ const eventVoteKey = (e: ActivityItem): string | null =>
     ? `${String((e.params as { kind?: string })?.kind ?? 'poll')}:${String((e.params as { id?: string })?.id)}`
     : null;
 
-function timestamp(value: FeedTimestamp): number {
+function timestampOrNull(value: FeedTimestamp): number | null {
   const ms = typeof value === 'string' ? Date.parse(value) : value instanceof Date ? value.getTime() : value;
-  return ms !== null && Number.isFinite(ms) ? ms : -Infinity;
+  return ms !== null && Number.isFinite(ms) ? ms : null;
 }
 
 /**
@@ -132,10 +153,14 @@ export function buildActivityFeed(opts: {
   proposals: ProposalSummary[];
   suggestions?: (GrowthSuggestion & { communityId: string })[];
   reviews?: (DueReview & { communityId: string })[];
+  meetings?: FeedMeetingItem[];
+  /** Groups this account joined; Global and other public content rank after them. */
+  joinedIds?: ReadonlySet<string>;
   me: string | null;
   skipped?: ReadonlySet<string>;
   communityId?: string;
   cap?: number;
+  now?: number;
 }): FeedItem[] {
   const { votes, events, proposals, me: myId, communityId } = opts;
   const skipped = opts.skipped ?? new Set<string>();
@@ -167,7 +192,7 @@ export function buildActivityFeed(opts: {
     ...scopedVotes.map((v) => (closing.has(v.key) ? { ...v, closing: true } : v)),
     ...updates,
     ...proposals
-      .filter((p) => p.authorId !== myId && inScope(p.communityId))
+      .filter((p) => inScope(p.communityId))
       .map((p): FeedProposalItem => ({
         type: 'proposal', key: `proposal:${p.id}`, id: p.id, title: p.title,
         communityId: p.communityId, sortAt: p.updatedAt,
@@ -191,16 +216,30 @@ export function buildActivityFeed(opts: {
         proposalId: r.proposalId, title: r.title, reviewAt: r.reviewAt,
         communityId: r.communityId, sortAt: null,
       })),
+    ...(opts.meetings ?? []).filter((m) => inScope(m.communityId)),
   ];
-  items.sort((a, b) => {
-    const left = timestamp(a.sortAt);
-    const right = timestamp(b.sortAt);
-    return left === right ? 0 : right - left;
-  });
+  // One order for both apps (vendor/core/feed/rank.ts): meetings happening
+  // now, then deadlines by time left, then news newest first; content from
+  // your own groups before Global and other public content.
+  const affiliated = (cid: string | null) => !!cid && cid !== 'global' && (!opts.joinedIds || opts.joinedIds.has(cid));
+  // Yours first (owner, 2026-12-21): votes you answered, meetings you set
+  // up, your own proposals, and updates about your things (the activity
+  // events are about your content).
+  const myProposal = new Set(proposals.filter((p) => !!myId && p.authorId === myId).map((p) => `proposal:${p.id}`));
+  const isMine = (i: FeedItem) => (i.type === 'vote' && !!i.answered) || (i.type === 'meeting' && !!i.mine)
+    || i.type === 'update' || (i.type === 'proposal' && myProposal.has(i.key));
+  const rankable = (i: FeedItem): Rankable => {
+    const base = { key: i.key, affiliated: affiliated(i.communityId), at: timestampOrNull(i.sortAt), mine: isMine(i) };
+    if (i.type === 'meeting') return { ...base, meetingStart: toMs(i.startsAt), meetingEnd: toMs(i.endsAt) };
+    if (i.type === 'vote') return { ...base, deadline: toMs(i.endsAt ?? null) };
+    if (i.type === 'review') return { ...base, due: true };
+    return base;
+  };
+  const ranked = rankFeed(items.map((item) => ({ ...rankable(item), item })), opts.now ?? Date.now(), { mineFirst: true }).map((r) => r.item);
 
   const out: FeedItem[] = [];
   const seen = new Set<string>();
-  for (const i of items) {
+  for (const i of ranked) {
     if (seen.has(i.key) || skipped.has(i.key)) continue;
     seen.add(i.key);
     out.push(i);
@@ -229,11 +268,16 @@ async function gatherFeed(communityId?: string) {
   const allVotes = content.flatMap(c => c.votes).sort(newest);
   const tiles: FeedVoteItem[] = [];
   for (const v of allVotes) {
-    if (v.status !== 'open' || skipped.has(`${v.kind}:${v.id}`) || await answered(v)) continue;
+    if (v.status !== 'open' || skipped.has(`${v.kind}:${v.id}`)) continue;
+    // An answered vote stays, first, until it closes; one with no closing date leaves once answered.
+    const done = await answered(v);
+    const end = v.endDate ? Date.parse(v.endDate) : NaN;
+    if (done && !(Number.isFinite(end) && end > Date.now())) continue;
     tiles.push({
+      answered: done,
       type: 'vote', key: `${v.kind}:${v.id}`, kind: v.kind, nav: 'vote',
       context: v.context, id: v.id, title: v.title,
-      communityId: v.communityId, sortAt: v.updatedAt ?? v.startDate, closing: false,
+      communityId: v.communityId, sortAt: v.updatedAt ?? v.startDate, closing: false, endsAt: v.endDate,
     });
   }
   // The catalogue polls belong to the global community — muting it
@@ -261,7 +305,16 @@ async function gatherFeed(communityId?: string) {
       (await dueReviews(view(), c.id, now).catch(() => [] as DueReview[]))
         .map((r) => ({ ...r, communityId: c.id }))));
   const reviews = reviewLists.flat();
-  return { joined, muted, skipped, proposals, votes: allVotes, tiles, events, suggestions, reviews,
+  const meetingLists = await Promise.all(scoped.filter((c) => c.id !== 'global').map(async (c) =>
+    (await communityResources(c.id, 'event').catch(() => [])).flatMap((m): FeedMeetingItem[] => {
+      const startsAt = m.startDate ?? null;
+      if (!startsAt || toMs(startsAt) === null) return [];
+      return [{ type: 'meeting', key: `meeting:${m.id}`, id: m.id, title: m.title, communityId: c.id,
+        startsAt, endsAt: m.endDate ?? null, sortAt: startsAt, mine: !!m.mine }];
+    })));
+  const meetings = meetingLists.flat().filter((m) => !skipped.has(m.key));
+  const joinedIds = new Set(joined.map((c) => c.id));
+  return { joined, joinedIds, muted, skipped, proposals, votes: allVotes, tiles, events, suggestions, reviews, meetings,
     gpolls: muted.has('global') ? [] : gpolls.polls };
 }
 
@@ -288,7 +341,7 @@ export async function homeContent(): Promise<HomeContent> {
     gpolls: g.gpolls,
     feed: buildActivityFeed({
       votes: g.tiles, events: g.events, proposals: g.proposals,
-      suggestions: g.suggestions, reviews: g.reviews,
+      suggestions: g.suggestions, reviews: g.reviews, meetings: g.meetings, joinedIds: g.joinedIds,
       me: me(), skipped: g.skipped, cap: HOME_FEED_CAP,
     }),
   };
@@ -300,7 +353,7 @@ export async function communityFeed(communityId: string): Promise<FeedItem[]> {
   const g = await gatherFeed(communityId);
   return buildActivityFeed({
     votes: g.tiles, events: g.events, proposals: g.proposals,
-    suggestions: g.suggestions, reviews: g.reviews,
+    suggestions: g.suggestions, reviews: g.reviews, meetings: g.meetings, joinedIds: g.joinedIds,
     me: me(), skipped: g.skipped, communityId, cap: COMMUNITY_FEED_CAP,
   });
 }

@@ -6,6 +6,7 @@
  * api/comments — every action is the account's own record through
  * write.ts, so the engine has the last word on permission.
  */
+import { TourStart, TourTarget } from '../tour';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Text, TouchableOpacity, View } from 'react-native';
 import {
@@ -343,13 +344,14 @@ export function ProposalScreen({ id }: { id: string }) {
         {p.communityId && ['closed', 'archived'].includes(p.stage) && <Btn label="Suggest sending results" variant="secondary" onPress={() => nav.navigate('community-delivery', { communityId: p.communityId, sourceType: 'proposal', sourceId: p.id })} />}
         <Btn label="History" variant="secondary"
           onPress={() => nav.navigate('proposal-versions', { id: p.id })} />
-        {canSecond && (
+        {canSecond && (<TourTarget id="proposal-second">
           <Btn
             label={busy ? 'Working…' : p.secondedByMe ? 'Withdraw second' : 'Second this proposal'}
             variant={p.secondedByMe ? 'ghost' : 'primary'}
             disabled={busy}
             onPress={act(() => secondProposal(p.id))} />
-        )}
+          {!p.secondedByMe && <TourStart id="proposal-page" />}
+        </TourTarget>)}
         <Btn label="Report" variant="ghost"
           onPress={() => nav.navigate('report', { targetId: p.id, targetType: 'proposal' })} />
       </View>

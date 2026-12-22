@@ -6,6 +6,7 @@
  * react-native-svg. The screen fade honors
  * AccessibilityInfo.isReduceMotionEnabled; motion never carries meaning.
  */
+import { useTourTarget } from './tour';
 import React, {
   createContext, useCallback, useContext, useEffect, useMemo, useRef, useState,
 } from 'react';
@@ -13,7 +14,7 @@ import {
   AccessibilityInfo, Animated, BackHandler, Image, Platform,
   Text, TouchableOpacity, View,
 } from 'react-native';
-import Svg, { Path, Circle, Rect } from 'react-native-svg';
+import Svg, { Path, Circle } from 'react-native-svg';
 import { useTheme, radius } from './theme';
 import { font } from './ui';
 
@@ -85,7 +86,7 @@ export function NavigatorProvider({ children }: { children: React.ReactNode }) {
 export type IconName =
   | 'home' | 'users' | 'settings' | 'plus' | 'check' | 'x'
   | 'chevron' | 'back' | 'vote' | 'file' | 'clock'
-  | 'flag' | 'shield' | 'activity' | 'eye-off' | 'bug' | 'refresh' | 'grip';
+  | 'flag' | 'shield' | 'activity' | 'eye-off' | 'bug' | 'refresh' | 'grip' | 'chart';
 
 /** Minimal lucide-style line-icon set (24dp grid, stroke 2). */
 export function Icon({ name, color, size = 22 }: { name: IconName; color: string; size?: number }) {
@@ -128,16 +129,25 @@ export function Icon({ name, color, size = 22 }: { name: IconName; color: string
         </>
       )}
       {name === 'back' && <Path {...p} d="m15 18-6-6 6-6" />}
+      {name === 'chart' && (
+        <>
+          <Path {...p} d="M3 3v18h18" />
+          <Path {...p} d="M18 17V9M13 17V5M8 17v-3" />
+        </>
+      )}
+      {/* Same drawings as the desktop's lucide icons (owner, 2026-12-21): Vote, FileText. */}
       {name === 'vote' && (
         <>
-          <Rect {...p} x="3" y="10" width="18" height="11" rx="2" />
-          <Path {...p} d="m7 10 5-7 5 7" />
+          <Path {...p} d="m9 12 2 2 4-4" />
+          <Path {...p} d="M5 7c0-1.1.9-2 2-2h10a2 2 0 0 1 2 2v12H5V7Z" />
+          <Path {...p} d="M22 19H2" />
         </>
       )}
       {name === 'file' && (
         <>
-          <Path {...p} d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-          <Path {...p} d="M14 2v6h6" />
+          <Path {...p} d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+          <Path {...p} d="M14 2v4a2 2 0 0 0 2 2h4" />
+          <Path {...p} d="M10 9H8M16 13H8M16 17H8" />
         </>
       )}
       {name === 'clock' && (
@@ -196,11 +206,17 @@ export function Icon({ name, color, size = 22 }: { name: IconName; color: string
 
 /* ------------------------------ Bottom tabs ------------------------------- */
 
-const TABS: { key: TabName; label: string; icon: IconName }[] = [
-  { key: 'home', label: 'Home', icon: 'home' },
-  { key: 'communities', label: 'Communities', icon: 'users' },
-  { key: 'settings', label: 'Settings', icon: 'settings' },
+const TABS: { key: TabName; label: string; icon: IconName; tourTab: string }[] = [
+  { key: 'home', label: 'Home', icon: 'home', tourTab: 'tab-home' },
+  { key: 'communities', label: 'Communities', icon: 'users', tourTab: 'tab-communities' },
+  { key: 'settings', label: 'Settings', icon: 'settings', tourTab: 'tab-settings' },
 ];
+
+/** A tab the "Getting around" tour can point at. */
+function TourTab({ id, children }: { id: string; children: React.ReactNode }) {
+  // minHeight: the tab inside is flex:1, which alone gives this wrapper no height to measure.
+  return <View style={{ flex: 1, minHeight: 48 }} {...useTourTarget(id)}>{children}</View>;
+}
 
 export function TabBar() {
   const t = useTheme();
@@ -219,8 +235,7 @@ export function TabBar() {
       {TABS.map((tb) => {
         const active = nav.tab === tb.key;
         return (
-          <TouchableOpacity
-            key={tb.key}
+          <TourTab key={tb.key} id={tb.tourTab}><TouchableOpacity
             accessibilityRole="tab"
             accessibilityLabel={tb.label}
             accessibilityState={{ selected: active }}
@@ -234,7 +249,7 @@ export function TabBar() {
             }}>
               {tb.label}
             </Text>
-          </TouchableOpacity>
+          </TouchableOpacity></TourTab>
         );
       })}
     </View>

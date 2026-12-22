@@ -8,10 +8,10 @@ import { LogOut, Monitor, User } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { COPYRIGHT_LINE } from '../../../lib/core/source';
 import { ThemeSwitcher } from '@/components/shell/theme-switcher';
-import { ResetTipsButton } from '@/components/guidance/guide-hint';
 
 import { useCommunities, useMutedCommunities, useNotificationPreferences } from '@/components/shell/use-workspace-data';
 import { setCommunityMuted, setNotificationPreferences, type NotificationPreferences } from '@/lib/ui/local-prefs';
+import { Section } from './section';
 
 export function NotificationsSection() {
   const muted = useMutedCommunities();
@@ -63,17 +63,6 @@ export function BackgroundSection() {
   </Section>;
 }
 
-function Section({ id, title, description, children }: { id: string; title: string; description?: string; children: React.ReactNode }) {
-  return (
-    <section aria-labelledby={id} className="surface space-y-4 p-5">
-      <div>
-        <h2 id={id} className="font-display text-lg font-bold">{title}</h2>
-        {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
-      </div>
-      {children}
-    </section>
-  );
-}
 
 export function SupportNetworkSection() {
   return <DiscoverySetting section="network-support" title="Support the network"
@@ -89,14 +78,6 @@ export function PeerContactSection() {
     unavailable="This device has no sync address it can share. It can still discover peers." />;
 }
 
-export function RendezvousSection() {
-  return <><DiscoverySetting section="rendezvous" title="Rendezvous nodes"
-    label="Use rendezvous nodes to find peers"
-    hint="On by default. Rendezvous nodes can introduce peers when no known peer connects. Turning this off stops lookups and new contact offers, not sync with peers already found."
-    unavailable="No rendezvous nodes are configured in this build." showToggleWhenUnavailable />
-    <RendezvousHostSection />
-  </>;
-}
 
 type HostSettings = {
   enabled: boolean;
@@ -107,73 +88,7 @@ type HostSettings = {
   overridden: boolean;
 };
 
-export function RendezvousHostSection() {
-  const [desktop, setDesktop] = useState(false);
-  const [settings, setSettings] = useState<HostSettings | null>(null);
-  const [origin, setOrigin] = useState('');
-  const [error, setError] = useState('');
-  const [saving, setSaving] = useState(false);
-  const url = '/api/device/rendezvous/host';
-  useEffect(() => {
-    if (!('__TAURI__' in window || '__TAURI_INTERNALS__' in window)) return;
-    setDesktop(true);
-    void fetch(url, { cache: 'no-store' }).then(async res => {
-      if (!res.ok) throw new Error();
-      const saved: HostSettings = await res.json();
-      setSettings(saved);
-      setOrigin(saved.publicOrigin);
-    }).catch(() => setError('Could not load rendezvous hosting settings.'));
-  }, []);
-  if (!desktop) return null;
-
-  const save = async (enabled: boolean, publicOrigin?: string) => {
-    setSaving(true);
-    setError('');
-    try {
-      const res = await fetch(url, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ enabled, publicOrigin }),
-      });
-      if (res.status === 400) {
-        setError('Enter an HTTPS DNS origin without a path or trailing slash, or leave it blank.');
-        return;
-      }
-      if (!res.ok) throw new Error();
-      const saved: HostSettings = await res.json();
-      setSettings(saved);
-      if (publicOrigin !== undefined) setOrigin(saved.publicOrigin);
-    } catch { setError('Could not save rendezvous hosting settings. Please try again.'); }
-    finally { setSaving(false); }
-  };
-
-  return <Section id="rendezvous-host" title="Rendezvous hosting">
-    {settings && <>
-      <label className="flex gap-3">
-        <input type="checkbox" role="switch" checked={settings.enabled} disabled={saving}
-          onChange={e => void save(e.target.checked)} />
-        Host a rendezvous node
-      </label>
-      <p className="text-sm text-muted-foreground">Quit demOS from the tray and reopen it to apply changes.</p>
-      <p className="text-sm">Listener: {settings.listener
-        ? `active on ${settings.listener.bindHost}:${settings.listener.port}`
-        : 'not active'}. Saved address: {settings.bindHost}:{settings.port}.</p>
-      {settings.overridden && <p className="text-sm">Environment overrides take precedence over saved settings.</p>}
-      <form className="flex flex-wrap items-end gap-2" onSubmit={e => {
-        e.preventDefault();
-        void save(settings.enabled, origin.trim());
-      }}>
-        <label className="grid gap-1 text-sm">
-          Public HTTPS origin (optional)
-          <input className="rounded-md border border-input bg-background px-3 py-2" value={origin}
-            onChange={e => setOrigin(e.target.value)} placeholder="https://node.example.net:43281" disabled={saving} />
-        </label>
-        <Button type="submit" variant="outline" disabled={saving || origin.trim() === settings.publicOrigin}>Save origin</Button>
-      </form>
-    </>}
-    {error && <p role="alert">{error}</p>}
-  </Section>;
-}
-
+export 
 function DiscoverySetting({ section, title, label, hint, unavailable, showToggleWhenUnavailable = false }: {
   section: string; title: string; label: string; hint: string; unavailable: string; showToggleWhenUnavailable?: boolean;
 }) {
@@ -229,7 +144,7 @@ export function AppearanceSection() {
 export function AccountSection() {
   const { data: session } = useSession();
   return (
-    <Section id="account" title="Account">
+    <Section id="account" title="Name and account ID">
       <dl className="grid gap-3 text-sm sm:grid-cols-2">
         <div>
           <dt className="text-muted-foreground">Name</dt>
@@ -252,13 +167,6 @@ export function AccountSection() {
   );
 }
 
-export function GuidanceSection() {
-  return (
-    <Section id="guidance" title="Tips" description="Short tips appear only where they help. Bring back any you chose not to see again.">
-      <ResetTipsButton />
-    </Section>
-  );
-}
 
 export function PrivacySection() {
   return (
@@ -278,7 +186,7 @@ export function PrivacySection() {
           and small networks, especially electorates under 5, have weak secrecy. With fewer than two reachable
           relays, ballots wait and may miss the close.
         </li>
-        <li>Theme and tip preferences stay on this device.</li>
+        <li>Theme and tour preferences stay on this device.</li>
       </ul>
     </Section>
   );
