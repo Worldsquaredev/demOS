@@ -6,16 +6,18 @@
  * report it. Mirrors demos/app/components/community/place-status.tsx.
  */
 import React, { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { Text, TouchableOpacity, View } from 'react-native';
 import { reportSummary, type ReportSummary } from '../node/api/moderation';
 import { Btn, Callout, Txt } from '../ui';
 import { useNav } from '../nav';
+import { useTheme } from '../theme';
 import { PLACE_GROUP_RULES_NOTE } from './communities';
 
 export function PlaceStatus({ communityId, place }: {
   communityId: string;
   place: { name: string; via: 'claim' | 'review'; notice: string } | null | undefined;
 }) {
+  const t = useTheme();
   const nav = useNav();
   const [reports, setReports] = useState<ReportSummary | null>(null);
   useEffect(() => {
@@ -47,8 +49,12 @@ export function PlaceStatus({ communityId, place }: {
         <Btn label="See the review vote" variant="ghost"
           onPress={() => nav.navigate('vote', { kind: 'poll', id: reports.reviewPollId })} />
       )}
-      <Btn label="Report: this group claims to speak for a place" variant="ghost"
-        onPress={() => nav.navigate('report', { targetId: communityId, targetType: 'community' })} />
+      {/* Subtle, as on the desktop (owner, 2026-12-21); the report screen explains it. */}
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Report this group"
+        onPress={() => nav.navigate('report', { targetId: communityId, targetType: 'community' })}
+        style={{ alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' }}>
+        <Text style={{ color: t.mutedForeground, fontSize: 13, textDecorationLine: 'underline' }}>Report</Text>
+      </TouchableOpacity>
       <View style={{ height: 4 }} />
     </View>
   );

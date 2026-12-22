@@ -174,9 +174,6 @@ export default function CommunityDetailPage({ params }: { params: Promise<{ id: 
               >
                 <BellOff aria-hidden="true" /> {muted ? 'Unmute community' : 'Mute community'}
               </Button>
-              <p className="mt-2 text-xs text-muted-foreground">
-                Muting only affects this device — muted communities stop appearing in your activity feed.
-              </p>
             </div>
           </Card>
 

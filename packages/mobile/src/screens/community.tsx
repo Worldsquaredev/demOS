@@ -439,10 +439,9 @@ export function CommunityScreen({ id }: { id: string }) {
       </Txt>
       {/* Per-community mute (ADR 020): local-only, feeds activityFeed. */}
       <Toggle
-        label={muted ? 'Muted — not in your activity feed' : 'Mute community'}
+        label="Mute community"
         value={muted}
         onChange={(v) => { setMuted(v); void setCommunityMuted(id, v); }}
-        hint="Muting only affects this device — muted communities stop appearing in your activity feed."
       />
 
       {canJoin && (

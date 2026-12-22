@@ -92,7 +92,7 @@ export function PlaceStatus({ communityId, place, isMember }: {
       )}
       {session?.user && !confirming && (
         <button type="button" onClick={() => setConfirming(true)} className="text-xs text-muted-foreground underline hover:text-foreground">
-          Report: this group claims to speak for a place
+          Report
         </button>
       )}
       {session?.user && confirming && (
