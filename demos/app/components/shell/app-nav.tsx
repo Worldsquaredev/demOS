@@ -43,7 +43,7 @@ export function AppTopBar() {
 function NavGroup({ title, items, pathname, collapsed = false }: { title?: string; items: NavItem[]; pathname: string; collapsed?: boolean }) {
   // `contents`: every link is its own item of the menu column, so all of
   // them spread evenly down the sidebar on any screen (owner, 2026-12-21).
-  // Expanded, a section title takes its own evenly spaced slot, centred.
+  // Expanded, a section title takes its own evenly spaced slot, left-aligned and bold.
   return (
     <div className="contents">
       {title && !collapsed && <SectionLabel>{title}</SectionLabel>}
@@ -80,7 +80,7 @@ function NavGroup({ title, items, pathname, collapsed = false }: { title?: strin
  *  category colours; each opens the History page filtered to it. Collapsed,
  *  the number sits under its icon. */
 function SectionLabel({ children, ...rest }: { children: React.ReactNode } & React.HTMLAttributes<HTMLParagraphElement>) {
-  return <p {...rest} className="flex h-10 items-center justify-center text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{children}</p>;
+  return <p {...rest} className="flex h-10 items-center px-3 text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">{children}</p>;
 }
 
 function HistoryGroup({ collapsed }: { pathname: string; collapsed: boolean }) {
