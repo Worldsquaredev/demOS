@@ -184,3 +184,31 @@ describe('respond-by reminder (5b/F)', () => {
     expect(off[0].respondBy).toBeUndefined();
   });
 });
+
+describe('Home Activity order (owner, 2026-12-21; the same rules as the phone, lib/core/feed/rank)', () => {
+  it('meetings now, then deadlines by time left, then news; public content after your groups', () => {
+    const now = Date.parse('2026-12-21T12:00:00Z');
+    const H = 3600_000;
+    const iso = (ms: number) => new Date(ms).toISOString();
+    const items = pollsFeedItems({
+      communityPolls: [
+        { id: 'later', title: 'Later', communityId: 'c1', endDate: iso(now + 72 * H) },
+        { id: 'soon', title: 'Soon', communityId: 'c1', endDate: iso(now + 2 * H) },
+        { id: 'closed', title: 'Closed', communityId: 'c1', endDate: iso(now - 1) },
+        { id: 'pub', title: 'Public', communityId: 'other', endDate: iso(now + H) },
+      ],
+      cataloguePolls: [{ id: 'gpoll-01', question: 'Q1', answered: false }],
+      meetings: [
+        { id: 'm-now', title: 'Now', communityId: 'c1', start: iso(now - H), end: iso(now + H) },
+        { id: 'm-tomorrow', title: 'Tomorrow', communityId: 'c1', start: iso(now + 24 * H) },
+      ],
+      updates: [{ key: 'act:comment:1', message: 'A reply', href: '/proposals/p1', communityId: 'c1', at: iso(now - 600_000) }],
+      affiliatedIds: new Set(['c1']),
+      dismissed: new Set(), cap: 20, now,
+    });
+    expect(items.map((i) => i.key)).toEqual([
+      'meeting:m-now', 'poll:soon', 'meeting:m-tomorrow', 'poll:later', 'act:comment:1',
+      'poll:pub', 'gpoll:gpoll-01',
+    ]);
+  });
+});

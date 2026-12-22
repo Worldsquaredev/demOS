@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from 'react';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import { BarChart3, ChevronDown, Users, X } from 'lucide-react';
+import { Activity, BarChart3, CalendarDays, ChevronDown, FileText, Users, X } from 'lucide-react';
 import { SectionHeader } from '@/components/ds/section-header';
 import Link from 'next/link';
-import { pollsFeedItems, type FeedSuggestion, type FeedReview, type PollFeedItem } from '@/lib/polls-feed';
+import { pollsFeedItems, type FeedSuggestion, type FeedReview, type FeedMeeting, type FeedUpdate, type PollFeedItem } from '@/lib/polls-feed';
 import { mergeFeed } from '@/lib/merge-feed';
 import { getHiddenFeedKeys, MUTES_EVENT, skipFeedItem } from '@/lib/ui/local-prefs';
 import { useMutedCommunities } from '@/components/shell/use-workspace-data';
@@ -50,6 +50,7 @@ interface CommunityPollRow {
   communityId?: string | null;
   status: string;
   createdAt?: string;
+  endDate?: string | null;
 }
 
 function readSkipped(): Set<string> {
@@ -66,9 +67,18 @@ function readSkipped(): Set<string> {
 export function PollsFeed({
   mineIds,
   communityNames,
+  updates = [],
+  title = 'Polls to answer',
+  href = '/communities/global?tab=polls',
+  cap = 4,
 }: {
   mineIds: Set<string>;
   communityNames: Map<string, string>;
+  /** Home "Activity" (owner, 2026-12-21): updates about your content, in the same list. */
+  updates?: FeedUpdate[];
+  title?: string;
+  href?: string;
+  cap?: number;
 }) {
   const { data: gpolls, isFetched: gpollsFetched } = useGlobalPolls();
   const { data: communityPolls, isFetched: pollsFetched } = useQuery<CommunityPollRow[]>({
@@ -121,6 +131,20 @@ export function PollsFeed({
     })),
   });
   const reviews = reviewQueries.flatMap((q) => q.data ?? []);
+  // Meetings in every joined group (owner, 2026-12-21): a meeting in
+  // progress leads the list, then the soonest to start.
+  const meetingQueries = useQueries({
+    queries: communityIds.filter((cid) => cid !== 'global').map((cid) => ({
+      queryKey: ['events', cid],
+      queryFn: async () => {
+        const res = await fetch(`/api/communities/${cid}/events`);
+        if (!res.ok) return [] as FeedMeeting[];
+        return (((await res.json()).data ?? []) as Array<{ id: string; title: string; start: string; end?: string | null; link?: string }>)
+          .map((e) => ({ ...e, communityId: cid }));
+      },
+    })),
+  });
+  const meetings = meetingQueries.flatMap((q) => (q.data ?? []) as FeedMeeting[]);
 
   const queryClient = useQueryClient();
   const proposeSuggestion = useMutation({
@@ -201,7 +225,10 @@ export function PollsFeed({
     muted,
     suggestions,
     reviews,
-    cap: 4,
+    meetings,
+    updates,
+    affiliatedIds: mineIds,
+    cap,
   });
 
   // Append-only within a visit: reloads may add at the end but never
@@ -216,22 +243,57 @@ export function PollsFeed({
   useEffect(() => {
     if (!ready) return;
     setVisible(prev => {
-      const merged = mergeFeed(prev, items, { dismissed, cap: 4 });
+      const merged = mergeFeed(prev, items, { dismissed, cap });
       return merged.length === prev.length &&
         merged.every((m, i) => m.key === prev[i].key) ? prev : merged;
     });
   }, [items, dismissed, ready]);
 
-  if (!visible.length) return null;
+  if (!visible.length) {
+    if (title !== 'Activity' || !ready) return null;
+    return (
+      <section aria-labelledby="polls-feed-title" className="space-y-3">
+        <SectionHeader title={<span id="polls-feed-title">{title}</span>} href={href} />
+        <p className="rounded-2xl border border-dashed p-4 text-sm text-muted-foreground">Nothing needs you right now. Meetings, votes and news from your groups show up here.</p>
+      </section>
+    );
+  }
   return (
     <section aria-labelledby="polls-feed-title" className="space-y-3">
       <SectionHeader
-        title={<span id="polls-feed-title">Polls to answer</span>}
-        href="/communities/global?tab=polls"
+        title={<span id="polls-feed-title">{title}</span>}
+        href={href}
       />
       <ul className="space-y-2.5">
         {visible.map((p) => {
           const isOpen = expanded === p.key;
+          if (p.kind === 'meeting' || p.kind === 'update' || p.kind === 'review') {
+            const start = p.startsAt ? Date.parse(p.startsAt) : NaN;
+            const live = p.kind === 'meeting' && Number.isFinite(start) && start <= Date.now();
+            const where = communityNames.get(p.communityId) ?? (p.communityId === 'global' ? 'Global' : undefined);
+            const meta = p.kind === 'meeting'
+              ? [live ? 'Happening now' : `Meeting · ${new Date(start).toLocaleString()}`, where].filter(Boolean).join(' · ')
+              : p.kind === 'review' ? `The review date arrived${where ? ` in ${where}` : ''}`
+              : [where, p.at ? new Date(p.at).toLocaleDateString() : ''].filter(Boolean).join(' · ');
+            return (
+              <li key={p.key}>
+                <div className="flex items-stretch gap-1.5">
+                  <Link href={p.href} className="group flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-2xl border bg-card px-3.5 py-3 text-left shadow-[var(--highlight),var(--shadow-xs)] transition-[border-color,box-shadow] duration-2 ease-out hover:border-primary/30 focus-ring">
+                    <IconChip icon={p.kind === 'meeting' ? CalendarDays : p.kind === 'review' ? FileText : Activity} tone={p.kind === 'meeting' ? 'amber' : 'blue'} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-semibold text-foreground">{p.title}</span>
+                      <span className={`mt-0.5 block truncate text-sm ${live ? 'font-semibold text-foreground' : 'text-muted-foreground'}`}>{meta}</span>
+                    </span>
+                  </Link>
+                  <button type="button" aria-label={`Hide "${p.title}" for today`} title="Hide for today"
+                    onClick={() => { skipFeedItem(p.key); setDismissed(readSkipped()); }}
+                    className="flex h-11 w-11 shrink-0 items-center justify-center self-center rounded-full text-muted-foreground transition-colors hover:text-foreground focus-ring">
+                    <X className="h-5 w-5" aria-hidden="true" />
+                  </button>
+                </div>
+              </li>
+            );
+          }
           return (
             <li key={p.key}>
               <div className="flex items-stretch gap-1.5">
