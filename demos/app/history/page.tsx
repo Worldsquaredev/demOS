@@ -49,7 +49,7 @@ export default function HistoryPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-5 px-4 py-5 sm:px-6 lg:py-8">
-      <PageHeader title="History" description="Everything you took part in. Only you can see this; it is worked out on this device." />
+      <PageHeader title="History" />
 
       <div role="tablist" aria-label="Category" className="flex flex-wrap gap-2">
         {(['all', ...HISTORY_CATEGORIES] as const).map((c) => {

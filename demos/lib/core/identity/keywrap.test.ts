@@ -59,7 +59,8 @@ describe('keywrap', () => {
   it('tampered header fails authentication', async () => {
     const wrapped = await wrapSecret(generatePrivateKey(), 'pin-123', FAST);
     const doc = JSON.parse(wrapped);
-    doc.kdf.salt = doc.kdf.salt.replace(/^../, 'ff');
+    // A different first byte (a fixed 'ff' was a no-op one time in 256).
+    doc.kdf.salt = (doc.kdf.salt.startsWith('ff') ? '00' : 'ff') + doc.kdf.salt.slice(2);
     await expect(unwrapSecret(JSON.stringify(doc), 'pin-123')).rejects.toThrow();
   });
 });

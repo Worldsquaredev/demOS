@@ -42,7 +42,7 @@ const formSchema = z.object({
     .optional()
     .or(z.literal('')),
   type: z.nativeEnum(PollType, {
-    required_error: 'Please select a poll type',
+    error: 'Please select a poll type',
   }),
   isPublic: z.boolean().default(true),
   startDate: z.date().optional(),
@@ -73,7 +73,7 @@ export default function CreatePollPage() {
   const [isEndDateEnabled, setIsEndDateEnabled] = useState(false);
   const [isStartDateEnabled, setIsStartDateEnabled] = useState(false);
   
-  const form = useForm<FormValues>({
+  const form = useForm<z.input<typeof formSchema>, unknown, FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       title: '',
@@ -96,10 +96,10 @@ export default function CreatePollPage() {
   });
 
   const watchPollType = form.watch('type');
-  const watchMinSelections = form.watch('minSelections');
-  const watchMaxSelections = form.watch('maxSelections');
+  const watchMinSelections = form.watch('minSelections') ?? 1;
+  const watchMaxSelections = form.watch('maxSelections') ?? 1;
   const watchOptions = form.watch('options');
-  const watchTags = form.watch('tags');
+  const watchTags = form.watch('tags') ?? [];
   const [isLoading, setIsLoading] = useState(false);
 
   // Update maxSelections when minSelections changes to ensure it's not less than minSelections

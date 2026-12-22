@@ -2,7 +2,7 @@
   "expo": {
     "name": "demOS",
     "slug": "demos-mobile",
-    "version": "0.1.7",
+    "version": "0.1.8",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "scheme": "demos",
@@ -13,7 +13,7 @@
     "entryPoint": "./index.js",
     "android": {
       "package": "org.demos.mobile",
-      "versionCode": 8,
+      "versionCode": 9,
       "adaptiveIcon": {
         "foregroundImage": "./assets/launcher-foreground.png",
         "backgroundColor": "#FFFFFF"

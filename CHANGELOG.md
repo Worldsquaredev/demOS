@@ -2,6 +2,74 @@
 
 Follow the development of demOS, explore new capabilities and learn about improvements that may affect you and your communities.
 
+## 0.1.8 (22 December 2026)
+
+> Headline: Easier to find your way, and to bring people in
+> Summary: Invite links now open demOS from a message or a phone camera, and approved people join on their own. Help & tips answers common questions in plain words, short tours show you around, Home puts what needs you first, and a private History finds everything you took part in.
+> Highlight: **Invites that just work.** Tap the link or scan the code with your phone camera; once approved, people join automatically.
+> Highlight: **Help and tours.** Plain-language answers and short guided tours, so nobody needs to be shown around.
+> Highlight: **What matters first.** Home lists meetings happening now and votes closing soon before everything else, the same on phone and computer.
+> Notice: Before you update | Save an account backup through Settings.
+> Notice: Invite links go through demos.us.com | New invite links start with demos.us.com/join. The invitation itself sits after the # and never reaches the website. Links made by 0.1.7 keep working.
+> Notice: Archiving a group is final | A group with members can now be archived by a two-thirds vote. It becomes read-only for good; there is no way to reopen it yet.
+> Record: https://github.com/Worldsquaredev/demOS-releases/releases/tag/v0.1.8-beta.11
+
+**Invites that open demOS**
+
+- Invite links are now web links (demos.us.com/join). Tap one in a message or email, or point your phone's camera at the invite QR code, and demOS opens the invitation. On Windows, the link opens a page with an "Open the invite in demOS" button.
+- If demOS isn't installed yet, the page that opens explains how to install it and then join. The page reads the invitation in your browser and sends nothing anywhere.
+- Inviting someone now comes with numbered steps, and the message you share explains itself to people who have never used demOS.
+- When a member approves your request to join a private group, you join automatically once the group reaches your device, and demOS tells you. Public links join you as soon as the group arrives.
+
+**Help and tours**
+
+- Help & tips is rewritten in plain words for everyone, including people who aren't confident with technology: getting started, groups and invitations, deciding together, voting privacy, devices and backup, connection, updates, safety, and the words demOS uses. Both apps share the same answers.
+- Short guided tours show you around the first time you open Home, look for a group, open a group, write a proposal, start a poll or election, or invite people. Skip a tour at any time; Help & tips can show them again. The old tips are now part of the tours.
+- Proposals can start from eight templates written for community groups: a general idea, spending money, an event, a project, a guideline, a statement, working with another group, and a request to someone outside. Each section suggests what to write; the suggestion is never saved as your words.
+
+**What matters first**
+
+- Home now orders everything the same way on phone and computer: meetings happening now in your groups first, then whatever closes soonest (votes, meetings about to start, decisions due for review), then news, newest first. Global and other public content comes after your own groups.
+- On a computer, Home has **My stuff** (what you made or took part in) above **Activity** (everything else from your groups), with nothing in both. The Activity page shows everything together. On a phone, your own things come first in one Activity list.
+- Meetings from your groups now appear in the list, with "Happening now" while they run.
+
+**Your history**
+
+- demOS now counts what you took part in: proposals, polls, elections and moderation. On a computer the counts are in the menu; on a phone they sit beside the demOS name on Home. Each opens a History page where you can search, sort and open anything still open, for example to change a vote.
+- Only you can see your history. It is worked out on your own device from what is already there, including your anonymous votes, and it is never sent anywhere.
+
+**Groups**
+
+- The person who started a group can delete it while nobody else has joined. It disappears for good, on every device.
+- A group with members can be archived by proposing "Archive the group (read-only)" in its rules. It needs at least two-thirds of the votes, even if the group set a lower threshold. An archived group stays readable, nothing new can be added, and members can still leave.
+- The computer app now has a **Leave group** button in the group's Settings tab.
+- The group page's report link is a small "Report" on both apps.
+
+**Settings and layout**
+
+- Settings follow one order in both apps: Account, Devices, Backup, Notifications, Appearance, Privacy, Network, Help and About demOS. Every section starts closed; open the one you need. Support the network and Updates & sharing are inside Network.
+- The phone has a new Privacy section explaining, in plain words, who can see what.
+- On a computer, the menu can be collapsed to icons, and its items spread evenly down the window.
+- The phone uses the same icons as the computer for proposals, polls, elections and moderation.
+
+**Windows**
+
+- The installer now installs Microsoft Edge WebView2 when a PC doesn't have it, also when updating. Before, those PCs showed a grey window. Installing it needs an internet connection.
+- Installed copies ignore an old development signing key left over from earlier installs, so updates from nearby devices are checked against the release key only.
+
+**Cleaner and safer**
+
+- Unfinished features that were never shown are gone: a badge and points system, an unused AI writing assistant, wallet sign-in, and parts that displayed made-up example data. demOS has no AI features.
+- "Rendezvous nodes" is gone from Settings. No such servers existed, so the setting did nothing; devices find each other through Tor starting points and on the same Wi-Fi.
+- Outside libraries with known security problems were updated, and old unused code that carried most of them was removed.
+- A test group created on one of the team's own devices is removed from every device when it updates.
+
+**Limits to know**
+
+- A join request still goes to the device that made the invite link, so that device must be online with Support the network on.
+- Archiving a group can't be undone yet.
+- Help, tours and History are new: tell us through Settings, Help, Report a problem if anything reads wrong.
+
 ## 0.1.7 (19 December 2026)
 
 > Headline: Open source, and connected from anywhere
