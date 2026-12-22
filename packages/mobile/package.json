@@ -1,6 +1,6 @@
 {
   "name": "demos-mobile",
-  "version": "0.1.7",
+  "version": "0.1.8",
   "license": "AGPL-3.0-or-later",
   "private": true,
   "description": "demOS mobile node — local-first signed storage and authenticated peer sync",
