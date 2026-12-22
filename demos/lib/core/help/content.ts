@@ -55,6 +55,10 @@ export const HELP_TOPICS: HelpTopic[] = [
         { desktop: 'demOS asks for your PIN when it starts, to unlock your account on this computer. Choose a PIN you will remember; it never leaves this device.', phone: 'demOS asks for your PIN (or your phone’s fingerprint or screen lock, if you chose that) to unlock your account. demOS locks itself again after 5 minutes away.' },
         'If you forget your PIN, only a backup can recover the account.',
       ] },
+      { id: 'home', q: 'What is on Home?', a: [
+        { desktop: '“My stuff” lists what you made or took part in: your proposals, polls you created or answered (until they close), meetings you set up and replies to you. “Activity” lists everything else from your groups, then Global. Click a title to open or close its list. The Activity page shows both together.', phone: 'The Activity list on Home shows your own things first (votes you answered, until they close, your proposals and meetings, replies to you), then everything else from your groups, then Global.' },
+        'Within each list, meetings happening now come first, then whatever closes soonest, then the newest news. Tap or click the X on a row to hide it for today.',
+      ] },
       { id: 'global', q: 'What is Global?', a: [
         'Global is a space every account belongs to. It has polls anyone can answer, for fun and to get to know each other. Nothing decided there binds anyone.',
       ] },

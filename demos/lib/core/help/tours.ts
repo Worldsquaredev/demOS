@@ -30,7 +30,7 @@ export const TOURS: Tour[] = [
     id: 'home', name: 'Getting around',
     steps: [
       { title: 'Welcome to demOS', body: 'This short tour shows you around. It takes less than a minute, and you can skip it at any time.' },
-      { target: { desktop: 'nav-home', phone: 'tab-home' }, title: 'Home', body: 'Home shows what needs you: votes to answer and the latest from your groups.' },
+      { target: { desktop: 'nav-home', phone: 'tab-home' }, title: 'Home', body: { desktop: 'Home shows My stuff (what you made or took part in) and, below it, Activity: votes, meetings and news from your groups, most urgent first. Open Activity with its title.', phone: 'Home shows your own things first, then votes, meetings and news from your groups, most urgent first.' } },
       { target: { desktop: 'nav-groups', phone: 'tab-communities' }, title: { desktop: 'Groups', phone: 'Communities' }, body: 'Find and join groups here, use an invitation someone sent you, or start your own group.' },
       { target: { desktop: 'nav-help', phone: 'tab-settings' }, title: { desktop: 'Help & tips', phone: 'Settings and help' },
         body: { desktop: 'Answers to common questions are here. You can also replay these tours from this page.', phone: 'Settings holds your backup, your devices and Help & tips, where you can also replay these tours.' } },
