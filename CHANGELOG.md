@@ -2,7 +2,7 @@
 
 Follow the development of demOS, explore new capabilities and learn about improvements that may affect you and your communities.
 
-## 0.1.8 (draft, not released)
+## 0.1.8 (22 December 2026)
 
 > Headline: Easier to find your way, and to bring people in
 > Summary: Invite links now open demOS from a message or a phone camera, and approved people join on their own. Help & tips answers common questions in plain words, short tours show you around, Home puts what needs you first, and a private History finds everything you took part in.
@@ -12,6 +12,7 @@ Follow the development of demOS, explore new capabilities and learn about improv
 > Notice: Before you update | Save an account backup through Settings.
 > Notice: Invite links go through demos.us.com | New invite links start with demos.us.com/join. The invitation itself sits after the # and never reaches the website. Links made by 0.1.7 keep working.
 > Notice: Archiving a group is final | A group with members can now be archived by a two-thirds vote. It becomes read-only for good; there is no way to reopen it yet.
+> Record: https://github.com/Worldsquaredev/demOS-releases/releases/tag/v0.1.8-beta.11
 
 **Invites that open demOS**
 
