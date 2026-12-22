@@ -163,11 +163,14 @@ export function SideNav() {
       <div className={collapsed ? 'px-3 pb-2' : 'px-4 pb-2'}>
         <CreateMenu collapsed={collapsed} />
       </div>
-      <nav aria-label="Primary" className="flex min-h-0 flex-1 flex-col justify-evenly gap-0.5 overflow-y-auto px-2 py-3 [max-height:56rem]">
-        <NavGroup items={APP_PRIMARY} pathname={pathname} collapsed={collapsed} />
-        <NavGroup title="Browse" items={APP_BROWSE} pathname={pathname} collapsed={collapsed} />
-        <NavGroup title="Learn" items={ABOUT_LINKS} pathname={pathname} collapsed={collapsed} />
-        <HistoryGroup pathname={pathname} collapsed={collapsed} />
+      {/* The menu fills the sidebar; its items spread evenly, up to a comfortable spacing on tall screens. */}
+      <nav aria-label="Primary" className="min-h-0 flex-1 overflow-y-auto px-2 py-3">
+        <div className="flex h-full max-h-[56rem] flex-col justify-evenly gap-0.5">
+          <NavGroup items={APP_PRIMARY} pathname={pathname} collapsed={collapsed} />
+          <NavGroup title="Browse" items={APP_BROWSE} pathname={pathname} collapsed={collapsed} />
+          <NavGroup title="Learn" items={ABOUT_LINKS} pathname={pathname} collapsed={collapsed} />
+          <HistoryGroup pathname={pathname} collapsed={collapsed} />
+        </div>
       </nav>
       <div className={cn('space-y-3 border-t', collapsed ? 'p-2' : 'p-4')}>
         {!collapsed && <div className="flex items-center justify-between gap-2">
