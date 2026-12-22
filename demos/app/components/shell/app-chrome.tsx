@@ -7,6 +7,7 @@ import { Logo } from '@/components/brand/logo';
 import { cn } from '@/lib/utils';
 import { chromeMode } from './nav-config';
 import { AppTopBar, SideNav } from './app-nav';
+import { useSidebarCollapsed } from './sidebar-state';
 import { AppFooter } from './footers';
 import { ThemeColorSync, ThemeSwitcher } from './theme-switcher';
 import { OpeningGate } from './opening-gate';
@@ -20,12 +21,13 @@ const TAB_SPACE = 'pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-0';
 export function AppChrome({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() ?? '/';
   const mode = chromeMode(pathname);
+  const [collapsed] = useSidebarCollapsed();
 
   return (
     <MotionConfig reducedMotion="user">
       <ThemeColorSync />
       {mode === 'app' && (
-        <OpeningGate><div className="min-h-dvh lg:pl-64">
+        <OpeningGate><div className={cn('min-h-dvh', collapsed ? 'lg:pl-[4.5rem]' : 'lg:pl-64')}>
           <SideNav />
           <AppTopBar />
           <main id="main-content" tabIndex={-1} className={cn('focus:outline-none', TAB_SPACE)}>
