@@ -1,6 +1,6 @@
 # demOS — working notes for contributors and agents
 
-Last reviewed 2026-12-21 (after the 0.1.7 release). Governing text: Charter 1.2 (`/charter`,
+Last reviewed 2026-12-22 (after the 0.1.8 release). Governing text: Charter 1.2 (`/charter`,
 `demos/app/lib/charter.ts`). License: AGPL-3.0-or-later (`LICENSE`); how the project is run and how
 to contribute: `GOVERNANCE.md`, `CONTRIBUTING.md`, `SECURITY.md`. Every commit needs a DCO
 `Signed-off-by` line from the human who submits it.
@@ -9,7 +9,7 @@ The steward keeps private owner documents (alpha runbook, project status, decisi
 risk register) outside this repository. Owner sessions start from the alpha runbook there; other
 contributors do not need them. Never copy their contents, key locations or personal paths into
 this repository. The alpha replaces email sign-in, the node allowlist and manual
-peer setup (ADR 006, 011, 012). The team alpha is live at 0.1.7 (`v0.1.7-beta.10`, 2026-12-19), the first open-source release. Development happens in this repository (https://github.com/Worldsquaredev/demOS): changes reach `main` through pull requests that pass CI; the history before 0.1.7 is kept privately (`PROVENANCE.md`). What changed per version is in `CHANGELOG.md`. Entries dated in the text below are
+peer setup (ADR 006, 011, 012). The team alpha is live at 0.1.8 (`v0.1.8-beta.11`, 2026-12-22); 0.1.7 (2026-12-19) was the first open-source release. Development happens in this repository (https://github.com/Worldsquaredev/demOS): changes reach `main` through pull requests that pass CI; the history before 0.1.7 is kept privately (`PROVENANCE.md`). What changed per version is in `CHANGELOG.md`. Entries dated in the text below are
 historical evidence, not necessarily current state.
 
 ## Layout
@@ -35,6 +35,11 @@ historical evidence, not necessarily current state.
   revert those before committing.)
 - Type check: `cd demos/app && node node_modules/typescript/bin/tsc --project tsconfig.json --noEmit --incremental false --pretty false`
   Diagnostics in generated `.next*/types` files can appear; check each one before calling it noise.
+- The phone's `tsconfig.json` maps `react` to its types for the type check; `app.json` sets
+  `experiments.tsconfigPaths: false` so Metro ignores those paths (with them on, the 0.1.8 release
+  bundle resolved `react` to `@types/react` and failed). Keep both.
+- `next build` in `site/` rewrites `site/tsconfig.json`; revert it before committing (0.1.8 nearly
+  shipped that rewrite).
 - Mobile tests: `cd packages/mobile && node ../../node_modules/jest/bin/jest.js` (the repo-root
   Jest with the react-native preset; babel-jest enforces that `jest.mock` factories only use
   variables named `mock*`).
@@ -484,7 +489,7 @@ bot run follows these rules:
   084) a lab emulator is reachable from anywhere: never paste a lab device's connection link into a
   real device or the reverse, and build lab APKs with `EXPO_PUBLIC_DEMOS_STARTER_PEERS=` (empty) so
   they never contact built-in relay nodes. From 0.1.7 the built-in list (`entry-nodes.json`) holds the
-  steward's desktop: lab desktop servers need `NEXT_PUBLIC_DEMOS_STARTER_PEERS=` at build time, and
+  steward's devices (0.1.8: the steward's phone first, then the desktop): lab desktop servers need `NEXT_PUBLIC_DEMOS_STARTER_PEERS=` at build time, and
   running a packaged runtime for release checks needs `DEMOS_TOR_BIN=none` (no Tor, so it cannot
   reach the list). Never create
   accounts, communities, proposals, polls, elections or votes on a real device or real account for
