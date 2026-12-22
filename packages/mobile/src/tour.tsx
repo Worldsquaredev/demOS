@@ -8,7 +8,7 @@
  * asks to reduce motion.
  */
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Modal, View, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, Modal, Platform, StatusBar, View, useWindowDimensions } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { parseSeen, serializeSeen, tourSteps, type TourId } from './vendor/core/help/tours';
 import { Btn, Txt } from './ui';
@@ -72,7 +72,10 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
     AccessibilityInfo.announceForAccessibility?.(`${step.title}. ${step.body}`);
     const ref = step.target ? targets.get(step.target) : undefined;
     const timer = setTimeout(() => {
-      ref?.current?.measureInWindow?.((x, y, w, h) => { if (w > 0 && h > 0) setBox({ x, y, w, h }); });
+      // The modal covers the status bar (statusBarTranslucent); window
+      // coordinates start below it on Android.
+      const top = Platform.OS === 'android' ? StatusBar.currentHeight ?? 0 : 0;
+      ref?.current?.measureInWindow?.((x, y, w, h) => { if (w > 0 && h > 0) setBox({ x, y: y + top, w, h }); });
     }, 120);
     return () => clearTimeout(timer);
   }, [step]);
