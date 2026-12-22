@@ -87,6 +87,7 @@ function HistoryGroup({ collapsed }: { pathname: string; collapsed: boolean }) {
     <div className="contents">
       {!collapsed && <p data-tour="history" className="px-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">History</p>}
       <ul className="contents" aria-label={collapsed ? 'History' : undefined}>
+        {/* Icons in their category colours; the numbers in the Activity icon's light blue (owner, 2026-12-21). */}
         {HISTORY_CATEGORIES.map((c) => {
           const look = HISTORY_LOOK[c];
           const n = data.counts[c];
@@ -102,8 +103,8 @@ function HistoryGroup({ collapsed }: { pathname: string; collapsed: boolean }) {
                 )}>
                 <look.icon className={cn('h-[18px] w-[18px] shrink-0', look.text)} aria-hidden="true" />
                 {collapsed
-                  ? <span aria-hidden="true" className={cn('text-xs font-semibold tabular-nums', look.text)}>{n}</span>
-                  : <><span className="flex-1">{look.label}</span><span aria-hidden="true" className={cn('font-semibold tabular-nums', look.text)}>{n}</span></>}
+                  ? <span aria-hidden="true" className="text-xs font-semibold tabular-nums text-[hsl(226_75%_44%)] dark:text-[hsl(214_95%_74%)]">{n}</span>
+                  : <><span className="flex-1">{look.label}</span><span aria-hidden="true" className="font-semibold tabular-nums text-[hsl(226_75%_44%)] dark:text-[hsl(214_95%_74%)]">{n}</span></>}
               </Link>
             </li>
           );

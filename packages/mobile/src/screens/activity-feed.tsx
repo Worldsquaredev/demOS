@@ -253,7 +253,7 @@ export function ActivityFeed({ communityId, communityName, title }: {
           const isOpen = expanded === item.key;
           return (
             <FeedRow key={item.key} title={item.title}
-              icon={<Icon name="vote" color={t.accentForeground} size={20} />}
+              icon={<Icon name={item.kind === 'election' ? 'vote' : 'chart'} color={t.accentForeground} size={20} />}
               meta={`${CONTEXT_LABEL[item.context]} · ${nameOf(item.communityId)}`}
               chip={item.closing
                 ? <View style={{ marginTop: 6 }}><StatusChip label="Closing soon" tone="warning" /></View>

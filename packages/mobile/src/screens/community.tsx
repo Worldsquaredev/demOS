@@ -533,7 +533,7 @@ export function CommunityScreen({ id }: { id: string }) {
             return (
               <ListRow
                 key={`${v.kind}:${v.id}`}
-                icon={<Icon name="vote" color={t.accentForeground} size={20} />}
+                icon={<Icon name={v.kind === 'election' ? 'vote' : 'chart'} color={t.accentForeground} size={20} />}
                 title={v.title}
                 meta={`${CONTEXT_LABEL[v.context]}${v.anonymous ? ' · Anonymous' : v.context === 'removal' ? ' · Attributed — moderation' : ''}`}
                 accessibilityLabel={`${v.title}, ${CONTEXT_LABEL[v.context]}${v.anonymous ? ', Anonymous' : v.context === 'removal' ? ', Attributed, names are visible' : ''}, ${v.statusLabel}${mine ? `, my vote: ${mine}` : ''}`}
@@ -552,7 +552,7 @@ export function CommunityScreen({ id }: { id: string }) {
           {isGlobal && (gpolls?.polls ?? []).map((p) => (
             <ListRow
               key={`gpoll:${p.id}`}
-              icon={<Icon name="vote" color={t.accentForeground} size={20} />}
+              icon={<Icon name="chart" color={t.accentForeground} size={20} />}
               title={p.question}
               meta={`${CONTEXT_LABEL.poll} · Anonymous`}
               accessibilityLabel={`${p.question}, Poll, Anonymous, Open${p.answered ? `, my answer: ${p.pending ? 'Sending…' : 'Answered'}` : ''}`}
