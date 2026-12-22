@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { BarChart3, Bug, HelpCircle, Laptop, Lightbulb, Lock, RefreshCw, ShieldCheck, Users, Wifi, BookOpen, type LucideIcon } from 'lucide-react';
 import { PageHeader } from '@/components/ds/page-header';
 import { IconChip, type ChipTone } from '@/components/ds/icon-chip';
@@ -72,9 +71,6 @@ export default function HelpPage() {
         <ResetTipsButton />
       </section>
 
-      <p className="text-sm text-muted-foreground">
-        The principles behind demOS: <Link href="/charter" className="font-semibold text-link underline">The Charter</Link>
-      </p>
     </div>
   );
 }
