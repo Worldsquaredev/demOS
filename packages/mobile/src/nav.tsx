@@ -6,6 +6,7 @@
  * react-native-svg. The screen fade honors
  * AccessibilityInfo.isReduceMotionEnabled; motion never carries meaning.
  */
+import { useTourTarget } from './tour';
 import React, {
   createContext, useCallback, useContext, useEffect, useMemo, useRef, useState,
 } from 'react';
@@ -196,11 +197,16 @@ export function Icon({ name, color, size = 22 }: { name: IconName; color: string
 
 /* ------------------------------ Bottom tabs ------------------------------- */
 
-const TABS: { key: TabName; label: string; icon: IconName }[] = [
-  { key: 'home', label: 'Home', icon: 'home' },
-  { key: 'communities', label: 'Communities', icon: 'users' },
-  { key: 'settings', label: 'Settings', icon: 'settings' },
+const TABS: { key: TabName; label: string; icon: IconName; tourTab: string }[] = [
+  { key: 'home', label: 'Home', icon: 'home', tourTab: 'tab-home' },
+  { key: 'communities', label: 'Communities', icon: 'users', tourTab: 'tab-communities' },
+  { key: 'settings', label: 'Settings', icon: 'settings', tourTab: 'tab-settings' },
 ];
+
+/** A tab the "Getting around" tour can point at. */
+function TourTab({ id, children }: { id: string; children: React.ReactNode }) {
+  return <View style={{ flex: 1 }} {...useTourTarget(id)}>{children}</View>;
+}
 
 export function TabBar() {
   const t = useTheme();
@@ -219,8 +225,7 @@ export function TabBar() {
       {TABS.map((tb) => {
         const active = nav.tab === tb.key;
         return (
-          <TouchableOpacity
-            key={tb.key}
+          <TourTab key={tb.key} id={tb.tourTab}><TouchableOpacity
             accessibilityRole="tab"
             accessibilityLabel={tb.label}
             accessibilityState={{ selected: active }}
@@ -234,7 +239,7 @@ export function TabBar() {
             }}>
               {tb.label}
             </Text>
-          </TouchableOpacity>
+          </TouchableOpacity></TourTab>
         );
       })}
     </View>

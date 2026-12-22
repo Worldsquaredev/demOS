@@ -2,6 +2,7 @@
  * Community detail (pushed route) — Proposals / Decisions / Members
  * tabs as a chip-styled switcher; join button for non-members.
  */
+import { TourStart, TourTarget } from '../tour';
 import { richTextToPlain } from '../vendor/core/rich-text';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
@@ -461,7 +462,8 @@ export function CommunityScreen({ id }: { id: string }) {
       {!!joinErr && <Callout tone="warning" title="Could not join">{joinErr}</Callout>}
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
-        <Btn label="Rules & settings" variant="ghost" onPress={() => nav.navigate('community-settings', { communityId: id })} />
+        <TourStart id="group" />
+        <TourTarget id="group-settings"><Btn label="Rules & settings" variant="ghost" onPress={() => nav.navigate('community-settings', { communityId: id })} /></TourTarget>
         {(c.myRole === 'member' || c.myRole === 'owner') && <>
           <Btn label="Meetings" variant="secondary" onPress={() => nav.navigate('community-resources', { communityId: id, kind: 'event' })} />
           <Btn label="Documents" variant="secondary" onPress={() => nav.navigate('community-resources', { communityId: id, kind: 'document' })} />
@@ -484,7 +486,7 @@ export function CommunityScreen({ id }: { id: string }) {
           when it has nothing to show. */}
       <ActivityFeed communityId={id} communityName={c.name} title="Activity" />
 
-      <TabSwitcher tab={tab} setTab={setTab} />
+      <TourTarget id="group-tabs"><TabSwitcher tab={tab} setTab={setTab} /></TourTarget>
 
       {tab === 'proposals' && (c.myRole === 'owner' || c.myRole === 'member') && (
         <>

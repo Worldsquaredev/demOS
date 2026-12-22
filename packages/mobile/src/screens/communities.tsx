@@ -3,6 +3,7 @@
  * communities, and the create form, over src/node/api. Honest
  * loading/empty/error states only; nothing fabricated.
  */
+import { TourStart, TourTarget } from '../tour';
 import { ScanOrPaste } from './link';
 import { redeemInviteLink, pendingJoins, incomingInviteLink, clearIncomingInvite, onIncomingInvite, type JoinAttempt } from '../node/invites';
 import { onStatusChange as subscribe } from '../node/node';
@@ -118,7 +119,7 @@ export function Communities() {
       {all !== null && mine.length === 0 && invited.length === 0 && !err && (
         <Empty>You haven't joined a community yet. Join a public one below, or start your own.</Empty>
       )}
-      {mine.map((c) => <CommunityRow key={c.id} c={c} muted={muted.has(c.id)} />)}
+      <TourTarget id="groups-list">{mine.map((c) => <CommunityRow key={c.id} c={c} muted={muted.has(c.id)} />)}</TourTarget>
 
       {invited.length > 0 && (
         <>
@@ -127,7 +128,8 @@ export function Communities() {
         </>
       )}
 
-      <JoinWithInvite onFound={(id) => nav.navigate('community', { id })} initialLink={incoming} />
+      <TourStart id="groups" />
+      <TourTarget id="groups-invite"><JoinWithInvite onFound={(id) => nav.navigate('community', { id })} initialLink={incoming} /></TourTarget>
 
       {joinable.length > 0 && (
         <>
@@ -224,7 +226,7 @@ export function Communities() {
           <Btn label="Cancel" variant="ghost" onPress={() => { setCreating(false); resetCreate(); }} />
         </Card>
       ) : (
-        <Btn label="Start a community" variant="secondary" onPress={() => { resetCreate(); setCreating(true); }} />
+        <TourTarget id="groups-create"><Btn label="Start a community" variant="secondary" onPress={() => { resetCreate(); setCreating(true); }} /></TourTarget>
       )}
     </View>
   );

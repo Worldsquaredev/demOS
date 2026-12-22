@@ -4,6 +4,7 @@ import { useState, useCallback, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AIAssistantProvider } from '@/components/ai/ai-assistant-provider';
 import { ProposalEditorEnhanced } from '@/components/proposals/proposal-editor-enhanced';
+import { Tour } from '@/components/guidance/tour';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/use-toast';
 import { getTemplateById } from '@/lib/templates/proposal-templates';
@@ -243,6 +244,7 @@ export default function NewProposalPage() {
         </div>
       )}
 
+      <Tour id="proposal" />
       <AIAssistantProvider>
         <div className="border rounded-lg overflow-hidden h-[calc(100vh-200px)]">
           <ProposalEditorEnhanced

@@ -23,6 +23,7 @@ import { createRelockGate } from './relock';
 import { syncKitServing } from './node/kit';
 import { maybeAutoUpdate } from './node/online-update';
 import { receiveInviteLink } from './node/invites';
+import { TourProvider } from './tour';
 import {
   getAccountStatus, lock, type AccountStatus,
 } from './node/account';
@@ -287,11 +288,11 @@ export default function App() {
   if (!ready) return <View style={{ flex: 1, backgroundColor: dark.background }} />;
   return (
     <SafeAreaProvider>
-      <NavigatorProvider>
+      <NavigatorProvider><TourProvider>
         <Themed>
           <Root />
         </Themed>
-      </NavigatorProvider>
+      </TourProvider></NavigatorProvider>
     </SafeAreaProvider>
   );
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from "react";
+import { Tour } from '@/components/guidance/tour';
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -174,7 +175,8 @@ export function CreateElectionDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6" data-tour="election-form">
+            {open && <Tour id="election" />}
             <DialogHeader>
               <DialogTitle>Create New Election</DialogTitle>
               <DialogDescription>
@@ -496,7 +498,7 @@ export function CreateElectionDialog({
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={isLoading}>
+              <Button type="submit" disabled={isLoading} data-tour="election-submit">
                 {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Create Election
               </Button>

@@ -11,6 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { SectionHeader } from "@/components/ds/section-header";
 import { IconChip } from "@/components/ds/icon-chip";
 import { GuideHint } from "@/components/guidance/guide-hint";
+import { Tour } from "@/components/guidance/tour";
 import { ActivityList } from "@/components/activity/activity-list";
 import { CommunityHeader } from "@/components/community/community-header";
 import { CommunitySwitcher } from "@/components/community/community-switcher";
@@ -119,6 +120,7 @@ export default function Dashboard() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-5 sm:px-6 lg:py-8">
+      <Tour id="home" enabled={status === "authenticated"} />
       <h1 className="sr-only">Home</h1>
       <UpdateBanner />
       <WhatsNewPill />

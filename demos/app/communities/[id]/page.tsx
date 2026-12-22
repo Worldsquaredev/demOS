@@ -25,6 +25,7 @@ import { useCommunity, useCommunityDocuments, useCommunityEvents } from '@/compo
 import { useMutedCommunities } from '@/components/shell/use-workspace-data';
 import { PlaceStatus } from '@/components/community/place-status';
 import { InviteSection } from '@/components/community/invite-section';
+import { Tour } from '@/components/guidance/tour';
 import { setCommunityMuted, setCurrentCommunity } from '@/lib/ui/local-prefs';
 
 const TABS: { value: string; label: string; icon: LucideIcon }[] = [
@@ -182,11 +183,12 @@ export default function CommunityDetailPage({ params }: { params: Promise<{ id: 
           {isMember && <PinnedStrip communityId={id} />}
 
           <div ref={tabsRef} className="scroll-mt-16" />
+          <Tour id="group" />
           <Tabs value={tab} onValueChange={changeTab} className="w-full">
             <div className="sticky top-14 z-30 -mx-4 bg-background/85 px-4 py-2 backdrop-blur-md sm:-mx-6 sm:px-6 lg:top-0">
-              <TabsList className="w-full lg:h-auto lg:flex-wrap">
+              <TabsList className="w-full lg:h-auto lg:flex-wrap" data-tour="group-tabs">
                 {TABS.map(({ value, label, icon: Icon }) => (
-                  <TabsTrigger key={value} value={value}>
+                  <TabsTrigger key={value} value={value} {...(value === 'settings' ? { 'data-tour': 'group-settings' } : {})}>{/* data-tour="group-settings" */}
                     <Icon aria-hidden="true" /> {label}
                   </TabsTrigger>
                 ))}

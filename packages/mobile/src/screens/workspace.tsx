@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { TourStart, TourTarget } from '../tour';
 import { Alert, Linking, Share, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 import { createInviteLink, joinRequests, decideJoinRequest } from '../node/invites';
@@ -260,10 +261,11 @@ function InvitePeopleCard({ communityId, isPublic }: { communityId: string; isPu
         ? 'Anyone with this link or QR code can join this group in demOS. You can share it as often as you like.'
         : 'Each link works once, for one person, and expires after 7 days. You approve the person before they join.'}
     </Txt>
-    <Btn label={link ? 'Make another link' : 'Create invite link'} disabled={busy} onPress={() => void act(async () => {
+    <TourStart id="invite" />
+    <TourTarget id="invite-create"><Btn label={link ? 'Make another link' : 'Create invite link'} disabled={busy} onPress={() => void act(async () => {
       const made = await createInviteLink(communityId);
       setLink(made.link); setMessage(made.message);
-    })} />
+    })} /></TourTarget>
     {!!error && <Txt variant="err" accessibilityLiveRegion="assertive">{error}</Txt>}
     {!!link && <View style={{ gap: 10, alignItems: 'center', marginTop: 8 }}>
       <View style={{ backgroundColor: '#fff', padding: 12, borderRadius: 12 }}>

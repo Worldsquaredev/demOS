@@ -1,6 +1,7 @@
 'use client';
 
 import { JoinWithInvite } from '@/components/community/invite-section';
+import { Tour } from '@/components/guidance/tour';
 import { useEffect, useState, Suspense } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -137,7 +138,7 @@ export default function CommunitiesPage() {
         description="Groups that organize, deliberate, and make decisions together."
         actions={
           session ? (
-            <Button shape="pill" onClick={() => setIsCreateOpen(true)}><Plus aria-hidden="true" /> Create community</Button>
+            <Button shape="pill" data-tour="groups-create" onClick={() => setIsCreateOpen(true)}><Plus aria-hidden="true" /> Create community</Button>
           ) : (
             <Button asChild variant="outline" shape="pill"><Link href="/login">Sign in to create a community</Link></Button>
           )
@@ -146,7 +147,8 @@ export default function CommunitiesPage() {
 
       {session && <Suspense fallback={null}><JoinWithInvite onFound={(cid) => router.push(`/communities/${encodeURIComponent(cid)}`)} /></Suspense>}
 
-      <div className="relative max-w-xl">
+      {session && <Tour id="groups" />}
+      <div className="relative max-w-xl" data-tour="groups-search">
         <Label htmlFor="community-search" className="sr-only">Search communities</Label>
         <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
         <Input id="community-search" type="search" className="pl-10" placeholder="Search by name or description…" value={search} onChange={(e) => setSearch(e.target.value)} />

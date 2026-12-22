@@ -2,8 +2,10 @@
  * Settings tab — This device / Devices / Backup, extracted from
  * App.tsx Settings; the DID/network detail moved to the Network screen.
  */
+import { helpFor } from '../vendor/core/help/content';
+import { resetTours } from '../tour';
 import React, { useEffect, useState } from 'react';
-import { Alert, Linking, Platform, Share, View } from 'react-native';
+import { Alert, Linking, Platform, Share, TouchableOpacity, View } from 'react-native';
 import {
   listDevices, lock, revokeDevice, type AccountStatus,
 } from '../node/account';
@@ -589,31 +591,39 @@ export function CharterScreen() {
   </View>;
 }
 
+/** Help & tips (owner, 2026-12-21): the shared plain-language library
+ *  (vendor/core/help/content.ts), one collapsed question per row. */
 export function HelpScreen() {
   const nav = useNav();
+  const [open, setOpen] = useState<string | null>(null);
+  const [replayed, setReplayed] = useState(false);
   return <View>
     <Txt variant="h">Help & tips</Txt>
-    <Card>
-      <Txt variant="h2">Start with a community</Txt>
-      <Txt variant="p">Home shows open votes and recent proposals from your unmuted communities. Communities lets you browse, join, or create a group. Global includes every account.</Txt>
-      <Btn label="Browse communities" variant="secondary" onPress={() => nav.setTab('communities')} />
-    </Card>
-    <Card>
-      <Txt variant="h2">Propose, discuss, vote</Txt>
-      <Txt variant="p">Inside a community, use Proposals to write a draft, publish it, discuss changes, and second other people’s proposals. Decisions contains polls and elections. A vote’s electorate is fixed when voting is opened or scheduled; joining later does not automatically make you eligible.</Txt>
-      <Txt variant="p">Attributed votes are linked to accounts. Anonymous voting needs tokens and reachable relay peers; a queued ballot is not yet a recorded vote. Check its status and receipt. Cryptography alone does not prove unique eligibility or protect against coercion.</Txt>
-    </Card>
-    <Card>
-      <Txt variant="h2">Keep your account recoverable</Txt>
-      <Txt variant="p">Keep a backup somewhere you control. A new backup replaces older ones. Linking and backup flows are available, but device verification remains incomplete in these team test builds.</Txt>
-      <Btn label="Save a backup" variant="secondary" onPress={() => nav.navigate('backup')} />
-    </Card>
-    <Card>
-      <Txt variant="h2">Missing content?</Txt>
-      <Txt variant="p">This phone can show only records it has received. Check Network for the configured peer, connection status and last sync. Content on another device may not have reached this one yet.</Txt>
-      <Btn label="Network details" variant="ghost" onPress={() => nav.navigate('network')} />
-    </Card>
-    <ListRow title="Report a problem" meta="Preview a diagnostic report, then email it" onPress={() => nav.navigate('bug-report')} />
+    <Txt variant="note">Answers to the questions people ask most, in plain words. Tap a question to open it.</Txt>
+    {helpFor('phone').map((topic) => <Card key={topic.id}>
+      <Txt variant="h2" accessibilityRole="header">{topic.title}</Txt>
+      <Txt variant="note">{topic.summary}</Txt>
+      {topic.items.map((item) => {
+        const key = `${topic.id}/${item.id}`;
+        const expanded = open === key;
+        return <View key={key}>
+          <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded }} accessibilityLabel={item.q}
+            onPress={() => setOpen(expanded ? null : key)} style={{ minHeight: 44, justifyContent: 'center', paddingVertical: 6 }}>
+            <Txt variant="p" style={{ marginBottom: 0, fontWeight: '600' }}>{`${expanded ? '\u25BE' : '\u25B8'} ${item.q}`}</Txt>
+          </TouchableOpacity>
+          {expanded && <View style={{ paddingLeft: 16, paddingBottom: 6 }}>
+            {item.a.map((para) => <Txt key={para} variant="p">{para}</Txt>)}
+          </View>}
+        </View>;
+      })}
+      {topic.id === 'start' && <>
+        <Btn label="Show the tours again" variant="secondary" onPress={() => { void resetTours().then(() => setReplayed(true)); }} />
+        {replayed && <Txt variant="note" accessibilityLiveRegion="polite">The tours start again as you open each part of demOS.</Txt>}
+      </>}
+      {topic.id === 'devices' && <Btn label="Save a backup" variant="secondary" onPress={() => nav.navigate('backup')} />}
+      {topic.id === 'connection' && <Btn label="Network details" variant="ghost" onPress={() => nav.navigate('network')} />}
+      {topic.id === 'problem' && <Btn label="Report a problem" variant="secondary" onPress={() => nav.navigate('bug-report')} />}
+    </Card>)}
     <ListRow title="Read the Charter" onPress={() => nav.navigate('charter')} />
   </View>;
 }

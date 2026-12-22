@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Tour } from '@/components/guidance/tour';
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
@@ -252,7 +253,7 @@ export default function CreatePollPage() {
                     <FormItem>
                       <FormLabel>Poll Question</FormLabel>
                       <FormControl>
-                        <Input 
+                        <Input data-tour="poll-question" 
                           placeholder="Enter your poll question" 
                           {...field} 
                           disabled={isLoading} 
@@ -322,7 +323,7 @@ export default function CreatePollPage() {
                 />
 
                 {/* Poll Options */}
-                <div>
+                <div data-tour="poll-options">
                   <div className="flex items-center justify-between mb-2">
                     <FormLabel>Options</FormLabel>
                     <Button
@@ -619,6 +620,7 @@ export default function CreatePollPage() {
                 </div>
               </CardContent>
 
+              <Tour id="poll" />
               <CardFooter className="flex justify-end space-x-4">
                 <Button 
                   type="button" 
@@ -629,7 +631,7 @@ export default function CreatePollPage() {
                   Cancel
                 </Button>
                 <Button 
-                  type="submit" 
+                  data-tour="poll-submit" type="submit" 
                   disabled={!communityId || isLoading || form.formState.isSubmitting}
                 >
                   {isLoading ? (

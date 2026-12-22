@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { SectionHeader } from '@/components/ds/section-header';
+import { Tour } from '@/components/guidance/tour';
 
 interface JoinRequest {
   token: string;
@@ -69,7 +70,8 @@ export function InviteSection({ communityId, isPublic }: { communityId: string; 
         ? 'Anyone with this link or QR code can join this group in demOS. You can share it as often as you like.'
         : 'Each link works once, for one person, and expires after 7 days. You approve the person before they join.'} />
       <div className="surface space-y-3 p-4">
-        <Button onClick={() => void create()} disabled={busy}><UserPlus aria-hidden="true" /> {link ? 'Make another link' : 'Create invite link'}</Button>
+        <Button data-tour="invite-create" onClick={() => void create()} disabled={busy}><UserPlus aria-hidden="true" /> {link ? 'Make another link' : 'Create invite link'}</Button>
+        <Tour id="invite" />
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         {link && (
           <div className="space-y-3">
@@ -179,7 +181,7 @@ export function JoinWithInvite({ onFound }: { onFound: (communityId: string) => 
 
   const privateJoins = joins.filter((j) => !j.link.p);
   return (
-    <section className="space-y-2" aria-labelledby="join-invite-title">
+    <section className="space-y-2" aria-labelledby="join-invite-title" data-tour="groups-invite">
       <h2 id="join-invite-title" className="font-display text-lg font-semibold">Join with an invite</h2>
       <p className="max-w-xl text-sm text-muted-foreground">Paste the invite link someone sent you (it starts with https://demos.us.com/join) and choose Join. On a phone you can also scan an invite QR code with the camera.</p>
       <form onSubmit={(e) => void join(e)} className="flex max-w-xl gap-2">

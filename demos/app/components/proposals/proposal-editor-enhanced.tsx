@@ -589,6 +589,7 @@ export function ProposalEditorEnhanced({
       <div className="border-b p-4 flex justify-between items-center">
         <div className="flex-1">
           <Input
+            data-tour="proposal-title"
             value={title}
             onChange={(e) => handleTitleChange(e.target.value)}
             placeholder="Proposal Title"
@@ -648,6 +649,7 @@ export function ProposalEditorEnhanced({
             </Button>
           )}
           <Button
+            data-tour="proposal-save"
             onClick={handleSave}
             disabled={isSaving || readOnly}
             className="ml-2"
@@ -740,7 +742,7 @@ export function ProposalEditorEnhanced({
         </div>
 
         {/* Main Content */}
-        <div className="flex-1 overflow-y-auto p-6">
+        <div className="flex-1 overflow-y-auto p-6" data-tour="proposal-body">
           {sections.map((section) => (
             <div
               key={section.id}

@@ -7,6 +7,7 @@
  * durable revision, exactly like the web. Attachment records on mobile
  * are metadata references only — no file bytes leave the device.
  */
+import { TourStart, TourTarget } from '../tour';
 import React, { useEffect, useState } from 'react';
 import { Alert, Text, TouchableOpacity, View } from 'react-native';
 import { richTextToPlain } from '../vendor/core/rich-text';
@@ -177,12 +178,13 @@ export function ProposalComposeScreen({
           Saving adds a permanent revision — earlier versions stay readable in the history.
         </Txt>
       )}
-      <Field label="Title" value={title} onChangeText={setTitle} placeholder="What are you proposing?" />
+      <TourStart id="proposal" enabled={!editing} />
+      <TourTarget id="proposal-title"><Field label="Title" value={title} onChangeText={setTitle} placeholder="What are you proposing?" /></TourTarget>
       <ProposalBodyField label="Summary" value={summary} onChangeText={setSummary} multiline
         placeholder="One paragraph members see in lists (optional)" />
 
       <ProposalTags value={tagIds} onChange={setTagIds} />
-      <Txt variant="h2">Sections</Txt>
+      <TourTarget id="proposal-body"><Txt variant="h2">Sections</Txt></TourTarget>
       {sections.length === 0 && (
         <Txt variant="note">No sections yet — the full text can live in one section.</Txt>
       )}
@@ -317,8 +319,8 @@ export function ProposalComposeScreen({
         <Txt variant="err" accessibilityLiveRegion="assertive" accessibilityRole="alert">{err}</Txt>
       )}
       {!!savedId && !editing && <Btn label="Open saved proposal" variant="secondary" onPress={() => nav.replace('proposal', { id: savedId })} />}
-      <Btn label={busy ? 'Saving…' : editing ? 'Save a new revision' : publish ? 'Publish proposal' : 'Save draft'}
-        onPress={save} disabled={busy || !title.trim()} />
+      <TourTarget id="proposal-save"><Btn label={busy ? 'Saving…' : editing ? 'Save a new revision' : publish ? 'Publish proposal' : 'Save draft'}
+        onPress={save} disabled={busy || !title.trim()} /></TourTarget>
     </View>
   );
 }

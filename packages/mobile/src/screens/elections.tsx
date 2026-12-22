@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { TourStart, TourTarget } from '../tour';
 import { Alert, View } from 'react-native';
 import { approveNominee, cancelElection, createElection, electionManagement, nominateForElection, scheduleElection, updateElectionWindow,
   updateElectionDetails, type ElectionManagement, type ElectionMethod } from '../node/api/elections';
@@ -29,7 +30,8 @@ export function ElectionComposeScreen({ communityId }: { communityId: string }) 
   };
   return <View>
     <Callout tone="warning" title="Community elections · Unverified">Candidate identity and results are not independently verified. Do not use for binding public-office elections.</Callout>
-    <Field label="Election title" value={title} onChangeText={setTitle} />
+    <TourStart id="election" />
+    <TourTarget id="election-form"><Field label="Election title" value={title} onChangeText={setTitle} /></TourTarget>
     <Field label="Description" value={description} onChangeText={setDescription} multiline />
     <Field label="Terms (one per line)" value={terms} onChangeText={setTerms} multiline placeholder="What role or responsibility is being filled?" />
     <Txt variant="h2">Counting method</Txt>
@@ -42,7 +44,7 @@ export function ElectionComposeScreen({ communityId }: { communityId: string }) 
     <Txt variant="note">New elections use anonymous voting tokens and relays; delivery needs reachable peers.</Txt>
     <Txt variant="note">This creates a draft for nominations. The creator approves candidates, then schedules voting before its start date. At least two approved community members are required.</Txt>
     {!!error && <Callout tone="warning" title="Could not create">{error}</Callout>}
-    <Btn label={busy ? 'Creating…' : 'Create election draft'} disabled={busy} onPress={() => void save()} />
+    <TourTarget id="election-submit"><Btn label={busy ? 'Creating…' : 'Create election draft'} disabled={busy} onPress={() => void save()} /></TourTarget>
   </View>;
 }
 

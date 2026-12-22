@@ -43,12 +43,13 @@ function NavGroup({ title, items, pathname }: { title?: string; items: NavItem[]
         <p className="mb-1 px-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{title}</p>
       )}
       <ul className="space-y-0.5">
-        {items.map(({ href, label, icon: Icon }) => {
+        {items.map(({ href, label, icon: Icon, tour }) => {
           const active = isActive(pathname, href);
           return (
             <li key={href}>
               <Link
                 href={href}
+                data-tour={tour}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
                   'flex min-h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors duration-2 focus-ring',
