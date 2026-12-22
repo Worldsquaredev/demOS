@@ -8,7 +8,7 @@
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { noteLaunch } from './node/whats-new';
-import { ActivityIndicator, AppState, Modal, ScrollView, StatusBar, View } from 'react-native';
+import { ActivityIndicator, AppState, Linking, Modal, ScrollView, StatusBar, View } from 'react-native';
 import { useFonts } from 'expo-font';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import {
@@ -22,6 +22,7 @@ import { restoreBackgroundSync } from './node/background';
 import { createRelockGate } from './relock';
 import { syncKitServing } from './node/kit';
 import { maybeAutoUpdate } from './node/online-update';
+import { receiveInviteLink } from './node/invites';
 import {
   getAccountStatus, lock, type AccountStatus,
 } from './node/account';
@@ -233,6 +234,18 @@ function Root() {
     const offServiceTick = onServiceTick(() => maybeAutoUpdate());
     return () => { off(); sub.remove(); clearInterval(updateTimer); offServiceTick(); };
   }, [refresh]);
+
+  // Invite links that open the app (ADR: web invite links, 2026-12-21): keep
+  // the link, and once demOS is unlocked show it on the Communities tab.
+  const [hasInvite, setHasInvite] = useState(false);
+  useEffect(() => {
+    void Linking.getInitialURL().then((u) => { if (receiveInviteLink(u)) setHasInvite(true); }).catch(() => {});
+    const sub = Linking.addEventListener('url', (e) => { if (receiveInviteLink(e.url)) setHasInvite(true); });
+    return () => sub.remove();
+  }, []);
+  useEffect(() => {
+    if (gate === 'app' && hasInvite) { nav.setTab('communities'); setHasInvite(false); }
+  }, [gate, hasInvite, nav]);
 
   if (gate === 'loading' || !status) {
     return (

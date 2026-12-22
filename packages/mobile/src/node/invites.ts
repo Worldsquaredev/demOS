@@ -10,11 +10,14 @@
  *
  * Joiner: pasting or scanning a link connects to the inviting device (its
  * onion address) and, for a private group, sends the join request, retried
- * on every sync pass until that device answers.
+ * on every sync pass until that device answers. Once approved (or straight
+ * away for a public link), this phone joins by itself as soon as the group
+ * and its invite have arrived, and says so with a notification (owner,
+ * 2026-12-21).
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
-  encodeInviteLink, decodeInviteLink, presentToken, decideRequest, pruneInvites,
+  decodeInviteLink, presentToken, decideRequest, pruneInvites, inviteWebLink, inviteShareMessage,
   INVITE_TTL_MS, DID_DEMOS, type InviteState, type InviteLink, type RequestAnswer,
 } from '../vendor/core/records/invite-link';
 import { getUnlocked } from './account';
@@ -50,8 +53,17 @@ function randomToken(): string {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-/** A new invite link for a group this account belongs to. */
-export async function createInviteLink(communityId: string): Promise<{ link: string; public: boolean }> {
+const notifyModule = (() => {
+  try {
+    // Lazy require: Jest and early init never load expo-modules-core.
+    const { requireOptionalNativeModule } = require('expo-modules-core') as typeof import('expo-modules-core');
+    return requireOptionalNativeModule<{ showNotification?(title: string, body: string, id: number): Promise<boolean> }>('DemosBackgroundSync');
+  } catch { return null; }
+})();
+
+/** A new invite link for a group this account belongs to: the
+ *  demos.us.com/join web link, and a message that explains it. */
+export async function createInviteLink(communityId: string): Promise<{ link: string; message: string; public: boolean }> {
   if (!getUnlocked()) throw new Error('Unlock demOS first.');
   const { getCommunity } = require('./api/communities') as typeof import('./api/communities');
   const community = await getCommunity(communityId);
@@ -61,14 +73,15 @@ export async function createInviteLink(communityId: string): Promise<{ link: str
     throw new Error('People reach you through Tor: turn on Support the network (Settings) and wait until Tor is connected, then try again.');
   }
   const base: InviteLink = { c: communityId, n: community.name.slice(0, 80), p: community.public, o: tor.onion };
-  if (community.public) return { link: encodeInviteLink(base), public: true };
+  const made = (link: InviteLink) => ({ link: inviteWebLink(link), message: inviteShareMessage(link, inviteWebLink(link)), public: link.p });
+  if (community.public) return made(base);
   const token = randomToken();
   const now = Date.now();
   await withLinks(async (links) => ({
     links: [...links, { token, communityId, name: community.name, createdAt: now, expiresAt: now + INVITE_TTL_MS }],
     result: undefined,
   }));
-  return { link: encodeInviteLink({ ...base, t: token }), public: false };
+  return made({ ...base, t: token });
 }
 
 /** This phone's links for a group that someone has used. */
@@ -109,11 +122,31 @@ export async function handleInviteRequest(body: unknown): Promise<{ status: Requ
 
 /* -------------------------------- joiner -------------------------------- */
 
+/** An invite link that opened the app from outside (camera, message, email;
+ *  https://demos.us.com/join#... or demos://join#...). Kept until the
+ *  Communities screen uses it, so it survives the unlock screen. */
+let incomingInvite = '';
+const incomingListeners = new Set<(link: string) => void>();
+export function receiveInviteLink(url: string | null | undefined): boolean {
+  if (!url || !decodeInviteLink(url)) return false;
+  incomingInvite = url;
+  for (const fn of incomingListeners) fn(url);
+  return true;
+}
+export function incomingInviteLink(): string { return incomingInvite; }
+export function clearIncomingInvite(link: string): void { if (incomingInvite === link) incomingInvite = ''; }
+export function onIncomingInvite(fn: (link: string) => void): () => void {
+  incomingListeners.add(fn);
+  return () => { incomingListeners.delete(fn); };
+}
+
 export interface JoinAttempt {
   link: InviteLink;
   at: number;
-  status: RequestAnswer | 'sending';
+  /** 'joined': this phone wrote the membership itself after approval. */
+  status: RequestAnswer | 'sending' | 'joined';
   error?: string;
+  joinedAt?: number;
 }
 
 /** Use a pasted or scanned invite: connect to the inviting device and, for
@@ -122,7 +155,13 @@ export async function redeemInviteLink(text: string): Promise<{ link: InviteLink
   const link = decodeInviteLink(text);
   if (!link) return null;
   await addConnectionLink(link.o);
-  if (link.p) return { link, status: 'approved' };
+  if (link.p) {
+    // A public link joins as soon as the group reaches this phone.
+    const joins = (await readJson<JoinAttempt[]>(JOINS_KEY, [])).filter((j) => j.link.t || j.link.c !== link.c);
+    await AsyncStorage.setItem(JOINS_KEY, JSON.stringify([...joins, { link, at: Date.now(), status: 'approved' }].slice(-20)));
+    void completeApprovedJoins();
+    return { link, status: 'approved' };
+  }
   const joins = (await readJson<JoinAttempt[]>(JOINS_KEY, [])).filter((j) => j.link.t !== link.t);
   const attempt: JoinAttempt = { link, at: Date.now(), status: 'sending' };
   await AsyncStorage.setItem(JOINS_KEY, JSON.stringify([...joins, attempt].slice(-20)));
@@ -169,6 +208,48 @@ export async function retryJoinRequests(): Promise<void> {
     const next = await sendJoinRequest(j);
     if (next.status !== j.status) notifyChange();
   }
+  await completeApprovedJoins();
+}
+
+let completing: Promise<void> | null = null;
+/** Approved requests (and public links) become memberships here without a
+ *  button press: the ordinary `membership` record under the shared rules. A
+ *  private group can only be joined once its `invite` for this account has
+ *  arrived (role "invited"); until then the attempt waits for the next pass. */
+export function completeApprovedJoins(): Promise<void> {
+  completing ??= (async () => {
+    if (!getUnlocked()) return;
+    const joins = await readJson<JoinAttempt[]>(JOINS_KEY, []);
+    if (!joins.some((j) => j.status === 'approved')) return;
+    const { getCommunity, joinCommunity } = require('./api/communities') as typeof import('./api/communities');
+    const joined: JoinAttempt[] = [];
+    for (const j of joins) {
+      if (j.status !== 'approved') continue;
+      const c = await getCommunity(j.link.c).catch(() => null);
+      if (!c) continue;
+      const already = c.myRole === 'member' || c.myRole === 'owner';
+      if (!already && !(j.link.p ? c.public : c.myRole === 'invited')) continue;
+      if (!already) {
+        const ok = await joinCommunity(j.link.c).then((d) => d.myRole === 'member' || d.myRole === 'owner').catch(() => false);
+        if (!ok) continue;
+      }
+      joined.push(j);
+    }
+    if (!joined.length) return;
+    const now = Date.now();
+    const latest = await readJson<JoinAttempt[]>(JOINS_KEY, []);
+    await AsyncStorage.setItem(JOINS_KEY, JSON.stringify(latest.map((j) => (joined.some((x) => x.link.c === j.link.c && x.link.t === j.link.t)
+      ? { ...j, status: 'joined' as const, joinedAt: now, error: undefined } : j))));
+    for (const j of joined) {
+      void notifyModule?.showNotification?.(
+        `You're now a member of ${j.link.n || 'a new group'}`,
+        'Your invitation was approved. Open demOS to see the group.',
+        44100 + (Math.abs([...j.link.c].reduce((h, ch) => ((h * 31 + ch.charCodeAt(0)) | 0), 0)) % 1000),
+      ).catch(() => {});
+    }
+    notifyChange();
+  })().finally(() => { completing = null; });
+  return completing;
 }
 
 // Re-send unanswered join requests after every sync pass.
