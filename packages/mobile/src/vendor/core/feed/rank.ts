@@ -11,6 +11,9 @@
  *      polls included: everyone is in Global automatically).
  *
  * Items whose deadline has passed, and meetings that have ended, drop out.
+ * With `mineFirst` (the phone's single Activity list, owner 2026-12-21),
+ * what you created or took part in comes before everything else, each part
+ * in the order above. The desktop shows those under a separate "My stuff".
  * No platform APIs: the phone uses a vendored copy.
  */
 
@@ -27,6 +30,8 @@ export interface Rankable {
   due?: boolean;
   /** When it happened, for news (ms). */
   at?: number | null;
+  /** Created by this account or taken part in directly. */
+  mine?: boolean;
 }
 
 /** A meeting with no end time is treated as lasting this long. */
@@ -35,8 +40,8 @@ export const MEETING_DEFAULT_MS = 2 * 60 * 60 * 1000;
 type Placed = { tier: number; order: number };
 
 /** Where an item goes, or null when it no longer belongs in the feed. */
-export function feedPlace(item: Rankable, now: number): Placed | null {
-  const group = item.affiliated ? 0 : 3;
+export function feedPlace(item: Rankable, now: number, opts: { mineFirst?: boolean } = {}): Placed | null {
+  const group = (item.affiliated ? 0 : 3) + (opts.mineFirst && !item.mine ? 6 : 0);
   if (item.meetingStart != null && Number.isFinite(item.meetingStart)) {
     const end = item.meetingEnd != null && Number.isFinite(item.meetingEnd) ? item.meetingEnd : item.meetingStart + MEETING_DEFAULT_MS;
     if (end <= now) return null;
@@ -53,9 +58,9 @@ export function feedPlace(item: Rankable, now: number): Placed | null {
 }
 
 /** The feed in order. Ties keep their incoming order (stable). */
-export function rankFeed<T extends Rankable>(items: readonly T[], now: number): T[] {
+export function rankFeed<T extends Rankable>(items: readonly T[], now: number, opts: { mineFirst?: boolean } = {}): T[] {
   return items
-    .map((item, i) => ({ item, i, place: feedPlace(item, now) }))
+    .map((item, i) => ({ item, i, place: feedPlace(item, now, opts) }))
     .filter((x): x is { item: T; i: number; place: Placed } => x.place !== null)
     .sort((a, b) => a.place.tier - b.place.tier || a.place.order - b.place.order || a.i - b.i)
     .map((x) => x.item);

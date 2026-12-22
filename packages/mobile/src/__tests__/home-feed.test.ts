@@ -90,7 +90,7 @@ describe('homeContent feed', () => {
     expect(afterBoth).not.toContain(`poll:${poll.id}`);
   });
 
-  it('drops a poll once its answer is recorded', async () => {
+  it('an answered poll stays, first, until it closes (owner, 2026-12-21: your things take priority)', async () => {
     await clearSkips();
     const a = await mkAcct('feed-answered');
     asAccount(a);
@@ -102,8 +102,9 @@ describe('homeContent feed', () => {
     const optionId = detail.options[0].id;
     await castAnonVote('poll', poll.id, { selections: [optionId] });
 
-    const keys = (await homeContent()).feed.map((i) => i.key);
-    expect(keys).not.toContain(`poll:${poll.id}`);
+    const feed = (await homeContent()).feed;
+    expect(feed[0].key).toBe(`poll:${poll.id}`);
+    expect((feed[0] as { answered?: boolean }).answered).toBe(true);
   });
 
   it('the cap keeps showing the next poll after a skip', async () => {

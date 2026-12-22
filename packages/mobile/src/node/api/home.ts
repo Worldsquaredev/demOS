@@ -31,6 +31,8 @@ export interface FeedVoteItem {
   closing: boolean;
   /** When voting closes; the feed puts the soonest first. */
   endsAt?: FeedTimestamp;
+  /** Already answered: stays (first, as yours) until it closes. */
+  answered?: boolean;
 }
 
 /** A meeting in one of your groups (owner, 2026-12-21): at the top while it
@@ -44,6 +46,8 @@ export interface FeedMeetingItem {
   startsAt: string;
   endsAt: string | null;
   sortAt: FeedTimestamp;
+  /** You set it up. */
+  mine?: boolean;
 }
 
 export interface FeedUpdateItem {
@@ -188,7 +192,7 @@ export function buildActivityFeed(opts: {
     ...scopedVotes.map((v) => (closing.has(v.key) ? { ...v, closing: true } : v)),
     ...updates,
     ...proposals
-      .filter((p) => p.authorId !== myId && inScope(p.communityId))
+      .filter((p) => inScope(p.communityId))
       .map((p): FeedProposalItem => ({
         type: 'proposal', key: `proposal:${p.id}`, id: p.id, title: p.title,
         communityId: p.communityId, sortAt: p.updatedAt,
@@ -218,14 +222,20 @@ export function buildActivityFeed(opts: {
   // now, then deadlines by time left, then news newest first; content from
   // your own groups before Global and other public content.
   const affiliated = (cid: string | null) => !!cid && cid !== 'global' && (!opts.joinedIds || opts.joinedIds.has(cid));
+  // Yours first (owner, 2026-12-21): votes you answered, meetings you set
+  // up, your own proposals, and updates about your things (the activity
+  // events are about your content).
+  const myProposal = new Set(proposals.filter((p) => !!myId && p.authorId === myId).map((p) => `proposal:${p.id}`));
+  const isMine = (i: FeedItem) => (i.type === 'vote' && !!i.answered) || (i.type === 'meeting' && !!i.mine)
+    || i.type === 'update' || (i.type === 'proposal' && myProposal.has(i.key));
   const rankable = (i: FeedItem): Rankable => {
-    const base = { key: i.key, affiliated: affiliated(i.communityId), at: timestampOrNull(i.sortAt) };
+    const base = { key: i.key, affiliated: affiliated(i.communityId), at: timestampOrNull(i.sortAt), mine: isMine(i) };
     if (i.type === 'meeting') return { ...base, meetingStart: toMs(i.startsAt), meetingEnd: toMs(i.endsAt) };
     if (i.type === 'vote') return { ...base, deadline: toMs(i.endsAt ?? null) };
     if (i.type === 'review') return { ...base, due: true };
     return base;
   };
-  const ranked = rankFeed(items.map((item) => ({ ...rankable(item), item })), opts.now ?? Date.now()).map((r) => r.item);
+  const ranked = rankFeed(items.map((item) => ({ ...rankable(item), item })), opts.now ?? Date.now(), { mineFirst: true }).map((r) => r.item);
 
   const out: FeedItem[] = [];
   const seen = new Set<string>();
@@ -258,8 +268,13 @@ async function gatherFeed(communityId?: string) {
   const allVotes = content.flatMap(c => c.votes).sort(newest);
   const tiles: FeedVoteItem[] = [];
   for (const v of allVotes) {
-    if (v.status !== 'open' || skipped.has(`${v.kind}:${v.id}`) || await answered(v)) continue;
+    if (v.status !== 'open' || skipped.has(`${v.kind}:${v.id}`)) continue;
+    // An answered vote stays, first, until it closes; one with no closing date leaves once answered.
+    const done = await answered(v);
+    const end = v.endDate ? Date.parse(v.endDate) : NaN;
+    if (done && !(Number.isFinite(end) && end > Date.now())) continue;
     tiles.push({
+      answered: done,
       type: 'vote', key: `${v.kind}:${v.id}`, kind: v.kind, nav: 'vote',
       context: v.context, id: v.id, title: v.title,
       communityId: v.communityId, sortAt: v.updatedAt ?? v.startDate, closing: false, endsAt: v.endDate,
@@ -295,7 +310,7 @@ async function gatherFeed(communityId?: string) {
       const startsAt = m.startDate ?? null;
       if (!startsAt || toMs(startsAt) === null) return [];
       return [{ type: 'meeting', key: `meeting:${m.id}`, id: m.id, title: m.title, communityId: c.id,
-        startsAt, endsAt: m.endDate ?? null, sortAt: startsAt }];
+        startsAt, endsAt: m.endDate ?? null, sortAt: startsAt, mine: !!m.mine }];
     })));
   const meetings = meetingLists.flat().filter((m) => !skipped.has(m.key));
   const joinedIds = new Set(joined.map((c) => c.id));

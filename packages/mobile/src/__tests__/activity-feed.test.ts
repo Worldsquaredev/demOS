@@ -81,17 +81,17 @@ it('keeps a vote event as its own row — under the vote key — when no tile ex
   expect((items[0] as { message: string }).message).toBe('comment message');
 });
 
-it('adds proposals by other accounts and leaves out your own', () => {
+it('adds proposals; your own come first (owner, 2026-12-21)', () => {
   const items = buildActivityFeed({
     votes: [], events: [],
     proposals: [prop('p1', 'other', '2026-01-04T00:00:00Z'), prop('p2', 'me', '2026-01-05T00:00:00Z')],
     me: 'me', cap: 20,
   });
-  expect(keys(items)).toEqual(['proposal:p1']);
+  expect(keys(items)).toEqual(['proposal:p2', 'proposal:p1']);
   expect(items[0].type).toBe('proposal');
 });
 
-it('orders newest first across kinds, with catalogue polls last', () => {
+it('orders news newest first across kinds, updates about you first, catalogue polls last', () => {
   const items = buildActivityFeed({
     votes: [
       vote('old', '2026-01-01T00:00:00Z'),
@@ -104,7 +104,7 @@ it('orders newest first across kinds, with catalogue polls last', () => {
     me: 'me', cap: 20,
   });
   expect(keys(items)).toEqual([
-    'poll:new', 'proposal:p9', 'act:seconded:p1:2026-01-03T00:00:00Z', 'poll:old',
+    'act:seconded:p1:2026-01-03T00:00:00Z', 'poll:new', 'proposal:p9', 'poll:old',
     'gpoll:g1', 'gpoll:g2',
   ]);
 });
@@ -213,9 +213,31 @@ it('orders by relevance and urgency, the same rules as the desktop (core/feed/ra
     events: [evt('comment', 'proposal', { id: 'p1' }, iso(now - 10 * 60_000))],
     proposals: [], me: 'me', joinedIds: new Set(['c1']), now, cap: 20,
   });
+  // The update is about your content, so it comes first (your things take priority on the phone).
   expect(keys(items)).toEqual([
-    'meeting:now', 'poll:soon', 'meeting:tomorrow', 'poll:later',
     `act:comment:p1:${iso(now - 10 * 60_000)}`,
+    'meeting:now', 'poll:soon', 'meeting:tomorrow', 'poll:later',
     'poll:public-soon', 'gpoll:g1',
+  ]);
+});
+
+it('your things come first: answered votes, your meetings, your proposals, updates about you', () => {
+  const now = Date.parse('2026-12-21T12:00:00Z');
+  const iso = (ms: number) => new Date(ms).toISOString();
+  const items = buildActivityFeed({
+    votes: [
+      { ...vote('theirs-soon', iso(now)), endsAt: iso(now + 3600_000) },
+      { ...vote('answered-later', iso(now)), endsAt: iso(now + 72 * 3600_000), answered: true },
+    ],
+    meetings: [
+      { type: 'meeting', key: 'meeting:mine', id: 'mine', title: 'Mine', communityId: 'c1', startsAt: iso(now + 48 * 3600_000), endsAt: null, sortAt: iso(now), mine: true },
+      { type: 'meeting', key: 'meeting:theirs', id: 'theirs', title: 'Theirs', communityId: 'c1', startsAt: iso(now + 3600_000), endsAt: null, sortAt: iso(now) },
+    ],
+    proposals: [prop('mine', 'me', iso(now - 1000)), prop('theirs', 'other', iso(now))],
+    events: [], me: 'me', joinedIds: new Set(['c1']), now, cap: 20,
+  });
+  expect(keys(items)).toEqual([
+    'meeting:mine', 'poll:answered-later', 'proposal:mine',
+    'poll:theirs-soon', 'meeting:theirs', 'proposal:theirs',
   ]);
 });
