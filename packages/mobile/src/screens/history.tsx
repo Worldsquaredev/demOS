@@ -77,7 +77,6 @@ export function HistoryScreen({ category: initial }: { category?: string }) {
   };
   return <View>
     <Txt variant="h">History</Txt>
-    <Txt variant="note">Everything you took part in. Only you can see this; it is worked out on this phone.</Txt>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
       {(['all', ...HISTORY_CATEGORIES] as const).map((c) => (
         <Btn key={c} variant={category === c ? 'primary' : 'secondary'}
