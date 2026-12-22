@@ -6,6 +6,7 @@
  * empty pulls don't churn it). Account and network details live in
  * Settings → This device; the background-sync control lives there too.
  */
+import { HistoryStats } from './history';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, View } from 'react-native';
 import { homeContent, browseCataloguePolls, type HomeContent } from '../node/api/home';
@@ -88,7 +89,7 @@ export function Home({ status, onBackup }: { status: AccountStatus; onBackup: ()
   const nav = useNav();
   return (
     <View>
-      <BrandHeader />
+      <BrandHeader right={<HistoryStats />} />
       <OnlineUpdateBanner />
       <WhatsNewPill />
       <NameNotice name={status.displayName ?? ''} />

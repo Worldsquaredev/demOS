@@ -86,7 +86,7 @@ export function NavigatorProvider({ children }: { children: React.ReactNode }) {
 export type IconName =
   | 'home' | 'users' | 'settings' | 'plus' | 'check' | 'x'
   | 'chevron' | 'back' | 'vote' | 'file' | 'clock'
-  | 'flag' | 'shield' | 'activity' | 'eye-off' | 'bug' | 'refresh' | 'grip';
+  | 'flag' | 'shield' | 'activity' | 'eye-off' | 'bug' | 'refresh' | 'grip' | 'chart';
 
 /** Minimal lucide-style line-icon set (24dp grid, stroke 2). */
 export function Icon({ name, color, size = 22 }: { name: IconName; color: string; size?: number }) {
@@ -129,6 +129,12 @@ export function Icon({ name, color, size = 22 }: { name: IconName; color: string
         </>
       )}
       {name === 'back' && <Path {...p} d="m15 18-6-6 6-6" />}
+      {name === 'chart' && (
+        <>
+          <Path {...p} d="M3 3v18h18" />
+          <Path {...p} d="M18 17V9M13 17V5M8 17v-3" />
+        </>
+      )}
       {name === 'vote' && (
         <>
           <Rect {...p} x="3" y="10" width="18" height="11" rx="2" />

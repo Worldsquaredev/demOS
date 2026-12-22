@@ -59,6 +59,10 @@ export const HELP_TOPICS: HelpTopic[] = [
         { desktop: '“My stuff” lists what you made or took part in: your proposals, polls you created or answered (until they close), meetings you set up and replies to you. “Activity” lists everything else from your groups, then Global. Click a title to open or close its list. The Activity page shows both together.', phone: 'The Activity list on Home shows your own things first (votes you answered, until they close, your proposals and meetings, replies to you), then everything else from your groups, then Global.' },
         'Within each list, meetings happening now come first, then whatever closes soonest, then the newest news. Tap or click the X on a row to hide it for today.',
       ] },
+      { id: 'history', q: 'What are the numbers next to History?', a: [
+        { desktop: 'They count what you took part in: proposals (yellow), polls (green), elections (violet) and moderation (orange). Click one to see those items on the History page, where you can search, sort and open anything still open, for example to change a vote.', phone: 'The four numbers at the top of Home count what you took part in: proposals (yellow), polls (green), elections (violet) and moderation (orange). Tap one to see those items, search them and open anything still open, for example to change a vote.' },
+        'Only you can see them. They are worked out on your own device and never shared.',
+      ] },
       { id: 'global', q: 'What is Global?', a: [
         'Global is a space every account belongs to. It has polls anyone can answer, for fun and to get to know each other. Nothing decided there binds anyone.',
       ] },

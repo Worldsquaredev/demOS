@@ -36,6 +36,7 @@ import { NavigatorProvider, useNav, TabBar, FadeIn, ScreenHeader } from './nav';
 import { Welcome, CharterGate, BackupFlow, Unlock, BrandHeader } from './screens/account';
 import { Home, BrowseScreen } from './screens/home';
 import { Settings, Network, Notices, HelpScreen, CharterScreen } from './screens/settings';
+import { HistoryScreen } from './screens/history';
 import { LinkPhone, LinkScan } from './screens/link';
 import { Communities } from './screens/communities';
 import { CommunityScreen } from './screens/community';
@@ -110,6 +111,7 @@ function Pushed({ name, params, status, node, refresh }: {
       case 'moderation-ledger': return <ModerationLedgerScreen />;
       case 'notices': return <Notices />;
       case 'help': return <HelpScreen />;
+      case 'history': return <HistoryScreen category={params?.category ? String(params.category) : undefined} />;
       case 'charter': return <CharterScreen />;
       case 'bug-report': return <BugReportScreen node={node} status={status} />;
       default: return null;
