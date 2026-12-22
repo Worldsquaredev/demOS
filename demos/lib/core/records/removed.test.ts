@@ -12,7 +12,7 @@ describe('ADR 077 removal list', () => {
       expect(a.startsWith('did:demos:57453334')).toBe(false); // Joe
       expect(a.startsWith('did:demos:528e4fda')).toBe(false); // Kat
     }
-    expect([...REMOVED_RECORD_IDS]).toEqual([QA]);
+    expect([...REMOVED_RECORD_IDS]).toEqual([QA, '1d2e8073-2d24-47fe-9b5b-a219fd766a63']);
   });
 
   it('catches records authored by, about, or keyed on a removed account', () => {
@@ -42,4 +42,11 @@ describe('ADR 077 removal list', () => {
     expect(removedReason(rec({ type: 'comment', id: 'c2', body: FIXTURE_A, authorId: 'did:demos:k' }))).toBeNull();
     expect(removedReason(null)).toBeNull();
   });
+});
+
+it("removes the owner's test group of 2026-12-21 and everything in it", () => {
+  const g = '1d2e8073-2d24-47fe-9b5b-a219fd766a63';
+  expect(removedReason({ cid: 'x', data: { type: 'community', id: g, name: 'zdsflvbSfb' } } as never)).toBe('removed-test-data');
+  expect(removedReason({ cid: 'y', data: { type: 'membership', id: `${g}|did:demos:abc`, communityId: g } } as never)).toBe('removed-test-data');
+  expect(removedReason({ cid: 'z', data: { type: 'community', id: 'another-group', name: g } } as never)).toBeNull();
 });
