@@ -45,7 +45,7 @@ export function JoinDetails({ view, platform, copied, onCopy }: {
         <h2 id="have-app">Already have demOS?</h2>
         <p><a href={view.appLink} className="btn btn-brand btn-lg">Open the invite in demOS</a></p>
         <p className="muted">
-          If nothing happens: open demOS yourself, go to <strong>Communities</strong>, choose <strong>Join with an invite</strong>,
+          If nothing happens: open demOS yourself, go to <strong>Groups</strong> on a computer or <strong>Communities</strong> on a phone, choose <strong>Join with an invite</strong>,
           and paste the link.
         </p>
         <p><button type="button" className="btn btn-outline btn-sm" onClick={onCopy}>{copied ? 'Link copied' : 'Copy the invite link'}</button></p>

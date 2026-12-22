@@ -69,7 +69,7 @@ export function inviteShareMessage(link: InviteLink, url: string): string {
     '1. If you don’t have demOS yet, install it: https://demos.us.com/download/',
     `2. Open this link on the phone or computer where demOS is installed: ${url}`,
     '',
-    'If the link doesn’t open demOS, open demOS yourself, go to Communities, choose "Join with an invite" and paste the link.',
+    'If the link doesn’t open demOS, open demOS yourself, go to Groups (Communities on a phone), choose "Join with an invite" and paste the link.',
     ...(link.p ? [] : ['', 'This link works once, for you, and expires after 7 days. A member approves your request.']),
   ].join('\n');
 }
