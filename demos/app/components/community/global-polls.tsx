@@ -52,6 +52,7 @@ interface CommunityPollRow {
   status: string;
   createdAt?: string;
   endDate?: string | null;
+  createdById?: string;
 }
 
 function readSkipped(): Set<string> {
@@ -72,6 +73,10 @@ export function PollsFeed({
   title = 'Polls to answer',
   href = '/communities/global?tab=polls',
   cap = 4,
+  show = 'all',
+  emptyText = 'Nothing needs you right now. Meetings, votes and news from your groups show up here.',
+  collapsible = false,
+  defaultOpen = true,
 }: {
   mineIds: Set<string>;
   communityNames: Map<string, string>;
@@ -80,7 +85,26 @@ export function PollsFeed({
   title?: string;
   href?: string;
   cap?: number;
+  /** Home shows "My stuff" (yours) and "Activity" (the rest) without
+   *  repeating an item; the Activity page shows everything (owner, 2026-12-21). */
+  show?: 'mine' | 'others' | 'all';
+  emptyText?: string;
+  /** A title bar that opens and closes the list (Home's Activity starts
+   *  closed, My stuff open; owner, 2026-12-21). The choice is kept on this device. */
+  collapsible?: boolean;
+  defaultOpen?: boolean;
 }) {
+  const openKey = `demos.home.${show}.open`;
+  const [sectionOpen, setSectionOpen] = useState(defaultOpen);
+  useEffect(() => {
+    if (!collapsible) return;
+    try { const v = localStorage.getItem(openKey); if (v !== null) setSectionOpen(v === '1'); } catch { /* private mode */ }
+  }, [collapsible, openKey]);
+  const toggleSection = () => {
+    const next = !sectionOpen;
+    setSectionOpen(next);
+    try { localStorage.setItem(openKey, next ? '1' : '0'); } catch { /* private mode */ }
+  };
   const { data: gpolls, isFetched: gpollsFetched } = useGlobalPolls();
   const { data: communityPolls, isFetched: pollsFetched } = useQuery<CommunityPollRow[]>({
     queryKey: ['polls-feed'],
@@ -155,15 +179,18 @@ export function PollsFeed({
       queryKey: ['feed-proposals', cid],
       queryFn: async () => {
         const res = await fetch(`/api/communities/${cid}`);
-        if (!res.ok) return [] as Array<{ id: string; title: string; authorId?: string; updatedAt?: string; createdAt?: string; communityId: string }>;
-        return (((await res.json()).proposals ?? []) as Array<{ id: string; title: string; authorId?: string; updatedAt?: string; createdAt?: string }>)
+        if (!res.ok) return [] as Array<{ id: string; title: string; authorId?: string; seconds?: string[]; updatedAt?: string; createdAt?: string; communityId: string }>;
+        return (((await res.json()).proposals ?? []) as Array<{ id: string; title: string; authorId?: string; seconds?: string[]; updatedAt?: string; createdAt?: string }>)
           .map((p) => ({ ...p, communityId: cid }));
       },
     })),
   });
+  // Yours (written or seconded) go to "My stuff"; others' to Activity.
   const proposalUpdates: FeedUpdate[] = proposalQueries.flatMap((q) => q.data ?? [])
-    .filter((p) => p.authorId !== myId)
-    .map((p) => ({ key: `proposal:${p.id}`, message: `New proposal: ${p.title}`, href: `/proposals/${p.id}`, communityId: p.communityId, at: p.updatedAt ?? p.createdAt ?? null }));
+    .map((p) => {
+      const mine = !!myId && (p.authorId === myId || (p.seconds ?? []).includes(myId));
+      return { key: `proposal:${p.id}`, message: mine ? p.title : `New proposal: ${p.title}`, href: `/proposals/${p.id}`, communityId: p.communityId, at: p.updatedAt ?? p.createdAt ?? null, mine };
+    });
 
   const queryClient = useQueryClient();
   const proposeSuggestion = useMutation({
@@ -245,10 +272,11 @@ export function PollsFeed({
     suggestions,
     reviews,
     meetings,
-    updates: [...updates, ...(title === 'Activity' ? proposalUpdates : [])],
+    updates: [...updates, ...proposalUpdates],
     affiliatedIds: mineIds,
-    cap,
-  });
+    me: myId ?? null,
+    cap: 200,
+  }).filter((i) => show === 'all' || (show === 'mine') === !!i.mine);
 
   // Append-only within a visit: reloads may add at the end but never
   // remove, reorder or collapse what is on screen (answered tiles
@@ -258,7 +286,8 @@ export function PollsFeed({
   // Populate only once every source has settled: an answered poll whose
   // own-vote state hasn't loaded yet would otherwise be appended — and
   // append-only would keep it on screen for the whole visit.
-  const ready = gpollsFetched && pollsFetched && votedFetched && suggestionsFetched && reviewQueries.every((q) => q.isFetched) && ownVotes.every((q) => q.isFetched);
+  const ready = gpollsFetched && pollsFetched && votedFetched && suggestionsFetched && reviewQueries.every((q) => q.isFetched) && ownVotes.every((q) => q.isFetched) &&
+    meetingQueries.every((q) => q.isFetched) && proposalQueries.every((q) => q.isFetched);
   useEffect(() => {
     if (!ready) return;
     setVisible(prev => {
@@ -268,22 +297,34 @@ export function PollsFeed({
     });
   }, [items, dismissed, ready]);
 
+  const header = (count: number) => (collapsible ? (
+    <div className="flex items-end justify-between gap-3">
+      <h2 className="font-display text-lg font-bold tracking-tight text-foreground">
+        <button type="button" onClick={toggleSection} aria-expanded={sectionOpen} aria-controls={`feed-${show}-list`}
+          className="flex items-center gap-2 rounded-lg focus-ring" id={`feed-${show}-title`}>
+          <ChevronDown aria-hidden="true" className={`h-5 w-5 text-muted-foreground transition-transform duration-2 motion-reduce:transition-none ${sectionOpen ? '' : '-rotate-90'}`} />
+          {title}
+          {count > 0 && <span className="text-sm font-medium text-muted-foreground">({count})</span>}
+        </button>
+      </h2>
+      {href && <Link href={href} className="text-sm font-semibold text-link focus-ring rounded">View all</Link>}
+    </div>
+  ) : <SectionHeader title={<span id={`feed-${show}-title`}>{title}</span>} href={href} />);
+
   if (!visible.length) {
-    if (title !== 'Activity' || !ready) return null;
+    if (show === 'others' && title !== 'Activity') return null;
+    if (!ready) return null;
     return (
-      <section aria-labelledby="polls-feed-title" className="space-y-3">
-        <SectionHeader title={<span id="polls-feed-title">{title}</span>} href={href} />
-        <p className="rounded-2xl border border-dashed p-4 text-sm text-muted-foreground">Nothing needs you right now. Meetings, votes and news from your groups show up here.</p>
+      <section aria-labelledby={`feed-${show}-title`} className="space-y-3">
+        {header(0)}
+        {(!collapsible || sectionOpen) && <p id={`feed-${show}-list`} className="rounded-2xl border border-dashed p-4 text-sm text-muted-foreground">{emptyText}</p>}
       </section>
     );
   }
   return (
-    <section aria-labelledby="polls-feed-title" className="space-y-3">
-      <SectionHeader
-        title={<span id="polls-feed-title">{title}</span>}
-        href={href}
-      />
-      <ul className="space-y-2.5">
+    <section aria-labelledby={`feed-${show}-title`} className="space-y-3">
+      {header(visible.length)}
+      {(!collapsible || sectionOpen) && <ul id={`feed-${show}-list`} className="space-y-2.5">
         {visible.map((p) => {
           const isOpen = expanded === p.key;
           if (p.kind === 'meeting' || p.kind === 'update' || p.kind === 'review') {
@@ -407,7 +448,7 @@ export function PollsFeed({
             </li>
           );
         })}
-      </ul>
+      </ul>}
     </section>
   );
 }

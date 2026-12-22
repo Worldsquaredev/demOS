@@ -151,12 +151,26 @@ export default function Dashboard() {
             {/* One Activity list (owner, 2026-12-21): meetings, votes and news
                 together, in the order both apps share (lib/core/feed/rank.ts). */}
             <PollsFeed
+              show="mine"
+              collapsible
+              title="My stuff"
+              href="/activity"
+              cap={6}
+              mineIds={new Set(mine.map((c) => c.id))}
+              communityNames={new Map(mine.map((c) => [c.id, c.name]))}
+              updates={items.map((i) => ({ key: `act:${i.kind}:${i.href}:${i.createdAt ?? ''}`, message: i.message, href: i.href, communityId: i.communityId ?? null, at: i.createdAt ?? null, mine: true }))}
+              emptyText="What you create or take part in shows up here: your proposals, polls you made or answered, and replies to you."
+            />
+            <PollsFeed
+              show="others"
+              collapsible
+              defaultOpen={false}
               title="Activity"
               href="/activity"
               cap={10}
               mineIds={new Set(mine.map((c) => c.id))}
               communityNames={new Map(mine.map((c) => [c.id, c.name]))}
-              updates={items.map((i) => ({ key: `act:${i.kind}:${i.href}:${i.createdAt ?? ''}`, message: i.message, href: i.href, communityId: i.communityId ?? null, at: i.createdAt ?? null }))}
+              updates={items.map((i) => ({ key: `act:${i.kind}:${i.href}:${i.createdAt ?? ''}`, message: i.message, href: i.href, communityId: i.communityId ?? null, at: i.createdAt ?? null, mine: true }))}
             />
           </div>
         </div>
@@ -164,7 +178,7 @@ export default function Dashboard() {
 
       {/* The polls feed is everyone's — also for members of no community yet. */}
       {mine.length === 0 && !loadingCommunities && (
-        <PollsFeed title="Activity" href="/activity" cap={10} mineIds={new Set()} communityNames={new Map()} />
+        <PollsFeed show="others" title="Activity" href="/activity" cap={10} mineIds={new Set()} communityNames={new Map()} />
       )}
 
       <CommunitySwitcher

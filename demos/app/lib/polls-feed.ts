@@ -8,8 +8,9 @@
  */
 import { rankFeed, toMs, type Rankable } from '../../lib/core/feed/rank';
 
-export interface FeedMeeting { id: string; title: string; communityId: string; start: string; end?: string | null; link?: string }
-export interface FeedUpdate { key: string; message: string; href: string; communityId?: string | null; at?: string | null }
+export interface FeedMeeting { id: string; title: string; communityId: string; start: string; end?: string | null; link?: string; createdById?: string }
+/** `mine`: about something this account created or took part in (it goes to "My stuff"). */
+export interface FeedUpdate { key: string; message: string; href: string; communityId?: string | null; at?: string | null; mine?: boolean }
 export interface FeedCommunityPoll {
   id: string;
   title: string;
@@ -18,6 +19,8 @@ export interface FeedCommunityPoll {
   /** 5b/F reminder inputs: poll end and the rulebook's reminder hours. */
   endDate?: string | null;
   reminderHoursBefore?: number;
+  /** Who created the poll (owner, 2026-12-21: yours go to "My stuff"). */
+  createdById?: string;
 }
 
 export interface FeedCataloguePoll {
@@ -56,6 +59,9 @@ export interface PollFeedItem {
   endsAt?: string | null;
   /** Updates: when it happened. */
   at?: string | null;
+  /** Created by this account or taken part in directly: shown under "My stuff"
+   *  on Home, never also under Activity (owner, 2026-12-21). */
+  mine?: boolean;
   id: string;
   title: string;
   href: string;
@@ -81,6 +87,8 @@ export function pollsFeedItems(opts: {
   updates?: FeedUpdate[];
   /** Groups this account joined; Global and other public content rank after them. */
   affiliatedIds?: ReadonlySet<string>;
+  /** This account: polls and meetings it created count as its own. */
+  me?: string | null;
   cap: number;
   now?: number;
 }): PollFeedItem[] {
@@ -88,14 +96,19 @@ export function pollsFeedItems(opts: {
   const now = opts.now ?? Date.now();
   const items: PollFeedItem[] = [];
   for (const p of communityPolls) {
-    if (!p.communityId || p.answered || muted?.has(p.communityId) || dismissed.has(`poll:${p.id}`)) continue;
+    if (!p.communityId || muted?.has(p.communityId) || dismissed.has(`poll:${p.id}`)) continue;
     const end = p.endDate ? Date.parse(p.endDate) : NaN;
+    const created = !!opts.me && p.createdById === opts.me;
+    // An answered poll stays, under "My stuff", until it closes; one with no
+    // closing date leaves once answered (the ADR 046 rule).
+    if (p.answered && !(Number.isFinite(end) && end > now)) continue;
+    const mine = created || !!p.answered;
     const remindH = p.reminderHoursBefore ?? 0;
     const respondBy = remindH > 0 && Number.isFinite(end) &&
       now >= end - remindH * 3600_000 && now < end ? p.endDate! : undefined;
     items.push({
       key: `poll:${p.id}`, kind: 'poll', id: p.id, title: p.title,
-      href: `/polls/${p.id}`, communityId: p.communityId, respondBy, endsAt: p.endDate ?? null,
+      href: `/polls/${p.id}`, communityId: p.communityId, respondBy: p.answered ? undefined : respondBy, endsAt: p.endDate ?? null, mine,
     });
   }
   // Growth suggestions sit with the polls under the same skip rules.
@@ -131,11 +144,11 @@ export function pollsFeedItems(opts: {
     const key = `meeting:${m.id}`;
     if (muted?.has(m.communityId) || dismissed.has(key)) continue;
     items.push({ key, kind: 'meeting', id: m.id, title: m.title, href: m.link || `/communities/${m.communityId}?tab=meetings`,
-      communityId: m.communityId, startsAt: m.start, endsAt: m.end ?? null });
+      communityId: m.communityId, startsAt: m.start, endsAt: m.end ?? null, mine: !!opts.me && m.createdById === opts.me });
   }
   for (const u of opts.updates ?? []) {
     if ((u.communityId && muted?.has(u.communityId)) || dismissed.has(u.key)) continue;
-    items.push({ key: u.key, kind: 'update', id: u.key, title: u.message, href: u.href, communityId: u.communityId ?? '', at: u.at ?? null });
+    items.push({ key: u.key, kind: 'update', id: u.key, title: u.message, href: u.href, communityId: u.communityId ?? '', at: u.at ?? null, mine: !!u.mine });
   }
   const affiliated = (cid: string) => !!cid && cid !== 'global' && (!opts.affiliatedIds || opts.affiliatedIds.has(cid));
   const rankable = (i: PollFeedItem): Rankable => {

@@ -3,42 +3,23 @@
 import { useEffect } from 'react';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
-import { Activity, LogIn } from 'lucide-react';
+import { LogIn } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
-import { EmptyState } from '@/components/ui/empty-state';
 import { PageHeader } from '@/components/ds/page-header';
-import { ActivityList } from '@/components/activity/activity-list';
-import { useActivity, useHiddenFeedKeys, type ActivityItem } from '@/components/shell/use-workspace-data';
+import { PollsFeed } from '@/components/community/global-polls';
+import { useActivity, useCommunities } from '@/components/shell/use-workspace-data';
 import { markActivitySeen } from '@/lib/ui/local-prefs';
-import { activityItemKey } from '@/lib/activity-items';
 
-function dayLabel(iso?: string) {
-  if (!iso) return 'Earlier';
-  const d = new Date(iso);
-  const today = new Date();
-  const yesterday = new Date();
-  yesterday.setDate(today.getDate() - 1);
-  if (d.toDateString() === today.toDateString()) return 'Today';
-  if (d.toDateString() === yesterday.toDateString()) return 'Yesterday';
-  return d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
-}
-
-function groupByDay(items: ActivityItem[]) {
-  const groups: Array<{ label: string; items: ActivityItem[] }> = [];
-  for (const item of items) {
-    const label = dayLabel(item.createdAt);
-    const last = groups[groups.length - 1];
-    if (last?.label === label) last.items.push(item);
-    else groups.push({ label, items: [item] });
-  }
-  return groups;
-}
-
+/**
+ * The Activity page (owner, 2026-12-21): the same feed as Home, with
+ * everything in one list: what you created or took part in ("My stuff" on
+ * Home) and everything else from your groups and Global, in the order both
+ * apps share (lib/core/feed/rank.ts).
+ */
 export default function ActivityPage() {
   const { status } = useSession();
-  const { data, isLoading } = useActivity();
-  const skipped = useHiddenFeedKeys();
+  const { data } = useActivity();
+  const { mine } = useCommunities();
 
   // Opening Activity clears the calm "new" dot on the bell.
   useEffect(() => {
@@ -55,24 +36,20 @@ export default function ActivityPage() {
     );
   }
 
-  const items = (data?.items ?? []).filter((i) => !skipped.has(activityItemKey(i)));
+  const items = data?.items ?? [];
   return (
-    <div className="mx-auto max-w-2xl space-y-6 px-4 py-5 sm:px-6 lg:py-8">
-      <PageHeader title="Activity" description="Seconds, votes opened, comments, and flags on your proposals, polls, and content." />
-      {isLoading || status === 'loading' ? (
-        <div className="space-y-2.5">
-          {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-16 w-full rounded-2xl" />)}
-        </div>
-      ) : items.length === 0 ? (
-        <EmptyState icon={Activity} title="Nothing new yet" description="When someone seconds your proposal, comments on it, or opens a vote, it appears here." />
-      ) : (
-        groupByDay(items).map((g) => (
-          <section key={g.label} aria-label={g.label} className="space-y-2">
-            <h2 className="px-1 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">{g.label}</h2>
-            <ActivityList items={g.items} />
-          </section>
-        ))
-      )}
+    <div className="mx-auto max-w-3xl space-y-6 px-4 py-5 sm:px-6 lg:py-8">
+      <PageHeader title="Activity" description="Everything in your groups and Global, most urgent first: meetings happening now, votes closing soon, then news." />
+      <PollsFeed
+        show="all"
+        title="Everything"
+        href=""
+        cap={60}
+        mineIds={new Set(mine.map((c) => c.id))}
+        communityNames={new Map(mine.map((c) => [c.id, c.name]))}
+        updates={items.map((i) => ({ key: `act:${i.kind}:${i.href}:${i.createdAt ?? ''}`, message: i.message, href: i.href, communityId: i.communityId ?? null, at: i.createdAt ?? null, mine: true }))}
+        emptyText="Nothing yet. Meetings, votes and news from your groups, and what happens to your own proposals and polls, show up here."
+      />
     </div>
   );
 }

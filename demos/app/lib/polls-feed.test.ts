@@ -212,3 +212,40 @@ describe('Home Activity order (owner, 2026-12-21; the same rules as the phone, l
     ]);
   });
 });
+
+describe('My stuff and Activity on Home (owner, 2026-12-21)', () => {
+  const now = Date.parse('2026-12-21T12:00:00Z');
+  const iso = (ms: number) => new Date(ms).toISOString();
+  const items = pollsFeedItems({
+    communityPolls: [
+      { id: 'answered-open', title: 'A', communityId: 'c1', answered: true, endDate: iso(now + 3600_000) },
+      { id: 'answered-no-end', title: 'B', communityId: 'c1', answered: true },
+      { id: 'answered-closed', title: 'C', communityId: 'c1', answered: true, endDate: iso(now - 1) },
+      { id: 'mine-made', title: 'D', communityId: 'c1', createdById: 'me', endDate: iso(now + 7200_000) },
+      { id: 'theirs', title: 'E', communityId: 'c1', createdById: 'them', endDate: iso(now + 7200_000) },
+    ],
+    cataloguePolls: [{ id: 'gpoll-01', question: 'Q1', answered: true }],
+    meetings: [
+      { id: 'm-mine', title: 'Mine', communityId: 'c1', start: iso(now + 3600_000), createdById: 'me' },
+      { id: 'm-theirs', title: 'Theirs', communityId: 'c1', start: iso(now + 3600_000), createdById: 'them' },
+    ],
+    updates: [
+      { key: 'act:reply', message: 'A reply to you', href: '/p/1', communityId: 'c1', at: iso(now), mine: true },
+      { key: 'proposal:x', message: 'New proposal: X', href: '/p/x', communityId: 'c1', at: iso(now) },
+    ],
+    affiliatedIds: new Set(['c1']), me: 'me', dismissed: new Set(), cap: 50, now,
+  });
+  const mine = items.filter((i) => i.mine).map((i) => i.key);
+  const others = items.filter((i) => !i.mine).map((i) => i.key);
+
+  it('yours: polls you made or answered (until they close), meetings you set up, news about your things', () => {
+    expect(mine).toEqual(['poll:answered-open', 'meeting:m-mine', 'poll:mine-made', 'act:reply']);
+  });
+  it('everything else goes to Activity, and nothing appears in both', () => {
+    expect(others).toEqual(['meeting:m-theirs', 'poll:theirs', 'proposal:x']);
+    expect(mine.filter((k) => others.includes(k))).toEqual([]);
+  });
+  it('answered polls with no closing date, closed ones and answered catalogue polls leave', () => {
+    for (const k of ['poll:answered-no-end', 'poll:answered-closed', 'gpoll:gpoll-01']) expect(items.map((i) => i.key)).not.toContain(k);
+  });
+});
