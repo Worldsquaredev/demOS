@@ -1,7 +1,7 @@
 'use client';
 
 import { JoinWithInvite } from '@/components/community/invite-section';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, Suspense } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
@@ -58,7 +58,7 @@ function Grid({ items, isMine, muted }: { items: CommunitySummary[]; isMine: (c:
 }
 
 export default function CommunitiesPage() {
-  const { data: session } = useSession();
+  const { data: session, status: sessionStatus } = useSession();
   const queryClient = useQueryClient();
   const { data: communities, isLoading, isError, userKey } = useCommunities();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
@@ -73,6 +73,13 @@ export default function CommunitiesPage() {
   const [represents, setRepresents] = useState<'members' | 'place' | null>(null);
   const [placeName, setPlaceName] = useState('');
   const router = useRouter();
+  // An invite opened from outside (demos:// on Windows) while demOS is locked:
+  // unlock first, then come back here with the invite.
+  useEffect(() => {
+    if (sessionStatus !== 'unauthenticated') return;
+    const invite = new URLSearchParams(window.location.search).get('invite');
+    if (invite) router.replace(`/login?callbackUrl=${encodeURIComponent(`/communities?invite=${encodeURIComponent(invite)}`)}`);
+  }, [sessionStatus, router]);
   const resetCreate = () => {
     setStep(1); setKind(undefined); setRepresents(null); setPlaceName('');
     setName(''); setDescription(''); setVisibility('public');
@@ -137,7 +144,7 @@ export default function CommunitiesPage() {
         }
       />
 
-      {session && <JoinWithInvite onFound={(cid) => router.push(`/communities/${encodeURIComponent(cid)}`)} />}
+      {session && <Suspense fallback={null}><JoinWithInvite onFound={(cid) => router.push(`/communities/${encodeURIComponent(cid)}`)} /></Suspense>}
 
       <div className="relative max-w-xl">
         <Label htmlFor="community-search" className="sr-only">Search communities</Label>
