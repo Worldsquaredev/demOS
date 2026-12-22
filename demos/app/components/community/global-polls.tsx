@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import { BarChart3, ChevronRight, Users } from 'lucide-react';
+import { BarChart3, ChevronDown, Users, X } from 'lucide-react';
 import { SectionHeader } from '@/components/ds/section-header';
 import Link from 'next/link';
 import { pollsFeedItems, type FeedSuggestion, type FeedReview, type PollFeedItem } from '@/lib/polls-feed';
@@ -254,14 +254,16 @@ export function PollsFeed({
                       </span>
                     )}
                   </span>
-                  <ChevronRight
-                    className={`h-5 w-5 shrink-0 text-muted-foreground transition-transform duration-2 ${isOpen ? 'rotate-90' : 'group-hover:translate-x-0.5'}`}
+                  {/* Owner, 2026-12-21: one arrow (open / close the answer panel), one X (hide). */}
+                  <ChevronDown
+                    className={`h-5 w-5 shrink-0 text-muted-foreground transition-transform duration-2 motion-reduce:transition-none ${isOpen ? 'rotate-180' : ''}`}
                     aria-hidden="true"
                   />
                 </button>
                 <button
                   type="button"
                   aria-label={`Skip "${p.title}" for today`}
+                  title="Hide for today"
                   onClick={() => {
                     skipFeedItem(p.key);
                     setDismissed(readSkipped());
@@ -269,7 +271,7 @@ export function PollsFeed({
                   }}
                   className="flex h-11 w-11 shrink-0 items-center justify-center self-center rounded-full text-muted-foreground transition-colors hover:text-foreground focus-ring"
                 >
-                  <ChevronRight className="h-5 w-5" aria-hidden="true" />
+                  <X className="h-5 w-5" aria-hidden="true" />
                 </button>
               </div>
               {isOpen && (
