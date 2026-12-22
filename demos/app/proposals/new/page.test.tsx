@@ -18,9 +18,6 @@ const toastSpy = jest.fn();
 const pushSpy = jest.fn();
 let editorProps: any = null;
 let fetchMock: jest.Mock;
-jest.mock('@/components/ai/ai-assistant-provider', () => ({
-  AIAssistantProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-}));
 // Capture the props the page hands to the editor so the test can drive
 // onSave exactly the way the real editor does.
 jest.mock('@/components/proposals/proposal-editor-enhanced', () => ({

@@ -78,19 +78,6 @@ export interface IconProps {
   onClick?: () => void;
 }
 
-export interface AIAssistantProps {
-  onClose: () => void;
-  onResponse: (response: string) => void;
-  systemPrompt?: string;
-  placeholder?: string;
-}
-
-export interface TemplateSelectorProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  onSelectTemplate: (template: Template) => void;
-}
-
 export interface SectionEditorProps {
   section: Section;
   onTitleChange: (id: string, title: string) => void;

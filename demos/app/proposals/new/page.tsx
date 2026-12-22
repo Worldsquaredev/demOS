@@ -2,7 +2,6 @@
 
 import { useState, useCallback, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { AIAssistantProvider } from '@/components/ai/ai-assistant-provider';
 import { ProposalEditorEnhanced } from '@/components/proposals/proposal-editor-enhanced';
 import { Tour } from '@/components/guidance/tour';
 import { Button } from '@/components/ui/button';
@@ -245,7 +244,6 @@ export default function NewProposalPage() {
       )}
 
       <Tour id="proposal" />
-      <AIAssistantProvider>
         <div className="border rounded-lg overflow-hidden h-[calc(100vh-200px)]">
           <ProposalEditorEnhanced
             onSave={(data) => handleSave(data.sections, data.title, data.tags)}
@@ -255,34 +253,6 @@ export default function NewProposalPage() {
                after the first save creates one. */
           />
         </div>
-      </AIAssistantProvider>
-      
-      <div className="mt-8 p-6 bg-muted/50 rounded-lg">
-        <h2 className="text-xl font-semibold mb-4">Getting Started</h2>
-        <div className="grid md:grid-cols-3 gap-6">
-          <div>
-            <h3 className="font-medium mb-2">1. Start Writing</h3>
-            <p className="text-sm text-muted-foreground">
-              Click on any section to start writing.
-            </p>
-          </div>
-          <div>
-            <h3 className="font-medium mb-2">2. AI Assistance (optional)</h3>
-            <p className="text-sm text-muted-foreground">
-              An optional AI assistant can help you draft text. It runs
-              locally and needs a separate install — anything it suggests is
-              yours to edit.
-            </p>
-          </div>
-          <div>
-            <h3 className="font-medium mb-2">3. Save Your Work</h3>
-            <p className="text-sm text-muted-foreground">
-              Save stores your proposal as a draft. You can revise a saved
-              proposal until voting opens; every saved revision remains visible.
-            </p>
-          </div>
-        </div>
-      </div>
     </div>
   );
 }
