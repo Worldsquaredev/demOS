@@ -41,18 +41,17 @@ export function AppTopBar() {
 }
 
 function NavGroup({ title, items, pathname, collapsed = false }: { title?: string; items: NavItem[]; pathname: string; collapsed?: boolean }) {
-  // `contents`: every title and link is its own item of the menu column,
-  // so they spread evenly over the height of any screen (owner, 2026-12-21).
+  // `contents`: every link is its own item of the menu column, so all of
+  // them spread evenly down the sidebar on any screen (owner, 2026-12-21).
+  // A section title sits just above its first link without taking a slot.
   return (
     <div className="contents">
-      {title && !collapsed && (
-        <p className="px-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{title}</p>
-      )}
       <ul className="contents">
-        {items.map(({ href, label, icon: Icon, tour }) => {
+        {items.map(({ href, label, icon: Icon, tour }, i) => {
           const active = isActive(pathname, href);
           return (
-            <li key={href}>
+            <li key={href} className="relative">
+              {i === 0 && title && !collapsed && <SectionLabel>{title}</SectionLabel>}
               <Link
                 href={href}
                 data-tour={tour}
@@ -80,25 +79,29 @@ function NavGroup({ title, items, pathname, collapsed = false }: { title?: strin
 /** History (owner, 2026-12-21): your own counts, private to you, in the
  *  category colours; each opens the History page filtered to it. Collapsed,
  *  the number sits under its icon. */
+function SectionLabel({ children, ...rest }: { children: React.ReactNode } & React.HTMLAttributes<HTMLParagraphElement>) {
+  return <p {...rest} className="pointer-events-none absolute left-3 top-0 -translate-y-full text-[10px] font-semibold uppercase leading-none tracking-[0.14em] text-muted-foreground">{children}</p>;
+}
+
 function HistoryGroup({ collapsed }: { pathname: string; collapsed: boolean }) {
   const { data } = useHistory();
   if (!data) return null;
   return (
     <div className="contents">
-      {!collapsed && <p data-tour="history" className="px-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">History</p>}
-      <ul className="contents" aria-label={collapsed ? 'History' : undefined}>
+      <ul className="contents" aria-label="History">
         {/* Icons in their category colours; the numbers in the Activity icon's light blue (owner, 2026-12-21). */}
-        {HISTORY_CATEGORIES.map((c) => {
+        {HISTORY_CATEGORIES.map((c, i) => {
           const look = HISTORY_LOOK[c];
           const n = data.counts[c];
           const active = false;
           return (
-            <li key={c}>
+            <li key={c} className="relative" {...(i === 0 ? { 'data-tour': 'history' } : {})}>
+              {i === 0 && !collapsed && <SectionLabel>History</SectionLabel>}{/* tour target: data-tour="history" on the first item */}
               <Link href={`/history?category=${c}`} aria-current={active ? 'page' : undefined}
                 aria-label={`${look.label}: ${n}`} title={collapsed ? `${look.label}: ${n}` : undefined}
                 className={cn(
                   'flex rounded-xl text-sm font-medium transition-colors duration-2 focus-ring',
-                  collapsed ? 'flex-col items-center justify-center gap-0.5 py-1' : 'min-h-10 items-center gap-3 px-3',
+                  collapsed ? 'h-10 flex-col items-center justify-center gap-0.5' : 'min-h-10 items-center gap-3 px-3',
                   active ? 'bg-accent text-accent-foreground' : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground',
                 )}>
                 <look.icon className={cn('h-[18px] w-[18px] shrink-0', look.text)} aria-hidden="true" />
@@ -119,7 +122,7 @@ function CreateMenu({ collapsed = false }: { collapsed?: boolean }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="brand" shape="pill" className="w-full justify-center" aria-label={collapsed ? 'Create' : undefined} title={collapsed ? 'Create' : undefined}>
+        <Button variant="brand" shape="pill" className="h-10 w-full justify-center" aria-label={collapsed ? 'Create' : undefined} title={collapsed ? 'Create' : undefined}>
           <Plus aria-hidden="true" />{collapsed ? null : ' Create'}
         </Button>
       </DropdownMenuTrigger>
@@ -156,23 +159,24 @@ export function SideNav() {
   );
   return (
     <aside id="side-nav" className={cn('fixed inset-y-0 left-0 z-40 hidden flex-col border-r bg-card/70 backdrop-blur-xl lg:flex', collapsed ? 'w-[4.5rem]' : 'w-64')}>
-      <div className={cn('flex h-16 items-center', collapsed ? 'flex-col justify-center gap-1 px-2 pt-2' : 'justify-between px-5')}>
+      <div className={cn('flex h-16 shrink-0 items-center', collapsed ? 'justify-center px-2' : 'justify-between px-5')}>
         {collapsed ? <Link href="/dashboard" aria-label="demOS home" className="focus-ring rounded-lg"><LogoMark className="h-7 w-7" /></Link> : <Logo href="/dashboard" />}
         {!collapsed && toggle}
       </div>
-      {collapsed && <div className="flex justify-center pb-2 pt-3">{toggle}</div>}
-      <div className={collapsed ? 'px-3 pb-2' : 'px-4 pb-2'}>
-        <CreateMenu collapsed={collapsed} />
-      </div>
-      {/* The menu fills the sidebar; its items spread evenly, up to a comfortable spacing on tall screens. */}
-      <nav aria-label="Primary" className="min-h-0 flex-1 overflow-y-auto px-2 py-3">
-        <div className="flex h-full max-h-[56rem] flex-col justify-evenly gap-0.5">
+      {/* Owner, 2026-12-21: from below the logo to the line above the
+          theme and profile, every item (the expand button when collapsed,
+          Create, each link and each History count) is spaced evenly, and
+          the spacing follows the window height. */}
+      <div className="flex min-h-0 flex-1 flex-col justify-evenly gap-3 overflow-y-auto px-2 py-2">
+        {collapsed && <div className="flex h-10 items-center justify-center">{toggle}</div>}
+        <div className={collapsed ? 'px-1' : 'px-2'}><CreateMenu collapsed={collapsed} /></div>
+        <nav aria-label="Primary" className="contents">
           <NavGroup items={APP_PRIMARY} pathname={pathname} collapsed={collapsed} />
           <NavGroup title="Browse" items={APP_BROWSE} pathname={pathname} collapsed={collapsed} />
           <NavGroup title="Learn" items={ABOUT_LINKS} pathname={pathname} collapsed={collapsed} />
           <HistoryGroup pathname={pathname} collapsed={collapsed} />
-        </div>
-      </nav>
+        </nav>
+      </div>
       <div className={cn('space-y-3 border-t', collapsed ? 'p-2' : 'p-4')}>
         {!collapsed && <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">Theme</span>
