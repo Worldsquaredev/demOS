@@ -5,6 +5,9 @@ import { usePathname } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { PanelLeftClose, PanelLeftOpen, Plus } from 'lucide-react';
 import { useSidebarCollapsed } from './sidebar-state';
+import { useHistory } from '@/components/history/use-history';
+import { HISTORY_LOOK } from '@/components/history/history-look';
+import { HISTORY_CATEGORIES } from '../../../lib/core/history/history';
 import { cn } from '@/lib/utils';
 import { Logo, LogoMark } from '@/components/brand/logo';
 import { Button } from '@/components/ui/button';
@@ -38,12 +41,14 @@ export function AppTopBar() {
 }
 
 function NavGroup({ title, items, pathname, collapsed = false }: { title?: string; items: NavItem[]; pathname: string; collapsed?: boolean }) {
+  // `contents`: every title and link is its own item of the menu column,
+  // so they spread evenly over the height of any screen (owner, 2026-12-21).
   return (
-    <div>
+    <div className="contents">
       {title && !collapsed && (
-        <p className="mb-1 px-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{title}</p>
+        <p className="px-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{title}</p>
       )}
-      <ul className="space-y-0.5">
+      <ul className="contents">
         {items.map(({ href, label, icon: Icon, tour }) => {
           const active = isActive(pathname, href);
           return (
@@ -63,6 +68,42 @@ function NavGroup({ title, items, pathname, collapsed = false }: { title?: strin
               >
                 <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
                 <span className={collapsed ? 'sr-only' : undefined}>{label}</span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+/** History (owner, 2026-12-21): your own counts, private to you, in the
+ *  category colours; each opens the History page filtered to it. Collapsed,
+ *  the number sits under its icon. */
+function HistoryGroup({ collapsed }: { pathname: string; collapsed: boolean }) {
+  const { data } = useHistory();
+  if (!data) return null;
+  return (
+    <div className="contents">
+      {!collapsed && <p className="px-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">History</p>}
+      <ul className="contents" aria-label={collapsed ? 'History' : undefined}>
+        {HISTORY_CATEGORIES.map((c) => {
+          const look = HISTORY_LOOK[c];
+          const n = data.counts[c];
+          const active = false;
+          return (
+            <li key={c}>
+              <Link href={`/history?category=${c}`} aria-current={active ? 'page' : undefined}
+                aria-label={`${look.label}: ${n}`} title={collapsed ? `${look.label}: ${n}` : undefined}
+                className={cn(
+                  'flex rounded-xl text-sm font-medium transition-colors duration-2 focus-ring',
+                  collapsed ? 'flex-col items-center justify-center gap-0.5 py-1' : 'min-h-10 items-center gap-3 px-3',
+                  active ? 'bg-accent text-accent-foreground' : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground',
+                )}>
+                <look.icon className={cn('h-[18px] w-[18px] shrink-0', look.text)} aria-hidden="true" />
+                {collapsed
+                  ? <span aria-hidden="true" className={cn('text-xs font-semibold tabular-nums', look.text)}>{n}</span>
+                  : <><span className="flex-1">{look.label}</span><span aria-hidden="true" className={cn('font-semibold tabular-nums', look.text)}>{n}</span></>}
               </Link>
             </li>
           );
@@ -122,10 +163,11 @@ export function SideNav() {
       <div className={collapsed ? 'px-3 pb-2' : 'px-4 pb-2'}>
         <CreateMenu collapsed={collapsed} />
       </div>
-      <nav aria-label="Primary" className="flex-1 space-y-6 overflow-y-auto px-2 py-4">
+      <nav aria-label="Primary" className="flex min-h-0 flex-1 flex-col justify-evenly gap-0.5 overflow-y-auto px-2 py-3 [max-height:56rem]">
         <NavGroup items={APP_PRIMARY} pathname={pathname} collapsed={collapsed} />
         <NavGroup title="Browse" items={APP_BROWSE} pathname={pathname} collapsed={collapsed} />
         <NavGroup title="Learn" items={ABOUT_LINKS} pathname={pathname} collapsed={collapsed} />
+        <HistoryGroup pathname={pathname} collapsed={collapsed} />
       </nav>
       <div className={cn('space-y-3 border-t', collapsed ? 'p-2' : 'p-4')}>
         {!collapsed && <div className="flex items-center justify-between gap-2">
