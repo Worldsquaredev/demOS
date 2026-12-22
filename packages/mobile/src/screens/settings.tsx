@@ -21,7 +21,7 @@ import {
   mergedResultLine, nearbyOutcomeOf, onlineOutcomeOf, runMergedUpdateCheck,
   type MergedUpdateResult,
 } from '../node/update-check';
-import { Card, Btn, Field, Txt, ListRow, Toggle } from '../ui';
+import { Card, Btn, Field, Txt, ListRow, Toggle, CollapsibleCards } from '../ui';
 import { useNav, Icon } from '../nav';
 import { useTheme, useThemePreference, setThemePreference, type ThemePreference } from '../theme';
 import { backgroundAvailable, isBackgroundEnabled, openAppSettings, openSyncNoticeSettings, setBackgroundEnabled } from '../node/background';
@@ -214,7 +214,8 @@ export function Settings({ status, refresh, backgroundError, node }: { status: A
   };
 
   return (
-    <View>
+    // Owner, 2026-12-21: every section starts collapsed to its title bar.
+    <CollapsibleCards.Provider value={true}><View>
       <Card>
         <ListRow title="Your profile" meta={status.displayName} onPress={() => nav.navigate('profile')} />
         <Txt variant="h">This device</Txt>
@@ -290,7 +291,7 @@ export function Settings({ status, refresh, backgroundError, node }: { status: A
       <RendezvousCard />
       <SupportNetworkCard />
       <BackgroundSyncCard startupError={backgroundError} />
-    </View>
+    </View></CollapsibleCards.Provider>
   );
 }
 
