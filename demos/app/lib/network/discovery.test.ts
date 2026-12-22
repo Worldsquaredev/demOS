@@ -43,8 +43,10 @@ test('new exchange entries take payload lastSeen or a stale-but-pullable placeho
   expect(listCandidates().find(p => p.did === payloadDid)!.lastSeen).toBe(fresh);
   const before = Date.now();
   addExchangedCandidate({ did: ghostDid, origin: 'http://127.0.0.1:3152' });
+  const after = Date.now();
   const ghost = listCandidates().find(p => p.did === ghostDid)!;
-  expect(ghost.lastSeen).toBeLessThanOrEqual(before - EXCHANGE_STALE_MS);
+  // The placeholder is stamped during the call, so compare with the time after it.
+  expect(ghost.lastSeen).toBeLessThanOrEqual(after - EXCHANGE_STALE_MS);
   expect(ghost.lastSeen).toBeGreaterThan(before - 7 * 86400000);
   expect(ghost.source).toBe('exchange');
   expect(ghost.relayOnly).toBeUndefined();

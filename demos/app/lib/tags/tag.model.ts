@@ -18,7 +18,7 @@ export const tagSchema = z.object({
     'status',      // Status indicators
     'custom',      // User-defined custom tags
   ]).default('topic'),
-  metadata: z.record(z.any()).optional(),
+  metadata: z.record(z.string(), z.any()).optional(),
   createdAt: z.string().datetime().optional(),
   updatedAt: z.string().datetime().optional(),
 });

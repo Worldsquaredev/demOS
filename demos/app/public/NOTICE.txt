@@ -46,15 +46,8 @@ Microsoft Edge WebView2 (not bundled; installed separately on Windows).
 == Web and Windows desktop app ==
 Direct runtime dependencies of demos/app/package.json
 
-@chainsafe/libp2p-gossipsub@14.1.2 — Apache-2.0 — git+https://github.com/ChainSafe/js-libp2p-gossipsub.git
-@chainsafe/libp2p-noise@16.1.5 — Apache-2.0 OR MIT — git+https://github.com/ChainSafe/js-libp2p-noise.git
-@chainsafe/libp2p-yamux@7.0.4 — Apache-2.0 OR MIT — git+https://github.com/ChainSafe/js-libp2p-yamux.git
 @hello-pangea/dnd@18.0.1 — Apache-2.0 — https://github.com/hello-pangea/dnd.git
-@hookform/resolvers@3.9.0 — MIT — git+https://github.com/react-hook-form/resolvers.git
-@libp2p/bootstrap@11.0.47 — Apache-2.0 OR MIT — git+https://github.com/libp2p/js-libp2p.git
-@libp2p/identify@3.0.39 — Apache-2.0 OR MIT — git+https://github.com/libp2p/js-libp2p.git
-@libp2p/interface@2.11.0 — Apache-2.0 OR MIT — git+https://github.com/libp2p/js-libp2p.git
-@libp2p/websockets@9.2.19 — Apache-2.0 OR MIT — git+https://github.com/libp2p/js-libp2p.git
+@hookform/resolvers@5.9.2 — MIT — git+https://github.com/react-hook-form/resolvers.git
 @multiformats/multiaddr@12.5.1 — Apache-2.0 OR MIT — git+https://github.com/multiformats/js-multiaddr.git
 @radix-ui/react-accordion@1.2.0 — MIT — git+https://github.com/radix-ui/primitives.git
 @radix-ui/react-alert-dialog@1.1.1 — MIT — git+https://github.com/radix-ui/primitives.git
@@ -109,20 +102,18 @@ docx@9.15.2 — MIT — git+https://github.com/dolanmiu/docx.git
 embla-carousel-react@8.3.0 — MIT — git+https://github.com/davidjerleke/embla-carousel
 framer-motion@10.18.0 — MIT — https://github.com/framer/motion/
 input-otp@1.2.4 — MIT — git+https://github.com/guilhermerodz/input-otp.git
-libp2p@2.10.0 — Apache-2.0 OR MIT — git+https://github.com/libp2p/js-libp2p.git
 lucide-react@0.446.0 — ISC — https://github.com/lucide-icons/lucide.git
 multiformats@9.9.0 — (Apache-2.0 AND MIT) — git+https://github.com/multiformats/js-multiformats.git
-next@15.5.29 — MIT — vercel/next.js
+next@15.5.31 — MIT — vercel/next.js
 next-auth@4.24.15 — ISC — https://github.com/nextauthjs/next-auth.git
 next-themes@0.3.0 — MIT — https://github.com/pacocoursey/next-themes.git
-nodemailer@7.0.13 — MIT-0 — https://github.com/nodemailer/nodemailer.git
 openpgp@5.11.3 — LGPL-3.0+ — https://github.com/openpgpjs/openpgpjs
 qrcode@1.5.4 — MIT — git://github.com/soldair/node-qrcode.git
 react@18.2.0 — MIT — https://github.com/facebook/react.git
 react-day-picker@8.10.1 — MIT — https://github.com/gpbl/react-day-picker
 react-dom@18.2.0 — MIT — https://github.com/facebook/react.git
 react-dropzone@14.4.1 — MIT — https://github.com/react-dropzone/react-dropzone.git
-react-hook-form@7.53.0 — MIT — https://github.com/react-hook-form/react-hook-form
+react-hook-form@7.94.0 — MIT — https://github.com/react-hook-form/react-hook-form
 react-intersection-observer@9.16.0 — MIT — https://github.com/thebuilder/react-intersection-observer.git
 react-resizable-panels@2.1.3 — MIT — git+https://github.com/bvaughn/react-resizable-panels.git
 recharts@2.12.7 — MIT — git+https://github.com/recharts/recharts.git
@@ -133,7 +124,7 @@ vaul@0.9.9 — MIT — https://github.com/emilkowalski/vaul.git
 viem@1.21.4 — MIT — wevm/viem
 y-indexeddb@9.0.12 — MIT — git+https://github.com/yjs/y-indexeddb.git
 yjs@13.6.33 — MIT — https://github.com/yjs/yjs.git
-zod@3.25.76 — MIT — git+https://github.com/colinhacks/zod.git
+zod@4.6.7 — MIT — git+https://github.com/colinhacks/zod.git
 
 == Android app ==
 Direct runtime dependencies of packages/mobile/package.json
@@ -158,7 +149,7 @@ multiformats@13.4.2 — Apache-2.0 OR MIT — git+https://github.com/multiformat
 react@19.0.0 — MIT — https://github.com/facebook/react.git
 react-native@0.79.5 — MIT — git+https://github.com/facebook/react-native.git
 react-native-get-random-values@1.11.0 — MIT — LinusU/react-native-get-random-values
-react-native-qrcode-svg@6.3.54 — MIT — git+https://github.com/Expensify/react-native-qrcode-svg.git
+react-native-qrcode-svg@6.3.59 — MIT — git+https://github.com/Expensify/react-native-qrcode-svg.git
 react-native-safe-area-context@5.4.0 — MIT — https://github.com/th3rdwave/react-native-safe-area-context.git
 react-native-svg@15.11.2 — MIT — https://github.com/react-native-community/react-native-svg
 text-encoding@0.7.0 — (Unlicense OR Apache-2.0) — https://github.com/inexorabletash/text-encoding.git

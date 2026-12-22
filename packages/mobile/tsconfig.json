@@ -3,7 +3,20 @@
   "compilerOptions": {
     "strict": true,
     "jsx": "react-jsx",
-    "moduleResolution": "bundler"
+    "moduleResolution": "bundler",
+    "baseUrl": ".",
+    "paths": {
+      "react": [
+        "./node_modules/@types/react"
+      ],
+      "react/*": [
+        "./node_modules/@types/react/*"
+      ]
+    }
   },
-  "include": ["index.js", "src/**/*.ts", "src/**/*.tsx"]
+  "include": [
+    "index.js",
+    "src/**/*.ts",
+    "src/**/*.tsx"
+  ]
 }
