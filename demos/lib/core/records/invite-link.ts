@@ -48,9 +48,35 @@ export function encodeInviteLink(link: InviteLink): string {
   return INVITE_PREFIX + b64url(ascii(JSON.stringify({ v: 1, ...link })));
 }
 
+/**
+ * The link people share (owner, 2026-12-21): a web address, so a phone's
+ * camera, messaging apps and email open it. The invite code sits after the
+ * "#", which browsers never send to the website. With demOS installed,
+ * Android opens the app straight from it; otherwise demos.us.com/join
+ * explains what to do. 0.1.7 apps read it too (they find the code anywhere
+ * in the text).
+ */
+export const INVITE_WEB_BASE = 'https://demos.us.com/join';
+export const inviteWebLink = (link: InviteLink): string => `${INVITE_WEB_BASE}#${encodeInviteLink(link)}`;
+/** The same invite for the Windows app's own link type (demos://). */
+export const inviteAppLink = (code: string): string => `demos://join#${code.slice(code.indexOf(INVITE_PREFIX))}`;
+
+/** A message that explains itself to someone who has never used demOS. */
+export function inviteShareMessage(link: InviteLink, url: string): string {
+  return [
+    `You're invited to join "${link.n || 'a group'}" in demOS.`,
+    '',
+    '1. If you don’t have demOS yet, install it: https://demos.us.com/download/',
+    `2. Open this link on the phone or computer where demOS is installed: ${url}`,
+    '',
+    'If the link doesn’t open demOS, open demOS yourself, go to Communities, choose "Join with an invite" and paste the link.',
+    ...(link.p ? [] : ['', 'This link works once, for you, and expires after 7 days. A member approves your request.']),
+  ].join('\n');
+}
+
 /** The invite in a pasted or scanned text, or null when there is none. */
 export function decodeInviteLink(text: string): InviteLink | null {
-  const m = new RegExp(`${INVITE_PREFIX}([A-Za-z0-9_-]{20,2000})`).exec(text ?? '');
+  const m = new RegExp(`demos-invite(?::|%3A)([A-Za-z0-9_-]{20,2000})`, 'i').exec(text ?? '');
   if (!m) return null;
   let d: any;
   try { d = JSON.parse(unb64url(m[1])); } catch { return null; }
