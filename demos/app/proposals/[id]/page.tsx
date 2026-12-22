@@ -14,7 +14,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from '@/components/ui/use-toast';
 import { PageHeader } from '@/components/ds/page-header';
 import { StageTracker } from '@/components/ds/stage-tracker';
-import { GuideHint } from '@/components/guidance/guide-hint';
+import { Tour } from '@/components/guidance/tour';
 import { Discussion } from '@/components/discussion';
 import { ModeratedContent } from '@/components/moderated-content';
 import { ReportButton } from '@/components/report-button';
@@ -372,6 +372,7 @@ export default function ProposalDetailPage({ params }: { params: Promise<{ id: s
           </span>
           {canSecond && (
             <Button
+              data-tour="proposal-second"
               variant={hasSeconded ? 'outline' : 'default'}
               size="sm"
               shape="pill"
@@ -437,11 +438,7 @@ export default function ProposalDetailPage({ params }: { params: Promise<{ id: s
         />
       )}
 
-      {canSecond && !hasSeconded && phase === 'needs-second' && (
-        <GuideHint id="seconding" title="Seconding means “worth a vote”">
-          A second doesn’t mean you agree, only that the group should decide on it. You can still vote against it later.
-        </GuideHint>
-      )}
+      {canSecond && !hasSeconded && phase === 'needs-second' && <Tour id="proposal-page" />}
 
       {proposalCompleted && isMember && proposal.communityId && (
         <Card className="flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5">

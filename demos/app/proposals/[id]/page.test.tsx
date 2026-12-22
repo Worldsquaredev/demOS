@@ -14,7 +14,6 @@ jest.mock('@/components/community/use-community', () => ({
 }));
 jest.mock('@/components/discussion', () => ({ Discussion: () => null }));
 jest.mock('@/components/report-button', () => ({ ReportButton: () => null }));
-jest.mock('@/components/guidance/guide-hint', () => ({ GuideHint: () => null }));
 jest.mock('@/components/proposals/proposal-revision-history', () => ({ ProposalRevisionHistory: () => null }));
 jest.mock('@/components/submissions/suggest-submission-dialog', () => ({ SuggestSubmissionDialog: () => null }));
 jest.mock('@/components/ui/rich-text-view', () => ({ RichTextView: ({ content }: { content: string }) => <p>{content}</p> }));

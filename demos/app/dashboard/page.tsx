@@ -9,7 +9,6 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { IconChip } from "@/components/ds/icon-chip";
-import { GuideHint } from "@/components/guidance/guide-hint";
 import { Tour } from "@/components/guidance/tour";
 import { CommunityHeader } from "@/components/community/community-header";
 import { CommunitySwitcher } from "@/components/community/community-switcher";
@@ -39,9 +38,6 @@ function NoCommunityYet() {
           </Button>
         </div>
       </Card>
-      <GuideHint id="home-start" title="Start with your group">
-        Find your club, class, co-op, or neighborhood under Communities, or create it.
-      </GuideHint>
     </div>
   );
 }

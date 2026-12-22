@@ -5,7 +5,6 @@ import { getMutedCommunities, setCommunityMuted, getNotificationPreferences } fr
 jest.mock('@tauri-apps/api/core', () => ({ invoke: jest.fn() }));
 jest.mock('next-auth/react', () => ({ useSession: () => ({ data: null }), signOut: jest.fn() }));
 jest.mock('@/components/shell/theme-switcher', () => ({ ThemeSwitcher: () => null }));
-jest.mock('@/components/guidance/guide-hint', () => ({ ResetTipsButton: () => null }));
 jest.mock('@/components/shell/use-workspace-data', () => ({
   ...jest.requireActual('@/components/shell/use-workspace-data'),
   useCommunities: () => ({ data: [{ id: 'c', name: 'Town hall' }] }),

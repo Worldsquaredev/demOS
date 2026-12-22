@@ -8,7 +8,6 @@ jest.mock('../desktop/app-version.cjs', () => ({ currentVersion: () => '0.1.7' }
 jest.mock('@tauri-apps/api/core', () => ({ invoke: jest.fn() }));
 jest.mock('next-auth/react', () => ({ useSession: () => ({ data: null }), signOut: jest.fn() }));
 jest.mock('@/components/shell/theme-switcher', () => ({ ThemeSwitcher: () => null }));
-jest.mock('@/components/guidance/guide-hint', () => ({ ResetTipsButton: () => null }));
 
 test('/source names the license, the warranty disclaimer and this version\'s exact source', () => {
   render(<SourcePage />);

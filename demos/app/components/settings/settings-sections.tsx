@@ -8,7 +8,6 @@ import { LogOut, Monitor, User } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { COPYRIGHT_LINE } from '../../../lib/core/source';
 import { ThemeSwitcher } from '@/components/shell/theme-switcher';
-import { ResetTipsButton } from '@/components/guidance/guide-hint';
 
 import { useCommunities, useMutedCommunities, useNotificationPreferences } from '@/components/shell/use-workspace-data';
 import { setCommunityMuted, setNotificationPreferences, type NotificationPreferences } from '@/lib/ui/local-prefs';
@@ -252,13 +251,6 @@ export function AccountSection() {
   );
 }
 
-export function GuidanceSection() {
-  return (
-    <Section id="guidance" title="Tips" description="Short tips appear only where they help. Bring back any you chose not to see again.">
-      <ResetTipsButton />
-    </Section>
-  );
-}
 
 export function PrivacySection() {
   return (
@@ -278,7 +270,7 @@ export function PrivacySection() {
           and small networks, especially electorates under 5, have weak secrecy. With fewer than two reachable
           relays, ballots wait and may miss the close.
         </li>
-        <li>Theme and tip preferences stay on this device.</li>
+        <li>Theme and tour preferences stay on this device.</li>
       </ul>
     </Section>
   );

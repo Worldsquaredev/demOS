@@ -1,7 +1,6 @@
-import { BarChart3, Bug, HelpCircle, Laptop, Lightbulb, Lock, RefreshCw, ShieldCheck, Users, Wifi, BookOpen, type LucideIcon } from 'lucide-react';
+import { BarChart3, Bug, HelpCircle, Laptop, Lock, RefreshCw, ShieldCheck, Users, Wifi, BookOpen, type LucideIcon } from 'lucide-react';
 import { PageHeader } from '@/components/ds/page-header';
 import { IconChip, type ChipTone } from '@/components/ds/icon-chip';
-import { ResetTipsButton } from '@/components/guidance/guide-hint';
 import { ReplayToursButton } from '@/components/guidance/tour';
 import { ReportProblem } from '@/components/help/report-problem';
 import { helpFor } from '../../lib/core/help/content';
@@ -66,14 +65,6 @@ export default function HelpPage() {
         })}
       </div>
 
-      <section aria-labelledby="tips-title" className="surface flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
-        <IconChip icon={Lightbulb} tone="blue" size="lg" />
-        <div className="flex-1">
-          <h2 id="tips-title" className="font-display text-lg font-bold">Tips you dismissed</h2>
-          <p className="text-sm text-muted-foreground">Bring back the short tips you chose not to see again.</p>
-        </div>
-        <ResetTipsButton />
-      </section>
 
     </div>
   );

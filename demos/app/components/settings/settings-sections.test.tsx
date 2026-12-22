@@ -6,7 +6,6 @@ import { BackgroundSection, RendezvousHostSection } from './settings-sections';
 jest.mock('@tauri-apps/api/core', () => ({ invoke: jest.fn() }));
 jest.mock('next-auth/react', () => ({ useSession: () => ({ data: null }), signOut: jest.fn() }));
 jest.mock('@/components/shell/theme-switcher', () => ({ ThemeSwitcher: () => null }));
-jest.mock('@/components/guidance/guide-hint', () => ({ ResetTipsButton: () => null }));
 const call = invoke as jest.Mock;
 const tauriWindow = window as unknown as Record<string, unknown>;
 beforeEach(() => { call.mockReset(); delete tauriWindow.__TAURI_INTERNALS__; });

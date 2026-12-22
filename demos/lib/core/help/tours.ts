@@ -14,7 +14,7 @@
  */
 import type { HelpPlatform, HelpText } from './content';
 
-export type TourId = 'home' | 'groups' | 'group' | 'poll' | 'proposal' | 'election' | 'invite';
+export type TourId = 'home' | 'groups' | 'group' | 'poll' | 'proposal' | 'proposal-page' | 'election' | 'invite';
 
 export interface TourStep {
   title: HelpText;
@@ -41,7 +41,7 @@ export const TOURS: Tour[] = [
     steps: [
       { target: { desktop: 'groups-invite', phone: 'groups-invite' }, title: 'Have an invitation?', body: { desktop: 'Paste the invite link you were sent here and choose Join. Clicking the link in your email or message also brings you here.', phone: 'Tapping the invite link you were sent, or scanning its QR code with your camera, brings you here. You can also paste the link.' } },
       { target: { desktop: 'groups-search', phone: 'groups-list' }, title: 'Public groups', body: 'Public groups are listed here. Open one to see what it is about, then join.' },
-      { target: { desktop: 'groups-create', phone: 'groups-create' }, title: 'Start your own', body: 'Starting a group takes a minute. demOS asks what kind of group it is and suggests rules that fit.' },
+      { target: { desktop: 'groups-create', phone: 'groups-create' }, title: 'Start your own', body: 'Starting a group takes a minute. demOS asks what kind of group it is and suggests rules that fit. Your club, class, co-op or neighbourhood may already be here: look before you create it.' },
     ],
   },
   {
@@ -65,6 +65,13 @@ export const TOURS: Tour[] = [
       { target: { desktop: 'proposal-title', phone: 'proposal-title' }, title: 'Name your idea', body: 'A short title helps people see at a glance what you are proposing.' },
       { target: { desktop: 'proposal-body', phone: 'proposal-body' }, title: 'Explain it', body: 'Say what you propose and why. Sections make longer proposals easier to read and discuss.' },
       { target: { desktop: 'proposal-save', phone: 'proposal-save' }, title: 'Save, then share', body: 'Members can comment and second it. Your group’s rules decide what happens next.' },
+    ],
+  },
+  {
+    // Was the "Seconding means worth a vote" tip (tips were folded into the tours, 2026-12-21).
+    id: 'proposal-page', name: 'Reading a proposal',
+    steps: [
+      { target: { desktop: 'proposal-second', phone: 'proposal-second' }, title: 'Seconding means “worth a vote”', body: 'A second doesn’t mean you agree, only that the group should decide on it. You can still vote against it later.' },
     ],
   },
   {
