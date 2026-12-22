@@ -4,7 +4,7 @@ import { PageHeader } from '@/components/ds/page-header';
 import { AboutSection, AccountSection, AppearanceSection, BackgroundSection, PeerContactSection, PrivacySection, NotificationsSection, RealNameSection, SupportNetworkSection } from '@/components/settings/settings-sections';
 import { BackupSection, DevicesSection, ThisDeviceSection } from '@/components/settings/device-sections';
 import { ShareSection } from '@/components/settings/share-section';
-import { Section, SettingsGroup } from '@/components/settings/section';
+import { CollapsedByDefault, Section, SettingsGroup } from '@/components/settings/section';
 
 export const metadata: Metadata = {
   title: 'Settings — demOS',
@@ -19,7 +19,7 @@ const linkClass = 'block rounded-lg py-1.5 font-medium text-link underline-offse
 // Only working settings appear here.
 export default function SettingsPage() {
   return (
-    <div className="space-y-5">
+    <CollapsedByDefault><div className="space-y-5">
       <PageHeader title="Settings" />
       <SettingsGroup id="settings-account" title="Account">
         <AccountSection />
@@ -53,6 +53,6 @@ export default function SettingsPage() {
         </nav>
       </Section>
       <AboutSection />
-    </div>
+    </div></CollapsedByDefault>
   );
 }
