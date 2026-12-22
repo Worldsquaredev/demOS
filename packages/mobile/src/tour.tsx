@@ -55,6 +55,8 @@ export function useTour(id: TourId, enabled = true) {
 }
 
 type Box = { x: number; y: number; w: number; h: number };
+/** Wide enough to cover the whole screen around the highlighted element. */
+const MASK = 3000;
 
 export function TourProvider({ children }: { children: React.ReactNode }) {
   const [active, setActive] = useState<Active>(null);
@@ -92,10 +94,13 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
       <Modal visible={!!step} transparent animationType="none" statusBarTranslucent onRequestClose={close}>
         {!!step && <View style={{ flex: 1 }}>
           {box ? <>
-            <View style={{ position: 'absolute', left: 0, right: 0, top: 0, height: Math.max(0, box.y - pad), backgroundColor: dim }} />
-            <View style={{ position: 'absolute', left: 0, right: 0, top: box.y + box.h + pad, bottom: 0, backgroundColor: dim }} />
-            <View style={{ position: 'absolute', left: 0, width: Math.max(0, box.x - pad), top: box.y - pad, height: box.h + pad * 2, backgroundColor: dim }} />
-            <View style={{ position: 'absolute', left: box.x + box.w + pad, right: 0, top: box.y - pad, height: box.h + pad * 2, backgroundColor: dim }} />
+            {/* One view with a very wide border: the hole in the middle keeps the
+                app's rounded corners (radius 12), which four rectangles could not. */}
+            <View pointerEvents="none" style={{
+              position: 'absolute', left: box.x - pad - MASK, top: box.y - pad - MASK,
+              width: box.w + pad * 2 + MASK * 2, height: box.h + pad * 2 + MASK * 2,
+              borderWidth: MASK, borderColor: dim, borderRadius: MASK + 12,
+            }} />
             <View pointerEvents="none" style={{ position: 'absolute', left: box.x - pad, top: box.y - pad, width: box.w + pad * 2, height: box.h + pad * 2, borderRadius: 12, borderWidth: 2, borderColor: t.primary }} />
           </> : <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: dim }} />}
           <View accessibilityViewIsModal style={{
