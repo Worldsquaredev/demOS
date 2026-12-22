@@ -49,8 +49,12 @@ export default function HelpPage() {
                     <summary className="cursor-pointer list-none font-semibold focus-ring rounded-md py-1 marker:hidden">
                       <span aria-hidden="true" className="mr-2 inline-block transition-transform group-open:rotate-90 motion-reduce:transition-none">›</span>{i.q}
                     </summary>
-                    <div className="mt-2 space-y-2 pl-5 text-muted-foreground">
-                      {i.a.map((p) => <p key={p}>{p}</p>)}
+                    <div className={`mt-2 pl-5 text-muted-foreground ${t.id === 'words' ? 'space-y-4' : 'space-y-2'}`}>
+                      {i.a.map((p) => {
+                        // Glossary lines read "Term: meaning" — the term in bold.
+                        const cut = t.id === 'words' ? p.indexOf(': ') : -1;
+                        return <p key={p}>{cut > 0 ? <><strong className="text-foreground">{p.slice(0, cut)}</strong>{p.slice(cut)}</> : p}</p>;
+                      })}
                     </div>
                   </details>
                 ))}

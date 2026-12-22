@@ -5,7 +5,7 @@
 import { helpFor } from '../vendor/core/help/content';
 import { resetTours } from '../tour';
 import React, { useEffect, useState } from 'react';
-import { Alert, Linking, Platform, Share, TouchableOpacity, View } from 'react-native';
+import { Alert, Linking, Platform, Share, Text, TouchableOpacity, View } from 'react-native';
 import {
   listDevices, lock, revokeDevice, type AccountStatus,
 } from '../node/account';
@@ -612,7 +612,13 @@ export function HelpScreen() {
             <Txt variant="p" style={{ marginBottom: 0, fontWeight: '600' }}>{`${expanded ? '\u25BE' : '\u25B8'} ${item.q}`}</Txt>
           </TouchableOpacity>
           {expanded && <View style={{ paddingLeft: 16, paddingBottom: 6 }}>
-            {item.a.map((para) => <Txt key={para} variant="p">{para}</Txt>)}
+            {item.a.map((para) => {
+              // Glossary lines read "Term: meaning" — the term in bold, with space between lines.
+              const cut = topic.id === 'words' ? para.indexOf(': ') : -1;
+              return cut > 0
+                ? <Txt key={para} variant="p" style={{ marginBottom: 16 }}><Text style={{ fontWeight: '700' }}>{para.slice(0, cut)}</Text>{para.slice(cut)}</Txt>
+                : <Txt key={para} variant="p">{para}</Txt>;
+            })}
           </View>}
         </View>;
       })}
