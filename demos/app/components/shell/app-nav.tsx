@@ -80,7 +80,7 @@ function NavGroup({ title, items, pathname, collapsed = false }: { title?: strin
  *  category colours; each opens the History page filtered to it. Collapsed,
  *  the number sits under its icon. */
 function SectionLabel({ children, ...rest }: { children: React.ReactNode } & React.HTMLAttributes<HTMLParagraphElement>) {
-  return <p {...rest} className="flex h-10 items-center px-3 text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">{children}</p>;
+  return <p {...rest} className="flex h-10 items-center px-3 font-display text-xs font-extrabold uppercase tracking-[0.14em] text-foreground">{children}</p>;
 }
 
 function HistoryGroup({ collapsed }: { pathname: string; collapsed: boolean }) {
