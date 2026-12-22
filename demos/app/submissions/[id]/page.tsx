@@ -7,8 +7,6 @@ import { submissionStorage } from '@/lib/hybrid-storage-submission';
 import { communitySubmissionStorage } from '@/lib/community-delivery-service';
 import { CommunitySubmissionDetail } from '@/components/submissions/community-submission-detail';
 import { SubmissionDetail } from '@/components/submissions/submission-detail';
-import { SubmissionActivity } from '@/components/submissions/submission-activity';
-import { SubmissionComments } from '@/components/submissions/submission-comments';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 export async function generateMetadata({
@@ -83,27 +81,6 @@ export default async function SubmissionPage({
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Discussion</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <SubmissionComments
-                submissionId={id}
-              />
-            </CardContent>
-          </Card>
-        </div>
-
-        <div className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>Activity</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <SubmissionActivity submissionId={id} />
-            </CardContent>
-          </Card>
         </div>
       </div>
     </div>
