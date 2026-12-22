@@ -13,7 +13,6 @@ import { GuideHint } from "@/components/guidance/guide-hint";
 import { Tour } from "@/components/guidance/tour";
 import { CommunityHeader } from "@/components/community/community-header";
 import { CommunitySwitcher } from "@/components/community/community-switcher";
-import { Spotlight } from "@/components/community/spotlight";
 import { PollsFeed } from "@/components/community/global-polls";
 import { UpdateBanner } from "@/components/update-banner";
 import { WhatsNewPill } from "@/components/whats-new-pill";
@@ -115,7 +114,7 @@ export default function Dashboard() {
   const items = activity?.items ?? [];
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-5 sm:px-6 lg:py-8">
+    <div className="mx-auto max-w-3xl px-4 py-5 sm:px-6 lg:py-8">
       <Tour id="home" enabled={status === "authenticated"} />
       <h1 className="sr-only">Home</h1>
       <UpdateBanner />
@@ -130,7 +129,7 @@ export default function Dashboard() {
       {!loadingCommunities && mine.length === 0 ? (
         <NoCommunityYet />
       ) : (
-        <div className="mx-auto max-w-3xl">
+        <div>
           <div className="space-y-5">
             <Card className="p-4">
               {community ? (
@@ -148,15 +147,6 @@ export default function Dashboard() {
                 <Skeleton className="h-14 w-full rounded-xl" />
               )}
             </Card>
-
-            {community &&
-              (community.proposals.length ? (
-                <Spotlight community={community} />
-              ) : (
-                <p className="rounded-2xl border border-dashed p-4 text-sm text-muted-foreground">
-                  No proposals yet. <Link href={`/proposals/new?communityId=${community.id}`} className="font-semibold text-link underline">Share the first one</Link>.
-                </p>
-              ))}
 
             {/* One Activity list (owner, 2026-12-21): meetings, votes and news
                 together, in the order both apps share (lib/core/feed/rank.ts). */}

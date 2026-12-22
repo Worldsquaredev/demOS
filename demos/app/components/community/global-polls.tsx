@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useSession } from 'next-auth/react';
 import { Activity, BarChart3, CalendarDays, ChevronDown, FileText, Users, X } from 'lucide-react';
 import { SectionHeader } from '@/components/ds/section-header';
 import Link from 'next/link';
@@ -145,6 +146,24 @@ export function PollsFeed({
     })),
   });
   const meetings = meetingQueries.flatMap((q) => (q.data ?? []) as FeedMeeting[]);
+  // New proposals by other members of your groups, as news (the phone does
+  // the same); the proposal Spotlight on Home is folded into this list.
+  const { data: session } = useSession();
+  const myId = (session?.user as { id?: string } | undefined)?.id;
+  const proposalQueries = useQueries({
+    queries: communityIds.filter((cid) => cid !== 'global').map((cid) => ({
+      queryKey: ['feed-proposals', cid],
+      queryFn: async () => {
+        const res = await fetch(`/api/communities/${cid}`);
+        if (!res.ok) return [] as Array<{ id: string; title: string; authorId?: string; updatedAt?: string; createdAt?: string; communityId: string }>;
+        return (((await res.json()).proposals ?? []) as Array<{ id: string; title: string; authorId?: string; updatedAt?: string; createdAt?: string }>)
+          .map((p) => ({ ...p, communityId: cid }));
+      },
+    })),
+  });
+  const proposalUpdates: FeedUpdate[] = proposalQueries.flatMap((q) => q.data ?? [])
+    .filter((p) => p.authorId !== myId)
+    .map((p) => ({ key: `proposal:${p.id}`, message: `New proposal: ${p.title}`, href: `/proposals/${p.id}`, communityId: p.communityId, at: p.updatedAt ?? p.createdAt ?? null }));
 
   const queryClient = useQueryClient();
   const proposeSuggestion = useMutation({
@@ -226,7 +245,7 @@ export function PollsFeed({
     suggestions,
     reviews,
     meetings,
-    updates,
+    updates: [...updates, ...(title === 'Activity' ? proposalUpdates : [])],
     affiliatedIds: mineIds,
     cap,
   });
