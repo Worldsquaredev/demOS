@@ -6,6 +6,7 @@
  * and invites in `invite` entries. Writes go through write.ts, so the
  * shared engine decides (e.g. 'invite-required' for private communities).
  */
+import { communityClosed } from '../../vendor/core/records/closed';
 import { bytesToHex, randomBytes } from '@noble/hashes/utils';
 import type { SignedObject } from '../../vendor/hybrid/storage/types';
 import { membersOf, effectiveRules, entryHead, placeOf, type PlaceStatus } from '../../vendor/core/records/views';
@@ -52,6 +53,10 @@ export interface CommunityDetail extends CommunitySummary {
   place: (PlaceStatus & { notice: string }) | null;
   /** null when the list is hidden (private community, not a member). */
   members: CommunityMember[] | null;
+  /** 'archived': read-only (owner, 2026-12-21). */
+  closed?: 'archived' | null;
+  /** The creator may delete the group while nobody else ever joined. */
+  canDelete?: boolean;
 }
 
 async function summarize(
@@ -106,7 +111,8 @@ export async function listCommunities(): Promise<CommunitySummary[]> {
     (await v.heads('membership')).map((m) => m.data?.communityId as string));
   const out: CommunitySummary[] = [];
   for (const c of all) {
-    if (!c.data?.id) continue;
+    // A deleted group is gone for everyone (owner, 2026-12-21).
+    if (!c.data?.id || c.data.closed === 'deleted') continue;
     const members = withMembers.has(c.data.id)
       ? await membersOf(v, c.data.id) : new Map<string, number>();
     const s = await summarize(c, members, my);
@@ -148,7 +154,7 @@ export async function getCommunity(id: string): Promise<CommunityDetail> {
     return { ...s, rules, members: list, place: place ? { ...place, notice: placeAdvisoryNotice(place.name) } : null };
   }
   const c = await v.head('community', id);
-  if (!c) throw new ApiError('not-found');
+  if (!c || c.data?.closed === 'deleted') throw new ApiError('not-found');
   const my = me();
   const members = await membersOf(v, id);
   const s = await summarize(c, members, my);
@@ -168,7 +174,10 @@ export async function getCommunity(id: string): Promise<CommunityDetail> {
   }
   const rules = await effectiveRules(v, id).catch(() => null);
   const place = await placeOf(v, id).catch(() => null);
-  return { ...s, rules, members: list, place: place ? { ...place, notice: placeAdvisoryNotice(place.name) } : null };
+  const closed = (await communityClosed(v, id).catch(() => null)) === 'archived' ? 'archived' as const : null;
+  const canDelete = !!my && c.data.ownerId === my &&
+    (await v.heads('membership', (m) => m.communityId === id && m.accountId !== my)).length === 0;
+  return { ...s, rules, members: list, place: place ? { ...place, notice: placeAdvisoryNotice(place.name) } : null, closed, canDelete };
 }
 
 /**

@@ -2,6 +2,7 @@ export type { ReplicaView, Verdict, RecordType } from './types';
 export { REJECTED_TYPES } from './types';
 export { validateRecord, createPendingQueue, RATE_LIMITS } from './engine';
 export { resolveHead } from './heads';
+export { communityClosed, recordCommunityId, type Closed } from './closed';
 export { removedReason, isRetiredGeoId, REMOVED_ACCOUNTS, REMOVED_RECORD_IDS, REMOVED_CIDS, REMOVAL_LIST_VERSION } from './removed';
 export {
   membersOf, isMember, roleOf, activeSeconds, firstPublishedAt,

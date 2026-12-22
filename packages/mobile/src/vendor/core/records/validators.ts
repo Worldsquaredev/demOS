@@ -215,6 +215,7 @@ const community: V = async (obj, view, ctx) => {
   const prev = await checkVersion(obj, view);
   if (prev && 'reason' in (prev as any)) return prev as Verdict;
   if (prev === undefined) {
+    if (d.closed !== undefined) return no('bad-closed');
     if (!str(d.name, 1, 120)) return no('bad-name');
     if (d.visibility !== 'public' && d.visibility !== 'private') return no('bad-visibility');
     if (d.ownerId !== d.authorId) return no('owner-mismatch');
@@ -226,6 +227,15 @@ const community: V = async (obj, view, ctx) => {
     }
   } else {
     const p = (prev as SignedObject<D>).data;
+    // Owner, 2026-12-21: a deleted group is final.
+    if (p.closed === 'deleted') return no('community-closed');
+    if (d.closed !== undefined) {
+      if (d.closed !== 'deleted') return no('bad-closed');
+      // Only the creator, and only while nobody else has ever joined.
+      if (d.authorId !== p.ownerId) return no('not-owner');
+      const others = await view.heads('membership', (m) => m.communityId === d.id && m.accountId !== p.ownerId);
+      if (others.length > 0) return no('has-members', true);
+    }
     if (d.ownerId !== p.ownerId) return no('owner-immutable');
     if (d.visibility !== p.visibility) return no('visibility-immutable');
     if (JSON.stringify(d.geo) !== JSON.stringify(p.geo)) return no('geo-immutable');

@@ -24,6 +24,7 @@ import { RolesSection, PinnedStrip } from '@/components/community/roles-section'
 import { useCommunity, useCommunityDocuments, useCommunityEvents } from '@/components/community/use-community';
 import { useMutedCommunities } from '@/components/shell/use-workspace-data';
 import { PlaceStatus } from '@/components/community/place-status';
+import { GroupClosing } from '@/components/community/group-closing';
 import { InviteSection } from '@/components/community/invite-section';
 import { Tour } from '@/components/guidance/tour';
 import { setCommunityMuted, setCurrentCommunity } from '@/lib/ui/local-prefs';
@@ -161,6 +162,9 @@ export default function CommunityDetailPage({ params }: { params: Promise<{ id: 
               joining={join.isPending}
             />
             {community.description && <p className="mt-3 text-sm text-muted-foreground">{community.description}</p>}
+            {community.closed === 'archived' && (
+              <p role="status" className="mt-3 rounded-2xl border p-3 text-sm"><strong>Archived.</strong> Members voted to archive this group. Everything stays readable; nothing new can be added.</p>
+            )}
             <div className="mt-3"><PlaceStatus communityId={id} place={community.place} isMember={isMember} /></div>
             {/* Per-community mute (ADR 020): a local-only setting on this
                 device; muted communities leave the activity feed. */}
@@ -203,7 +207,10 @@ export default function CommunityDetailPage({ params }: { params: Promise<{ id: 
               <TabsContent value="rules"><RulesSection community={community} /></TabsContent>
               <TabsContent value="settings">
                 {isMember && !isGlobal
-                  ? <InviteSection communityId={id} isPublic={community.visibility !== 'private'} />
+                  ? <>
+                      {community.closed !== 'archived' && <InviteSection communityId={id} isPublic={community.visibility !== 'private'} />}
+                      <GroupClosing communityId={id} isMember={isMember} canDelete={!!community.canDelete} archived={community.closed === 'archived'} />
+                    </>
                   : <p className="text-sm text-muted-foreground">{isGlobal ? 'Everyone is already in Global.' : 'Group settings are for members.'}</p>}
               </TabsContent>
             </div>

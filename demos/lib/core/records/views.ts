@@ -5,7 +5,7 @@
 import type { SignedObject } from '../../hybrid/storage/types';
 import type { ReplicaView } from './types';
 import { resolveHead } from './heads';
-import { resolveCommunityRules, evaluateBinaryDecision, placeClaim, PLACE_RULES, PLACE_ADJUSTABLE } from './rules';
+import { resolveCommunityRules, evaluateBinaryDecision, placeClaim, PLACE_RULES, PLACE_ADJUSTABLE, ruleChangeThreshold } from './rules';
 import { checkRulebook } from './guardrails';
 import type { CommunityRulebook, ResolvedCommunityRules } from './rules';
 import { logEntries, dropUnloggedRetractions, loggedRecordCids, dropUnloggedWith } from './logchain';
@@ -311,7 +311,7 @@ export async function effectiveRuleOverrides(
       forCount, againstCount, ballotsCast,
       eligibleCount,
       quorumPercent: snap?.quorumPercent ?? rules.quorumPercent,
-      approvalThreshold: (snap?.ruleChangeThresholdPercent ?? rules.ruleChangeThresholdPercent) / 100,
+      approvalThreshold: ruleChangeThreshold(p.data.ruleChange, snap?.ruleChangeThresholdPercent ?? rules.ruleChangeThresholdPercent) / 100,
     });
     if (!outcome.passed) continue;
     // Guardrails (ADR 067): a payload written before they existed, or by

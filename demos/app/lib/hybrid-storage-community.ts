@@ -70,13 +70,22 @@ async function withMembers(comm: any): Promise<Community> {
 
 export const communityStorage = {
   async getAll(): Promise<Community[]> {
-    const all = await heads('community');
+    // A deleted group is gone for everyone (owner, 2026-12-21).
+    const all = (await heads('community')).filter((c: any) => c.closed !== 'deleted');
     return [await globalCommunity(), ...(await Promise.all(all.map(withMembers)))];
   },
   async get(id: string): Promise<Community | null> {
     if (id === GLOBAL_COMMUNITY_ID) return globalCommunity();
     const c = (await heads('community')).find((c: any) => c.id === id);
-    return c ? withMembers(c) : null;
+    return c && c.closed !== 'deleted' ? withMembers(c) : null;
+  },
+  /** The creator deletes a group nobody else ever joined (owner,
+   *  2026-12-21); the engine refuses it otherwise ('has-members'). */
+  async remove(id: string) {
+    const existing = await serverView.head('community', id);
+    if (!existing || existing.data?.closed === 'deleted') return false;
+    await this.update(id, { closed: 'deleted' });
+    return true;
   },
   async put(id: string, community: Partial<Community>, previousCid?: string) {
     const { cid: _c, vectorClock: _v, timestamp: _t, memberIds, createdById, ...data } =

@@ -40,6 +40,15 @@ export async function leaveCommunity(communityId: string): Promise<void> {
   await writeRecord({ type: 'membership', id: `${communityId}|${accountId}`, communityId, accountId, status: 'left' }, { previousCid: previous?.cid });
 }
 
+/** The creator deletes a group nobody else ever joined (owner, 2026-12-21);
+ *  the engine refuses it otherwise ('has-members'). */
+export async function deleteCommunity(communityId: string): Promise<void> {
+  const { v } = await requireCommunityMember(communityId);
+  const previous = await v.head('community', communityId);
+  if (!previous) throw new ApiError('not-found');
+  await writeRecord({ ...previous.data, closed: 'deleted' }, { previousCid: previous.cid });
+}
+
 export async function updateCommunity(communityId: string, name: string, description: string): Promise<CommunityDetail> {
   const { v } = await requireCommunityMember(communityId);
   const previous = await v.head('community', communityId);

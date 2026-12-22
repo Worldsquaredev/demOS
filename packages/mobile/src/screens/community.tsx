@@ -431,6 +431,7 @@ export function CommunityScreen({ id }: { id: string }) {
         <StatusChip label={c.public ? 'Public' : 'Private'} tone={c.public ? 'neutral' : 'info'} />
       </View>
       {!!c.description && <Txt variant="p">{c.description}</Txt>}
+      {c.closed === 'archived' && <Callout tone="info" title="Archived">{'Members voted to archive this group. Everything stays readable; nothing new can be added.'}</Callout>}
       {!isGlobal && <PlaceStatus communityId={id} place={c.place} />}
       <Txt variant="note">
         {c.memberCount === null ? 'Member list not visible to non-members'

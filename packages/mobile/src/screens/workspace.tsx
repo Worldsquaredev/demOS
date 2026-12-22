@@ -8,7 +8,7 @@ import type { InviteState } from '../vendor/core/records/invite-link';
 import { myProfile, saveProfile, leaveCommunity, updateCommunity, communityInvites, setCommunityInvite,
   myRealName, setRealName, withdrawRealName, nicknameCollision,
   proposeRuleChange, communityResources, saveCommunityResource,
-  type CommunityResource, type ResourceKind, type RuleField, type ResourceInput } from '../node/api/workspace';
+  type CommunityResource, type ResourceKind, type RuleField, type ResourceInput, deleteCommunity } from '../node/api/workspace';
 import { getCommunity, describeRules, type CommunityDetail } from '../node/api';
 import { RULE_SPECS, GUARDRAIL_NOTE } from '../vendor/core/records/rules';
 import { Btn, Callout, Card, Empty, Field, Loading, Txt } from '../ui';
@@ -190,6 +190,12 @@ export function CommunitySettingsScreen({ communityId }: { communityId: string }
         'Your signed history is retained. You stop receiving future private keys. Rejoining a private community needs an active invitation.', [
           { text: 'Stay', style: 'cancel' }, { text: 'Leave', style: 'destructive', onPress: () => void act(async () => { await leaveCommunity(communityId); nav.setTab('communities'); }) },
         ])} />}
+      {/* Owner, 2026-12-21: the creator may delete a group nobody else ever joined. */}
+      {community.canDelete && <Btn label="Delete this group" variant="danger" disabled={busy} onPress={() => Alert.alert('Delete this group?',
+        'Nobody else has joined it, so you can delete it. It disappears for good, on every device.', [
+          { text: 'Keep it', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: () => void act(async () => { await deleteCommunity(communityId); nav.setTab('communities'); }) },
+        ])} />}
+      {member && !community.canDelete && !community.virtual && community.closed !== 'archived' && <Txt variant="note">{'To close a group that has other members, propose “Archive the group (read-only)” under the rules above. It needs at least two-thirds of the votes.'}</Txt>}
     </>}
   </View>;
 }
