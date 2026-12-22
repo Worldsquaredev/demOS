@@ -25,12 +25,18 @@ export default function HelpPage() {
   const topics = helpFor('desktop');
   return (
     <div className="mx-auto max-w-3xl space-y-6 px-4 py-6 sm:px-6 lg:py-10">
-      <PageHeader eyebrow="Help" title="Help & tips" description="Answers to the questions people ask most, in plain words. Choose a question to open the answer." />
+      <PageHeader title="Help & tips" />
 
-      <nav aria-label="Help topics" className="surface p-4">
-        <ul className="flex flex-wrap gap-2 text-sm">
-          {topics.map((t) => <li key={t.id}><a href={`#help-${t.id}`} className="rounded-full border px-3 py-1 font-medium hover:bg-accent focus-ring">{t.title}</a></li>)}
-        </ul>
+      <nav aria-labelledby="help-contents" className="surface p-5">
+        <h2 id="help-contents" className="font-display text-lg font-bold">Contents</h2>
+        <ol className="mt-3 list-decimal gap-x-8 pl-6 marker:text-muted-foreground sm:columns-2 [&>li]:mb-1.5 [&>li]:break-inside-avoid">
+          {topics.map((t) => (
+            <li key={t.id}>
+              <a href={`#help-${t.id}`} className="font-medium text-link underline-offset-4 hover:underline focus-ring rounded">{t.title}</a>
+              <span className="text-sm text-muted-foreground"> — {t.summary}</span>
+            </li>
+          ))}
+        </ol>
       </nav>
 
       <div className="grid gap-4">
