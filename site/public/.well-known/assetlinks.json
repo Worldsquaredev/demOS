@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "org.demos.mobile",
+      "sha256_cert_fingerprints": [
+        "EB:E6:A2:A9:0E:6D:9D:B6:79:A8:46:DD:99:DF:49:27:70:3D:B3:DA:AE:2C:EC:87:EC:00:5A:B7:3A:62:0A:35"
+      ]
+    }
+  }
+]
