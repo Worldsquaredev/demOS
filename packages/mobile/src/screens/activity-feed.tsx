@@ -312,6 +312,19 @@ export function ActivityFeed({ communityId, communityName, title }: {
               onSkip={() => skip(item)} />
           );
         }
+        if (item.type === 'meeting') {
+          const start = Date.parse(item.startsAt);
+          const now = Date.now();
+          const live = start <= now;
+          return (
+            <FeedRow key={item.key} title={item.title}
+              icon={<Icon name="clock" color={t.accentForeground} size={20} />}
+              meta={`${live ? 'Happening now' : `Meeting \u00b7 ${new Date(start).toLocaleString()}`} \u00b7 ${nameOf(item.communityId)}`}
+              chip={live ? <View style={{ marginTop: 6 }}><StatusChip label="Now" tone="warning" /></View> : undefined}
+              onPress={() => nav.navigate('community-resources', { communityId: item.communityId, kind: 'event' })}
+              onSkip={() => skip(item)} />
+          );
+        }
         if (item.type === 'proposal') {
           return (
             <FeedRow key={item.key} title={item.title}

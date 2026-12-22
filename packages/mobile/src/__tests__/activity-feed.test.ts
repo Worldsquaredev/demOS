@@ -193,3 +193,29 @@ it('scopes growth suggestions to the community feed', () => {
     suggestions: [suggestion], communityId: 'c2', cap: 20,
   }))).toEqual([]);
 });
+
+it('orders by relevance and urgency, the same rules as the desktop (core/feed/rank)', () => {
+  const now = Date.parse('2026-12-21T12:00:00Z');
+  const H = 3600_000;
+  const iso = (ms: number) => new Date(ms).toISOString();
+  const items = buildActivityFeed({
+    votes: [
+      { ...vote('later', iso(now - H)), endsAt: iso(now + 72 * H) },
+      { ...vote('soon', iso(now - 48 * H)), endsAt: iso(now + 2 * H) },
+      { ...vote('closed', iso(now - H)), endsAt: iso(now - 1) },
+      vote('g1', null, { kind: 'gpoll', communityId: 'global' }),
+      { ...vote('public-soon', iso(now), { communityId: 'not-mine' }), endsAt: iso(now + H) },
+    ],
+    meetings: [
+      { type: 'meeting', key: 'meeting:now', id: 'now', title: 'Now', communityId: 'c1', startsAt: iso(now - H), endsAt: iso(now + H), sortAt: iso(now - H) },
+      { type: 'meeting', key: 'meeting:tomorrow', id: 'tomorrow', title: 'Tomorrow', communityId: 'c1', startsAt: iso(now + 24 * H), endsAt: null, sortAt: iso(now + 24 * H) },
+    ],
+    events: [evt('comment', 'proposal', { id: 'p1' }, iso(now - 10 * 60_000))],
+    proposals: [], me: 'me', joinedIds: new Set(['c1']), now, cap: 20,
+  });
+  expect(keys(items)).toEqual([
+    'meeting:now', 'poll:soon', 'meeting:tomorrow', 'poll:later',
+    `act:comment:p1:${iso(now - 10 * 60_000)}`,
+    'poll:public-soon', 'gpoll:g1',
+  ]);
+});

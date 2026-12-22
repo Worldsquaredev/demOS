@@ -205,7 +205,8 @@ const TABS: { key: TabName; label: string; icon: IconName; tourTab: string }[] =
 
 /** A tab the "Getting around" tour can point at. */
 function TourTab({ id, children }: { id: string; children: React.ReactNode }) {
-  return <View style={{ flex: 1 }} {...useTourTarget(id)}>{children}</View>;
+  // minHeight: the tab inside is flex:1, which alone gives this wrapper no height to measure.
+  return <View style={{ flex: 1, minHeight: 48 }} {...useTourTarget(id)}>{children}</View>;
 }
 
 export function TabBar() {

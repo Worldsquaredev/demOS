@@ -23,7 +23,7 @@ import { createRelockGate } from './relock';
 import { syncKitServing } from './node/kit';
 import { maybeAutoUpdate } from './node/online-update';
 import { receiveInviteLink } from './node/invites';
-import { TourProvider } from './tour';
+import { TourProvider, TourStart } from './tour';
 import {
   getAccountStatus, lock, type AccountStatus,
 } from './node/account';
@@ -175,6 +175,8 @@ function Shell({ status, node, refresh, onBackup, backgroundError }: {
         {content}
       </FadeIn>
       <TabBar />
+      {/* The first tour waits until the backup prompt is answered. */}
+      <TourStart id="home" enabled={skipAck !== null && !blocking && nav.tab === 'home' && !nav.route} />
     </View>
   );
 }
