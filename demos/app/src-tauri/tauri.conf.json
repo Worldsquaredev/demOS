@@ -22,7 +22,7 @@
     "licenseFile": "../../../LICENSE",
     "copyright": "Copyright (C) 2025-2026 Josef Sellers and demOS contributors",
     "windows": {
-      "webviewInstallMode": { "type": "skip" },
+      "webviewInstallMode": { "type": "embedBootstrapper", "silent": true },
       "nsis": {
         "template": "./windows/installer.nsi",
         "installerHooks": "./windows/kit-hooks.nsh"

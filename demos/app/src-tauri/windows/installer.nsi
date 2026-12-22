@@ -636,8 +636,9 @@ Section WebView2
   ${If} $4 == ""
     ; Webview2 installation
     ;
-    ; Skip if updating
-    ${If} $UpdateMode <> 1
+    ; demOS (owner, 2026-12-21): also when updating, so a PC that never had
+    ; WebView2 is fixed by the next update instead of staying grey.
+    ${If} 1 = 1
       !if "${INSTALLWEBVIEW2MODE}" == "downloadBootstrapper"
         Delete "$TEMP\MicrosoftEdgeWebview2Setup.exe"
         DetailPrint "$(webview2Downloading)"
