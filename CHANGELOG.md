@@ -2,7 +2,7 @@
 
 Follow the development of demOS, explore new capabilities and learn about improvements that may affect you and your communities.
 
-## 0.1.9 (draft, not released)
+## 0.1.9 (26 December 2026)
 
 > Headline: External group links, offline helper nodes, and faster large votes
 > Summary: Groups can now share links to where they chat outside demOS once members agree, anyone can run a dedicated Linux or Raspberry Pi helper node (and share its setup package offline straight from the app), and large anonymous votes run faster and more reliably.
@@ -11,6 +11,7 @@ Follow the development of demOS, explore new capabilities and learn about improv
 > Highlight: **Faster, stronger network.** Large anonymous polls run faster, fresh devices sync cleanly, and a full security pass tightened validation and storage.
 > Notice: Before you update | Save an account backup through Settings.
 > Notice: Global community | The Global community never lists external communications links.
+> Record: https://github.com/Worldsquaredev/demOS-releases/releases/tag/v0.1.9-beta.12
 
 **Where we talk**
 
