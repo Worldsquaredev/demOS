@@ -207,6 +207,7 @@ it('a confirmed challenge vote keeps the outcome; an overturning one flips it', 
   await seal('p1|challenge-vote');
   const o = (await proposalOutcome(view, 'p1', NOW))!;
   expect(o.state).toBe('confirmed');
+  expect(o.unchallenged).toEqual({ state: 'adopted', closedAt: NOW - 8 * DAY });
   expect(o.text).toMatch(/^Confirmed .* · binding · 0 For, 2 Against$/);
 });
 

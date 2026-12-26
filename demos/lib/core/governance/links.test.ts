@@ -3,6 +3,8 @@ import {
   applyLinksChange, diffLinks, isLinksChange, isLinkUrl, linkLabel, normalizeLinkUrl,
 } from '../records/links';
 import { linksDecisionRules, resolveCommunityRules, NEW_COMMUNITY_RULES, PLACE_RULES } from '../records/rules';
+import { communityLinks } from './links';
+import * as outcomeModule from './outcome';
 
 const slack = { url: 'https://maple.slack.com' };
 const discord = { url: 'https://discord.gg/abc', label: 'Chat' };
@@ -64,5 +66,32 @@ describe('how link changes are decided', () => {
     expect(method(undefined)).toBe('consent');
     expect(method(PLACE_RULES, true)).toBe('consent');
     expect(method({ ...NEW_COMMUNITY_RULES, decisionMethod: 'majority' })).toBe('majority');
+  });
+});
+
+describe('challenged link changes', () => {
+  const first = 'https://a.example.org';
+  const second = 'https://b.example.org';
+  const read = (outcomes: Record<string, object>, changes: Record<string, object>) => {
+    const spy = jest.spyOn(outcomeModule, 'proposalOutcome')
+      .mockImplementation(async (_v, id) => outcomes[id] as any);
+    const heads = async () => Object.entries(changes)
+      .map(([id, linksChange]) => ({ data: { id, linksChange } }));
+    return communityLinks({ heads } as any, 'c1').finally(() => spy.mockRestore());
+  };
+
+  it('never applies a rejected change because its challenge failed', async () => {
+    const { links } = await read(
+      { p1: { state: 'confirmed', closedAt: 2, unchallenged: { state: 'not-adopted', closedAt: 1 } } },
+      { p1: { set: [{ url: first }] } });
+    expect(links).toEqual([]);
+  });
+
+  it('keeps an adoption at its own date, so a later change still wins', async () => {
+    const { links } = await read({
+      p1: { state: 'confirmed', closedAt: 3, unchallenged: { state: 'adopted', closedAt: 1 } },
+      p2: { state: 'adopted', closedAt: 2 },
+    }, { p1: { set: [{ url: first }] }, p2: { remove: [first], set: [{ url: second }] } });
+    expect(links).toEqual([{ url: second }]);
   });
 });

@@ -27,12 +27,11 @@ export async function communityLinks(
     if (!isLinksChange(p.data.linksChange)) continue;
     const o = await proposalOutcome(view, p.data.id, now);
     if (!o) continue;
-    // A challenged decision stands until the challenge vote overturns it.
-    const stands = o.state === 'adopted' || o.state === 'confirmed' ||
-      o.state === 'kept-after-review' ||
-      (o.state === 'challenged' && o.text.startsWith('Adopted'));
-    if (stands) {
-      adopted.push({ at: o.closedAt ?? 0, id: p.data.id, change: p.data.linksChange });
+    // A challenge does not move an adoption unless its vote overturns it.
+    const decided = o.unchallenged ?? o;
+    if (o.state !== 'overturned' &&
+        (decided.state === 'adopted' || decided.state === 'kept-after-review')) {
+      adopted.push({ at: decided.closedAt ?? 0, id: p.data.id, change: p.data.linksChange });
     } else if (p.data.status !== 'archived' &&
         (o.state === 'responding' || o.state === 'objection-vote' || o.state === 'voting')) {
       pending.push({ proposalId: p.data.id, title: p.data.title });

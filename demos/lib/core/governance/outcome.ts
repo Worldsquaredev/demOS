@@ -30,6 +30,8 @@ export interface ProposalOutcome {
   responded?: { n: number; of: number };
   counts?: { for: number; against: number; ballots: number };
   objectionCount?: number;
+  /** The decision as it stood before a challenge. */
+  unchallenged?: { state: 'adopted' | 'not-adopted'; closedAt?: number };
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
@@ -193,6 +195,7 @@ export async function proposalOutcome(
   const challenge = await view.head('challenge', `${proposalId}|challenge`);
   const challengePoll = challengeVotes[0];
   if (challenge && base && (base.state === 'adopted' || base.state === 'not-adopted')) {
+    base = { ...base, unchallenged: { state: base.state, closedAt: base.closedAt } };
     if (challengePoll && await isClosed(challengePoll)) {
       const tally = await stageTally(view, challengePoll, now);
       if (!tally.pending) {
