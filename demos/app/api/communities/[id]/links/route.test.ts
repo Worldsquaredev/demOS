@@ -36,11 +36,15 @@ async function community(id: string, rules?: object, visibility: 'public' | 'pri
   }
 }
 
-function propose(id: string, body: unknown, who: TestAccount = owner) {
+function postLinks(id: string, init: RequestInit, who: TestAccount = owner) {
   asAccount(who);
   jest.mocked(getServerSession).mockResolvedValue(sessionFor(who) as any);
-  return POST(new Request('https://example.test', { method: 'POST', body: JSON.stringify(body) }),
+  return POST(new Request('https://example.test', { method: 'POST', ...init }),
     { params: Promise.resolve({ id }) });
+}
+
+function propose(id: string, body: unknown, who: TestAccount = owner) {
+  return postLinks(id, { body: JSON.stringify(body) }, who);
 }
 
 describe.each([
@@ -108,6 +112,33 @@ describe('who can propose, and what', () => {
     ['removing a link that is not there', { remove: [SLACK] }],
   ])('refuses %s', async (_label, body) => {
     expect((await propose('links-guard', body)).status).toBe(400);
+  });
+
+  it('rejects a declared body over 16 KiB before reading it', async () => {
+    const res = await postLinks('links-guard', {
+      headers: { 'Content-Length': String(16 * 1024 + 1) }, body: '{',
+    });
+    expect(res.status).toBe(413);
+  });
+
+  it('rejects streamed bytes over 16 KiB without a Content-Length', async () => {
+    const cancel = jest.fn();
+    const body = new ReadableStream({
+      start(controller) {
+        controller.enqueue(new Uint8Array(16 * 1024));
+        controller.enqueue(new Uint8Array(1));
+      },
+      cancel() { cancel(); },
+    });
+    const init = { body, duplex: 'half' };
+    expect((await postLinks('links-guard', init)).status).toBe(413);
+    expect(cancel).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects malformed JSON', async () => {
+    const res = await postLinks('links-guard', { body: '{' });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: 'Malformed body' });
   });
 
   it('is enforced by the engine, not only the route', async () => {

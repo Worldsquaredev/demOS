@@ -163,7 +163,10 @@ async function runFetchKit(
   const kitDir = `${root}kit/`;
   await FileSystem.makeDirectoryAsync(kitDir, { intermediates: true }).catch(() => {});
 
-  const manifestRes = await fetchWithDeadline(`${base}/api/kit/manifest`, {}, 10_000).catch(() => null);
+  const manifestUrl = `${base}/api/kit/manifest`;
+  const fetchManifest = (url: string) => fetchWithDeadline(url, {}, 10_000).catch(() => null);
+  let manifestRes = await fetchManifest(`${manifestUrl}?full=1`);
+  if (manifestRes?.status === 404) manifestRes = await fetchManifest(manifestUrl);
   if (!manifestRes) return { ok: false, reason: 'manifest-unreachable', packages: [] };
   if (manifestRes.status === 404) return { ok: false, reason: 'no-kit', packages: [] };
   if (!manifestRes.ok) return { ok: false, reason: 'manifest-unreachable', packages: [] };

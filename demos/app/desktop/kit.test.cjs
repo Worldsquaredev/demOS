@@ -68,6 +68,73 @@ test('a staged helper-only kit serves the verified archive; modified bytes are h
   assert.equal(kitResponse(request, 'package', dataDir).status, 404);
 });
 
+test('a staged mixed kit serves the legacy and full manifests and authorizes the helper', async t => {
+  const f = fixture();
+  t.after(() => fs.rmSync(f.dir, { recursive: true, force: true }));
+  const helper = path.join(f.dir, 'helper.tar.gz');
+  fs.writeFileSync(helper, 'helper archive fixture');
+  const out = path.join(f.dir, 'kit');
+  await bundleInto(f, out, { windows: f.win, helper });
+  const runtimeDir = path.join(f.dir, 'install', 'runtime');
+  const dataDir = path.join(f.dir, 'data');
+  const stage = () => stageKit({ target: runtimeDir, kitDir: out, publicDir: f.pub, keysDir: f.keyDir, includeDevKeys: true, log: () => {} });
+  stage();
+  const status = await prepareKit({ runtimeDir, dataDir });
+  assert.ok(status.packages.some(p => p.platform === 'linux-helper' && p.servable));
+  const response = (query, kind) => kitResponse(new Request(`http://localhost/api/kit/${kind}${query}`), kind, dataDir);
+  const legacy = await response('', 'manifest').json();
+  const full = await response('?full=1', 'manifest').json();
+  assert.equal(rm.verifyManifest(legacy, [f.kp.publicKey]).ok, true);
+  assert.equal(rm.verifyManifest(full, [f.kp.publicKey]).ok, true);
+  assert.deepEqual(legacy.packages.map(p => p.platform), ['windows-x64']);
+  assert.deepEqual(full.packages.map(p => p.platform), ['windows-x64', 'linux-helper']);
+  assert.equal(await response('?platform=linux-helper', 'package').text(), 'helper archive fixture');
+  fs.appendFileSync(path.join(out, 'demos-linux-helper.tar.gz'), 'x');
+  assert.throws(stage, /demos-linux-helper\.tar\.gz: size-mismatch/);
+});
+
+test('a helper-only bootstrap kit does not hide installers fetched from a legacy peer', async t => {
+  const f = fixture();
+  t.after(() => fs.rmSync(f.dir, { recursive: true, force: true }));
+  const helper = path.join(f.dir, 'helper.tar.gz');
+  fs.writeFileSync(helper, 'helper archive fixture');
+  const out = path.join(f.dir, 'bootstrap');
+  await bundleInto(f, out, { helper, releaseId: 'bootstrap' });
+  const runtimeDir = path.join(f.dir, 'install', 'runtime');
+  const dataDir = path.join(f.dir, 'data');
+  stageKit({ target: runtimeDir, kitDir: out, publicDir: f.pub, keysDir: f.keyDir, includeDevKeys: true, log: () => {} });
+  const kitDir = path.join(dataDir, 'kit');
+  const incoming = path.join(kitDir, 'incoming');
+  const installers = await bundleInto(f, incoming, { windows: f.win, apk: f.apk, releaseId: 'legacy-peer' });
+  for (const { file } of installers.packages) {
+    fs.renameSync(path.join(incoming, file), path.join(kitDir, file));
+  }
+  const fullPath = path.join(kitDir, 'manifest-full.json');
+  fs.copyFileSync(path.join(out, 'manifest.json'), fullPath);
+
+  await prepareKit({ runtimeDir, dataDir });
+
+  const legacy = JSON.parse(fs.readFileSync(path.join(kitDir, 'manifest.json'), 'utf8'));
+  assert.deepEqual(legacy, installers);
+  assert.deepEqual(legacy.packages.map(p => p.platform), ['windows-x64', 'android-apk']);
+  assert.equal(fs.existsSync(fullPath), false);
+  const response = kitResponse(new Request('http://localhost/api/kit/manifest?full=1'), 'manifest', dataDir);
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), legacy);
+
+  const helperRequest = new Request('http://localhost/api/kit/package?platform=linux-helper');
+  const download = kitResponse(helperRequest, 'package', dataDir);
+  assert.equal(download.status, 200);
+  assert.equal(await download.text(), 'helper archive fixture');
+
+  for (const dir of [path.join(runtimeDir, 'kit'), kitDir]) {
+    fs.appendFileSync(path.join(dir, 'demos-linux-helper.tar.gz'), 'x');
+  }
+  await prepareKit({ runtimeDir, dataDir });
+  assert.equal(fs.existsSync(path.join(kitDir, 'manifest-helper.json')), false);
+  assert.equal(kitResponse(helperRequest, 'package', dataDir).status, 404);
+});
+
 test('hashFileAsync matches hashFile on a multi-MB file', async () => {
   const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'demos-hash-')), 'big.bin');
   fs.writeFileSync(f, Buffer.alloc(5 * 1024 * 1024, 3));

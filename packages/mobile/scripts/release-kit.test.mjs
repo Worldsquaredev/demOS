@@ -61,6 +61,9 @@ test('stages the verified helper with the Windows installer in Android assets', 
   assert.equal(entry.version, '0.2.0');
   assert.equal(rm.verifyPackageFile(entry, path.join(assets, 'demos-linux-helper.tar.gz')).ok, true);
   assert.equal(fs.existsSync(path.join(assets, 'demos-android.apk')), false);
+  const read = (name) => JSON.parse(fs.readFileSync(path.join(assets, name), 'utf8'));
+  assert.deepEqual(read('manifest.json').packages.map(p => p.platform), ['windows-x64']);
+  assert.deepEqual(read('manifest-full.json'), manifest);
 });
 
 test('signerNotice: development / release / unknown', async () => {

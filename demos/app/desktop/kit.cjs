@@ -20,7 +20,9 @@ const KIT_FILES = {
   'android-apk': 'demos-android.apk',
   'linux-helper': 'demos-linux-helper.tar.gz',
 };
-const MANIFEST_NAMES = ['manifest.json', 'demos-manifest.json'];
+const FULL_MANIFEST_NAME = 'manifest-full.json';
+const HELPER_MANIFEST_NAME = 'manifest-helper.json';
+const MANIFEST_NAMES = ['manifest.json', 'demos-manifest.json', FULL_MANIFEST_NAME];
 
 /** Development builds, tests and lab builds (DEMOS_ACCEPT_DEV_KITS=1) may
  *  trust non-release keys; an installed release never does. */
@@ -56,7 +58,7 @@ function loadManifests(dirs, trusted) {
       const f = path.join(dir, name);
       if (!fs.existsSync(f)) continue;
       const res = rm.verifyManifest(fs.readFileSync(f, 'utf8'), trusted.map((k) => k.publicKey));
-      out.push({ file: f, ...res });
+      out.push({ file: f, full: name === FULL_MANIFEST_NAME, ...res });
     }
   }
   return out;
@@ -69,7 +71,7 @@ async function matchEntry(manifests, platform, file) {
   for (const m of manifests) {
     if (!m.ok) continue;
     const e = m.manifest.packages.find((p) => p.platform === platform);
-    if (e && e.sha256 === sha256 && e.size === size) return { entry: e, manifest: m.manifest };
+    if (e && e.sha256 === sha256 && e.size === size) return { entry: e, manifest: m.manifest, file: m.file };
   }
   return null;
 }
@@ -87,6 +89,7 @@ async function prepareKit({ runtimeDir, installDir = path.dirname(runtimeDir), d
   // `incoming` holds manifests fetched+verified from peers by kit-fetch.cjs;
   // they are re-verified here like any other before a file turns servable.
   const manifests = loadManifests([bundled, adopt, path.join(kitDir, 'incoming')], trusted);
+  const helperManifests = [...manifests.filter((m) => m.full), ...manifests.filter((m) => !m.full)];
 
   const candidates = {
     'windows-x64': [path.join(bundled, KIT_FILES['windows-x64']), path.join(adopt, KIT_FILES['windows-x64'])],
@@ -99,15 +102,17 @@ async function prepareKit({ runtimeDir, installDir = path.dirname(runtimeDir), d
   };
 
   const packages = [];
+  let helperManifest;
   for (const platform of Object.keys(KIT_FILES)) {
+    const sources = platform === 'linux-helper' ? helperManifests : manifests;
     const dest = path.join(kitDir, KIT_FILES[platform]);
-    let match = await matchEntry(manifests, platform, dest);
+    let match = await matchEntry(sources, platform, dest);
     let source = match ? 'kept' : null;
     const present = candidates[platform].filter((c) => fs.existsSync(c));
     // Highest verified version wins; on a tie keep what is already in place.
     let best = null;
     for (const c of present) {
-      const m = await matchEntry(manifests, platform, c);
+      const m = await matchEntry(sources, platform, c);
       if (m && (!best || rm.semverNewer(m.entry.version, best.m.entry.version))) best = { c, m };
     }
     if (best && (!match || rm.semverNewer(best.m.entry.version, match.entry.version))) {
@@ -122,6 +127,7 @@ async function prepareKit({ runtimeDir, installDir = path.dirname(runtimeDir), d
       }
     }
     if (!fs.existsSync(dest)) continue;
+    if (platform === 'linux-helper') helperManifest = match?.file;
     const signer = match ? trusted.find((k) => k.publicKey === match.manifest.signature.publicKey) : null;
     packages.push({
       platform,
@@ -131,8 +137,26 @@ async function prepareKit({ runtimeDir, installDir = path.dirname(runtimeDir), d
       ...(source && source !== 'kept' ? { adoptedFrom: source } : {}),
     });
   }
-  const verified = manifests.find((m) => m.ok);
-  if (verified) fs.copyFileSync(verified.file, path.join(kitDir, 'manifest.json'));
+  const legacy = manifests.filter((m) => m.ok && !m.full);
+  const verified = legacy.find((m) => m.manifest.packages.every((p) => p.platform !== 'linux-helper'))
+    ?? legacy.find((m) => m.manifest.packages.length === 1);
+  const full = helperManifest
+    ? manifests.find((m) => m.file === helperManifest)
+    : manifests.find((m) => m.ok && m.full);
+  const coversLegacy = full && (!verified || verified.manifest.packages.every(
+    (p) => full.manifest.packages.some((entry) => entry.platform === p.platform),
+  ));
+  const fullFile = coversLegacy && full.file !== verified?.file ? full.file : undefined;
+  const helperFile = helperManifest !== verified?.file && helperManifest !== fullFile ? helperManifest : undefined;
+  for (const [name, file] of [
+    ['manifest.json', verified?.file],
+    [FULL_MANIFEST_NAME, fullFile],
+    [HELPER_MANIFEST_NAME, helperFile],
+  ]) {
+    const dest = path.join(kitDir, name);
+    if (file) fs.copyFileSync(file, dest);
+    else fs.rmSync(dest, { force: true });
+  }
   for (const dir of [bundled, adopt]) {
     const n = path.join(dir, 'NOTICE.txt');
     if (fs.existsSync(n)) { fs.copyFileSync(n, path.join(kitDir, 'NOTICE.txt')); break; }
@@ -153,4 +177,4 @@ async function prepareKit({ runtimeDir, installDir = path.dirname(runtimeDir), d
   return status;
 }
 
-module.exports = { prepareKit, loadTrustedKeys, acceptDevKits, KIT_FILES };
+module.exports = { prepareKit, loadTrustedKeys, acceptDevKits, KIT_FILES, HELPER_MANIFEST_NAME };

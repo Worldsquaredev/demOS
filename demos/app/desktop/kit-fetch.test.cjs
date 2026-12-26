@@ -24,22 +24,26 @@ function sign(overrides = {}) {
   return { kp, manifest };
 }
 
-function fixture(t, { manifest, files = {} }) {
+function fixture(t, { manifest, fullManifest, rejectFullQuery = false, files = {} }) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'demos-kit-fetch-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const keysDir = path.join(dir, 'keys');
   const dataDir = path.join(dir, 'data');
   fs.mkdirSync(keysDir, { recursive: true });
   fs.mkdirSync(dataDir, { recursive: true });
+  const requests = [];
   const server = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://x');
-    if (url.pathname === '/api/kit/manifest' && manifest) {
+    requests.push(req.url);
+    const full = url.searchParams.get('full') === '1';
+    if (url.pathname === '/api/kit/manifest' && (full ? !rejectFullQuery && (fullManifest || manifest) : manifest)) {
       res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify(manifest));
+      res.end(JSON.stringify(full && fullManifest ? fullManifest : manifest));
       return;
     }
     if (url.pathname === '/api/kit/package') {
-      const name = { 'windows-x64': 'demos-windows-setup.exe', 'android-apk': 'demos-android.apk' }[url.searchParams.get('platform')];
+      const name = { 'windows-x64': 'demos-windows-setup.exe', 'android-apk': 'demos-android.apk',
+        'linux-helper': 'demos-linux-helper.tar.gz' }[url.searchParams.get('platform')];
       if (name && files[name] !== undefined) {
         res.writeHead(200, { 'Content-Type': 'application/octet-stream' });
         res.end(files[name]);
@@ -50,7 +54,7 @@ function fixture(t, { manifest, files = {} }) {
     res.end('{"error":"no-kit"}');
   });
   return new Promise((resolve) => server.listen(0, '127.0.0.1', () =>
-    resolve({ dir, keysDir, dataDir, server, origin: `http://127.0.0.1:${server.address().port}` })));
+    resolve({ dir, keysDir, dataDir, server, requests, origin: `http://127.0.0.1:${server.address().port}` })));
 }
 const close = (server) => new Promise((r) => { server.closeAllConnections(); server.close(r); });
 
@@ -60,11 +64,12 @@ test('happy path: verifies, stores package + manifest, reports development signe
     platform: 'windows-x64', version: '0.1.0', file: 'demos-windows-setup.exe',
     size: bytes.length, sha256: require('node:crypto').createHash('sha256').update(bytes).digest('hex'),
   }] });
-  const f = await fixture(t, { manifest, files: { 'demos-windows-setup.exe': bytes } });
+  const f = await fixture(t, { manifest, rejectFullQuery: true, files: { 'demos-windows-setup.exe': bytes } });
   fs.writeFileSync(path.join(f.keysDir, 'peer.pub'), `${kp.publicKey}\n`);
   try {
     const res = await fetchKit({ origin: f.origin, dataDir: f.dataDir, keysDir: f.keysDir });
     assert.equal(res.ok, true);
+    assert.deepEqual(f.requests.slice(0, 2), ['/api/kit/manifest?full=1', '/api/kit/manifest']);
     assert.equal(res.releaseId, 'peer-kit-1');
     assert.equal(res.signer, 'development');
     assert.match(res.notice, /M9/);
@@ -72,6 +77,39 @@ test('happy path: verifies, stores package + manifest, reports development signe
     const kit = path.join(f.dataDir, 'kit');
     assert.deepEqual(fs.readFileSync(path.join(kit, 'demos-windows-setup.exe')), bytes);
     assert.equal(JSON.parse(fs.readFileSync(path.join(kit, 'incoming', 'manifest.json'), 'utf8')).releaseId, 'peer-kit-1');
+  } finally { await close(f.server); }
+});
+
+test('receives a mixed kit and preserves both independently verified manifests', async t => {
+  const { kp, manifest } = sign();
+  const helper = Buffer.from('helper archive');
+  const fullManifest = rm.signManifest({
+    ...manifest,
+    packages: [...manifest.packages, {
+      platform: 'linux-helper', version: '0.2.0', file: 'demos-linux-helper.tar.gz',
+      size: helper.length, sha256: require('node:crypto').createHash('sha256').update(helper).digest('hex'),
+    }],
+  }, kp.privateKey);
+  const f = await fixture(t, { manifest, fullManifest, files: { 'demos-linux-helper.tar.gz': helper } });
+  fs.writeFileSync(path.join(f.keysDir, 'peer.pub'), `${kp.publicKey}\n`);
+  try {
+    const result = await fetchKit({ origin: f.origin, dataDir: f.dataDir, keysDir: f.keysDir, platforms: ['linux-helper'] });
+    assert.equal(result.ok, true);
+    assert.deepEqual(f.requests, ['/api/kit/manifest?full=1', '/api/kit/package?platform=linux-helper', '/api/kit/manifest']);
+    const incoming = path.join(f.dataDir, 'kit', 'incoming');
+    const read = (name) => JSON.parse(fs.readFileSync(path.join(incoming, name), 'utf8'));
+    assert.deepEqual(read('manifest.json'), manifest);
+    assert.deepEqual(read('manifest-full.json'), fullManifest);
+    const runtimeDir = path.join(f.dir, 'runtime');
+    const bundled = path.join(runtimeDir, 'kit');
+    fs.mkdirSync(bundled, { recursive: true });
+    fs.cpSync(f.keysDir, path.join(runtimeDir, 'release-keys'), { recursive: true });
+    const helperOnly = rm.signManifest({ ...manifest, packages: [fullManifest.packages[1]] }, kp.privateKey);
+    fs.writeFileSync(path.join(bundled, 'manifest.json'), JSON.stringify(helperOnly));
+    await require('./kit.cjs').prepareKit({ runtimeDir, dataDir: f.dataDir });
+    const readServed = (name) => JSON.parse(fs.readFileSync(path.join(f.dataDir, 'kit', name), 'utf8'));
+    assert.deepEqual(readServed('manifest.json'), manifest);
+    assert.deepEqual(readServed('manifest-full.json'), fullManifest);
   } finally { await close(f.server); }
 });
 

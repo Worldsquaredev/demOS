@@ -39,15 +39,29 @@ function stageKit({ target, kitDir, publicDir, keysDir, includeDevKeys = false, 
     log('Share kit: DEMOS_KIT_DIR not set — no packages bundled (NOTICE.txt only).');
     return { packages: [] };
   }
-  const res = rm.verifyManifest(fs.readFileSync(path.join(kitDir, 'manifest.json'), 'utf8'), trusted);
-  if (!res.ok) throw new Error(`Share kit manifest rejected: ${res.reason}`);
-  for (const entry of res.manifest.packages) {
-    const src = path.join(kitDir, entry.file);
-    const check = fs.existsSync(src) ? rm.verifyPackageFile(entry, src) : { ok: false, reason: 'missing-file' };
-    if (!check.ok) throw new Error(`Share kit ${entry.file}: ${check.reason}`);
-    fs.copyFileSync(src, path.join(kit, entry.file));
+  const names = ['manifest.json', 'manifest-full.json'];
+  const verifiedFiles = new Map();
+  let res;
+  for (const name of names) {
+    const file = path.join(kitDir, name);
+    if (name === 'manifest-full.json' && !fs.existsSync(file)) continue;
+    res = rm.verifyManifest(fs.readFileSync(file, 'utf8'), trusted);
+    if (!res.ok) throw new Error(`Share kit manifest rejected: ${res.reason}`);
+    for (const entry of res.manifest.packages) {
+      let digest = verifiedFiles.get(entry.file);
+      const src = path.join(kitDir, entry.file);
+      if (!digest && fs.existsSync(src)) {
+        digest = rm.hashFile(src);
+        verifiedFiles.set(entry.file, digest);
+      }
+      if (!digest || digest.size !== entry.size || digest.sha256 !== entry.sha256) {
+        const reason = !digest ? 'missing-file' : digest.size !== entry.size ? 'size-mismatch' : 'sha256-mismatch';
+        throw new Error(`Share kit ${entry.file}: ${reason}`);
+      }
+    }
+    fs.copyFileSync(file, path.join(kit, name));
   }
-  fs.copyFileSync(path.join(kitDir, 'manifest.json'), path.join(kit, 'manifest.json'));
+  for (const name of verifiedFiles.keys()) fs.copyFileSync(path.join(kitDir, name), path.join(kit, name));
   if (fs.existsSync(path.join(kitDir, 'NOTICE.txt'))) fs.copyFileSync(path.join(kitDir, 'NOTICE.txt'), path.join(kit, 'NOTICE.txt'));
   const dev = !releaseKeys.includes(res.manifest.signature.publicKey);
   log(`Share kit staged: ${res.releaseId} (${res.manifest.packages.map((p) => p.file).join(', ')})${dev ? ` — ${rm.DEV_SIGNATURE_NOTICE}` : ''}`);

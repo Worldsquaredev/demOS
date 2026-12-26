@@ -227,13 +227,24 @@ export function bundle({ windows, apk, helper, windowsVersion, apkVersion, helpe
     if (!packages.some((p) => p.platform === platform)) fs.rmSync(path.join(out, file), { force: true });
   }
   const at = builtAt || new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
-  const manifest = rm.signManifest({
+  const unsigned = {
     manifestVersion: 1,
     releaseId: releaseId || `dev-${at.replace(/[^0-9]/g, '').slice(0, 14)}`,
     builtAt: at,
     packages,
-  }, key.privateKey);
-  writeJson(path.join(out, 'manifest.json'), manifest);
+  };
+  const manifest = rm.signManifest(unsigned, key.privateKey);
+  const fullPath = path.join(out, 'manifest-full.json');
+  if (helper && (windows || apk)) {
+    const legacy = rm.signManifest({
+      ...unsigned, packages: packages.filter((p) => p.platform !== 'linux-helper'),
+    }, key.privateKey);
+    writeJson(path.join(out, 'manifest.json'), legacy);
+    writeJson(fullPath, manifest);
+  } else {
+    writeJson(path.join(out, 'manifest.json'), manifest);
+    fs.rmSync(fullPath, { force: true });
+  }
   fs.writeFileSync(path.join(out, 'NOTICE.txt'), notice ?? buildNotice());
   return manifest;
 }

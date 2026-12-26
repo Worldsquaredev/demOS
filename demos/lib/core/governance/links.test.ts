@@ -5,6 +5,7 @@ import {
 import { linksDecisionRules, resolveCommunityRules, NEW_COMMUNITY_RULES, PLACE_RULES } from '../records/rules';
 import { communityLinks } from './links';
 import * as outcomeModule from './outcome';
+import type { ReplicaView } from '../records/types';
 
 const slack = { url: 'https://maple.slack.com' };
 const discord = { url: 'https://discord.gg/abc', label: 'Chat' };
@@ -93,5 +94,39 @@ describe('challenged link changes', () => {
       p2: { state: 'adopted', closedAt: 2 },
     }, { p1: { set: [{ url: first }] }, p2: { remove: [first], set: [{ url: second }] } });
     expect(links).toEqual([{ url: second }]);
+  });
+
+  it('replays real outcomes in adoption order after a challenge is confirmed', async () => {
+    const now = Date.parse('2026-12-26T00:00:00Z');
+    const day = 86_400_000;
+    const poll = (proposalId: string, stage: string, daysAgo: number) => ({
+      type: 'poll', id: `${proposalId}|${stage}`, proposalId, communityId: 'c1',
+      endDate: new Date(now - daysAgo * day).toISOString(), status: 'CLOSED',
+    });
+    const records = [
+      { type: 'community', id: 'c1', rules: { decisionMethod: 'consent' } },
+      { type: 'proposal', id: 'p1', communityId: 'c1', status: 'published', linksChange: { set: [{ url: first }] } },
+      { type: 'proposal', id: 'p2', communityId: 'c1', status: 'published',
+        linksChange: { remove: [first], set: [{ url: second }] } },
+      poll('p1', 'consent', 8),
+      poll('p2', 'consent', 4),
+      { type: 'challenge', id: 'p1|challenge', proposalId: 'p1' },
+      poll('p1', 'challenge-vote', 1),
+    ].map((data) => ({ cid: data.id, data, timestamp: now - 10 * day }));
+    const find = (type: string, id: string) => records.find((r) => r.data.type === type && r.data.id === id);
+    const view = {
+      head: async (type: string, id: string) => find(type, id),
+      heads: async (type: string, filter?: (data: unknown) => boolean) =>
+        records.filter((r) => r.data.type === type && (!filter || filter(r.data))),
+      versions: async (type: string, id: string) => records.filter((r) => r.data.type === type && r.data.id === id),
+    } as ReplicaView;
+    expect(await outcomeModule.proposalOutcome(view, 'p1', now)).toMatchObject({
+      state: 'confirmed', closedAt: now - day,
+      unchallenged: { state: 'adopted', closedAt: now - 8 * day },
+    });
+    expect(await outcomeModule.proposalOutcome(view, 'p2', now)).toMatchObject({
+      state: 'adopted', closedAt: now - 4 * day,
+    });
+    expect(await communityLinks(view, 'c1', now)).toEqual({ links: [{ url: second }], pending: [] });
   });
 });
