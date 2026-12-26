@@ -76,6 +76,25 @@ describe('FileAdapter durability — write then reopen (same-process approximati
     }
   });
 
+  it('drops the half line a failed append left behind', async () => {
+    const partialFile = path.join(dir, 'partial-append.jsonl');
+    const writer = new FileAdapter(partialFile);
+    await writer.put(stray as any);
+    const realAppend = fs.appendFile;
+    const append = jest.spyOn(fs, 'appendFile').mockImplementationOnce(async (file, data) => {
+      await realAppend(file, String(data).slice(0, 10));
+      throw new Error('Disk full');
+    });
+    try {
+      await expect(writer.put(proposal as any)).rejects.toThrow('Disk full');
+      await writer.put(tag as any);
+      expect(await new FileAdapter(partialFile).listSince(0, 10))
+        .toMatchObject({ records: [stray, tag] });
+    } finally {
+      append.mockRestore();
+    }
+  });
+
   it('applies overlapping puts and deletes in log order', async () => {
     const orderedFile = path.join(dir, 'ordered-writes.jsonl');
     const writer = new FileAdapter(orderedFile);

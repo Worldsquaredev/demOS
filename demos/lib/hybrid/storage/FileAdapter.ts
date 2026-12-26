@@ -78,12 +78,26 @@ export class FileAdapter implements StorageAdapter {
     return pending;
   }
 
+  /** A failed append can leave half a line, which the next record would join. */
+  private async appendLine(entry: object) {
+    const { size } = await fs.stat(this.filePath).catch((error) => {
+      if (error.code !== 'ENOENT') throw error;
+      return { size: 0 };
+    });
+    try {
+      await fs.appendFile(this.filePath, JSON.stringify(entry) + '\n');
+    } catch (error) {
+      await fs.truncate(this.filePath, size).catch(() => {});
+      throw error;
+    }
+  }
+
   async put<T>(signedObject: SignedObject<T>): Promise<string> {
     await this.ready;
     const cid = signedObject.cid || `file-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
     const obj = { ...signedObject, cid };
     await this.enqueueWrite(async () => {
-      await fs.appendFile(this.filePath, JSON.stringify(obj) + '\n');
+      await this.appendLine(obj);
       this.index.set(cid, obj as SignedObject<unknown>);
       if (!this.seqByCid.has(cid)) this.seqByCid.set(cid, ++this.recvSeq);
     });
@@ -140,7 +154,7 @@ export class FileAdapter implements StorageAdapter {
     return this.enqueueWrite(async () => {
       if (!this.index.has(cid)) return false;
       const tombstone: Tombstone = { __tombstone: true, cid };
-      await fs.appendFile(this.filePath, JSON.stringify(tombstone) + '\n');
+      await this.appendLine(tombstone);
       this.index.delete(cid);
       this.seqByCid.delete(cid);
       return true;
