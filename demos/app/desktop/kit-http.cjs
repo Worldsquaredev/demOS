@@ -5,7 +5,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { Readable } = require('node:stream');
-const { KIT_FILES } = require('./kit.cjs');
+const { KIT_FILES, HELPER_MANIFEST_NAME } = require('./kit.cjs');
 
 function json(value, status = 200) {
   return Response.json(value, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -23,9 +23,12 @@ function kitResponse(request, kind, dataDir = process.env.DEMOS_DATA_DIR) {
     if (kind === 'status') return json(status);
     const params = new URL(request.url).searchParams;
     const platform = params.get('platform');
-    const full = kind === 'manifest' ? params.get('full') === '1' : platform === 'linux-helper';
+    const helper = kind === 'package' && platform === 'linux-helper';
+    const full = helper || (kind === 'manifest' && params.get('full') === '1');
     const fullPath = path.join(dir, 'manifest-full.json');
-    const manifest = readJson(full && fs.existsSync(fullPath) ? fullPath : path.join(dir, 'manifest.json'));
+    const helperPath = path.join(dir, HELPER_MANIFEST_NAME);
+    const manifest = readJson(full && fs.existsSync(fullPath) ? fullPath
+      : helper && fs.existsSync(helperPath) ? helperPath : path.join(dir, 'manifest.json'));
     if (kind === 'manifest') return json(manifest);
     if (!platform || !Object.hasOwn(KIT_FILES, platform) || params.getAll('platform').length !== 1) {
       return json({ error: 'bad-platform' }, 400);

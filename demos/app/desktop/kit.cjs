@@ -21,6 +21,7 @@ const KIT_FILES = {
   'linux-helper': 'demos-linux-helper.tar.gz',
 };
 const FULL_MANIFEST_NAME = 'manifest-full.json';
+const HELPER_MANIFEST_NAME = 'manifest-helper.json';
 const MANIFEST_NAMES = ['manifest.json', 'demos-manifest.json', FULL_MANIFEST_NAME];
 
 /** Development builds, tests and lab builds (DEMOS_ACCEPT_DEV_KITS=1) may
@@ -145,9 +146,15 @@ async function prepareKit({ runtimeDir, installDir = path.dirname(runtimeDir), d
   const coversLegacy = full && (!verified || verified.manifest.packages.every(
     (p) => full.manifest.packages.some((entry) => entry.platform === p.platform),
   ));
-  for (const [name, file] of [['manifest.json', verified?.file], [FULL_MANIFEST_NAME, coversLegacy ? full.file : undefined]]) {
+  const fullFile = coversLegacy && full.file !== verified?.file ? full.file : undefined;
+  const helperFile = helperManifest !== verified?.file && helperManifest !== fullFile ? helperManifest : undefined;
+  for (const [name, file] of [
+    ['manifest.json', verified?.file],
+    [FULL_MANIFEST_NAME, fullFile],
+    [HELPER_MANIFEST_NAME, helperFile],
+  ]) {
     const dest = path.join(kitDir, name);
-    if (file && (name !== FULL_MANIFEST_NAME || file !== verified?.file)) fs.copyFileSync(file, dest);
+    if (file) fs.copyFileSync(file, dest);
     else fs.rmSync(dest, { force: true });
   }
   for (const dir of [bundled, adopt]) {
@@ -170,4 +177,4 @@ async function prepareKit({ runtimeDir, installDir = path.dirname(runtimeDir), d
   return status;
 }
 
-module.exports = { prepareKit, loadTrustedKeys, acceptDevKits, KIT_FILES };
+module.exports = { prepareKit, loadTrustedKeys, acceptDevKits, KIT_FILES, HELPER_MANIFEST_NAME };

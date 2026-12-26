@@ -121,6 +121,18 @@ test('a helper-only bootstrap kit does not hide installers fetched from a legacy
   const response = kitResponse(new Request('http://localhost/api/kit/manifest?full=1'), 'manifest', dataDir);
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), legacy);
+
+  const helperRequest = new Request('http://localhost/api/kit/package?platform=linux-helper');
+  const download = kitResponse(helperRequest, 'package', dataDir);
+  assert.equal(download.status, 200);
+  assert.equal(await download.text(), 'helper archive fixture');
+
+  for (const dir of [path.join(runtimeDir, 'kit'), kitDir]) {
+    fs.appendFileSync(path.join(dir, 'demos-linux-helper.tar.gz'), 'x');
+  }
+  await prepareKit({ runtimeDir, dataDir });
+  assert.equal(fs.existsSync(path.join(kitDir, 'manifest-helper.json')), false);
+  assert.equal(kitResponse(helperRequest, 'package', dataDir).status, 404);
 });
 
 test('hashFileAsync matches hashFile on a multi-MB file', async () => {
