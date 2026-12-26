@@ -114,6 +114,7 @@ test('account-free helper serves the real routes on loopback and keeps its DID a
   assert.equal(helper.address, '127.0.0.1');
   assert.ok(helper.port < 43179 || helper.port > 43183);
   assert.equal(helper.hasAccount, false);
+  assert.equal(helper.server.maxConnections, 256);
   const health = await (await request('/health')).json();
   assert.deepEqual({ ...health, uptimeSec: undefined, sync: undefined }, {
     ok: true, mode: 'helper', did: helper.did, hasAccount: false, rendezvous: true, uptimeSec: undefined, sync: undefined,

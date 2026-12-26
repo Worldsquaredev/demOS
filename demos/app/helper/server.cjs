@@ -9,6 +9,7 @@ const { validatePort } = require('./config.cjs');
 const appDir = path.join(__dirname, '..');
 const WINDOW_MS = 60_000;
 const MAX_TRACKED_IPS = 4096;
+const MAX_CONNECTIONS = 256;
 const routes = new Set([
   'GET /health', 'GET /api/storage/sync', 'POST /api/storage/sync',
   'GET /api/storage/peers', 'GET /api/storage/dht',
@@ -114,6 +115,7 @@ async function startHelper(config) {
         if (!res.destroyed) json(res, 500, { error: 'internal-error' }, { Connection: 'close' });
       }
     });
+  server.maxConnections = MAX_CONNECTIONS;
   server.on('connect', (_req, socket) => {
     socket.end('HTTP/1.1 404 Not Found\r\nConnection: close\r\nContent-Type: application/json\r\nContent-Length: 21\r\n\r\n{"error":"not-found"}');
   });
