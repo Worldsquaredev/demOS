@@ -69,7 +69,7 @@ export function batches(objects: SignedObject<unknown>[], maxBytes = MAX_BATCH_B
   let cur: SignedObject<unknown>[] = [];
   let size = 0;
   for (const o of objects) {
-    const n = JSON.stringify(o).length + 1;
+    const n = Buffer.byteLength(JSON.stringify(o)) + 1;
     if (cur.length && size + n > maxBytes) { out.push(cur); cur = []; size = 0; }
     cur.push(o);
     size += n;
