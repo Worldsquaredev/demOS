@@ -20,6 +20,9 @@ describe('link addresses', () => {
   it('adds https to a bare address but never rewrites another scheme', () => {
     expect(normalizeLinkUrl(' maple.slack.com ')).toBe(slack.url);
     expect(normalizeLinkUrl('javascript:alert(1)')).toBe('javascript:alert(1)');
+    expect(normalizeLinkUrl('chat.example.org:8443')).toBe('https://chat.example.org:8443');
+    expect(normalizeLinkUrl('chat.example.org:8443/room')).toBe('https://chat.example.org:8443/room');
+    expect(isLinkUrl(normalizeLinkUrl('tel:12345'))).toBe(false);
   });
 
   it.each([

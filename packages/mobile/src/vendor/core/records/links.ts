@@ -50,7 +50,8 @@ export function isLinkUrl(url: unknown): url is string {
 /** What people typed, as a stored address: `slack.com/x` gains https. */
 export function normalizeLinkUrl(input: string): string {
   const s = input.trim();
-  return s && !/^[a-z][a-z0-9+.-]*:/i.test(s) ? `https://${s}` : s;
+  // `host:8443` is an address with a port, not a scheme.
+  return s && !/^[a-z][a-z0-9+.-]*:(?!\d{1,5}(?:[/?#]|$))/i.test(s) ? `https://${s}` : s;
 }
 
 export function linkService(url: string): string | null {
