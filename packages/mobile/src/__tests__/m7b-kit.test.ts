@@ -7,11 +7,11 @@
 import { ed25519 } from '@noble/curves/ed25519';
 import { bytesToHex } from '@noble/hashes/utils';
 import { DEV_RELEASE_PUBLIC_KEYS, RELEASE_PUBLIC_KEYS, signManifest, sha256Hex } from '../vendor/core/release';
-import { defaultTrustedKitKeys, fetchKit, kitServingAvailable, kitServeStatus, localKitSummary } from '../node/kit';
+import { defaultTrustedKitKeys, fetchKit, HELPER_KIT_FILE, kitServingAvailable, kitServeStatus, localKitSummary, shareHelperBundle } from '../node/kit';
 
 // In-memory file store keyed by uri; binary values are base64 strings.
 const mockFiles = new Map<string, { data: string; base64: boolean }>();
-jest.mock('expo-file-system', () => ({
+jest.mock('expo-file-system/legacy', () => ({
   documentDirectory: 'file:///docs/',
   cacheDirectory: 'file:///cache/',
   EncodingType: { Base64: 'base64', UTF8: 'utf8' },
@@ -41,12 +41,11 @@ jest.mock('expo-file-system', () => ({
     mockFiles.delete(from); mockFiles.set(to, f);
   }),
   deleteAsync: jest.fn(async (uri: string) => { mockFiles.delete(uri); }),
-  getInfoAsync: jest.fn(async (uri: string, opts?: { size?: boolean }) => {
+  getInfoAsync: jest.fn(async (uri: string) => {
     const f = mockFiles.get(uri);
     if (!f) return { exists: false, uri };
-    const info: { exists: boolean; uri: string; size?: number } = { exists: true, uri };
-    if (opts?.size) info.size = f.base64 ? Buffer.from(f.data, 'base64').length : Buffer.from(f.data, 'utf8').length;
-    return info;
+    const size = f.base64 ? Buffer.from(f.data, 'base64').length : Buffer.from(f.data, 'utf8').length;
+    return { exists: true, uri, size };
   }),
 }));
 jest.mock('expo-modules-core', () => ({ requireOptionalNativeModule: () => null }));
@@ -185,7 +184,7 @@ describe('mobile fetchKit', () => {
     expect(res.ok).toBe(true);
     expect(res.packages[0]).toMatchObject({ platform: 'windows-x64', ok: true, version: '0.1.0' });
     expect(mockFiles.has('file:///docs/kit/demos-windows-setup.exe')).toBe(true);
-    const reads = (require('expo-file-system').readAsStringAsync as jest.Mock).mock.calls
+    const reads = (require('expo-file-system/legacy').readAsStringAsync as jest.Mock).mock.calls
       .filter(([, o]) => (o as { position?: number })?.position !== undefined);
     expect(reads.length).toBeGreaterThan(1);
     expect(reads[0][1].position).toBe(0);
@@ -196,5 +195,21 @@ describe('mobile fetchKit', () => {
     const status = await kitServeStatus();
     expect(status.running).toBe(false);
     expect(status.port).toBe(43182);
+    await expect(shareHelperBundle()).rejects.toThrow('Sharing the helper needs an Android build');
+  });
+
+  it('only keeps the helper after verifying a matching signed entry', async () => {
+    const bytes = new Uint8Array([1, 2, 3]);
+    const entry = { platform: 'linux-helper' as const, version: '0.2.0', file: HELPER_KIT_FILE, sha256: sha256Hex(bytes), size: bytes.length };
+    const manifest = signManifest({ manifestVersion: 1, releaseId: 'helper-fixture', builtAt: '2026-11-13T00:00:00Z', packages: [entry] }, priv);
+    const fetch = () => fetchKit('http://127.0.0.1:43282', ['linux-helper'], [pub]);
+    fakePeer(null, {});
+    expect(await fetch()).toMatchObject({ ok: false, reason: 'no-kit' });
+    fakePeer(manifest, { 'linux-helper': new Uint8Array([2, 2, 3]) });
+    expect(await fetch()).toMatchObject({ ok: false, reason: 'sha256-mismatch' });
+    expect(await localKitSummary()).toEqual([]);
+    fakePeer(manifest, { 'linux-helper': bytes });
+    expect(await fetch()).toMatchObject({ ok: true, packages: [{ platform: 'linux-helper', ok: true, version: entry.version }] });
+    expect(await localKitSummary()).toEqual([{ file: HELPER_KIT_FILE, version: entry.version, signer: 'unknown' }]);
   });
 });

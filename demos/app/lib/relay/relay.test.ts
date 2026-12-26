@@ -7,7 +7,7 @@ import { pubKeyToAddress } from '../../../lib/core/records/sealed';
 import { pickRoute, clearRelayKeyCache } from './client';
 import { addCandidate } from '../network/discovery';
 import {
-  markSeen, enqueue, flushRelayPool, relayCounters, poolSize,
+  markSeen, enqueue, flushRelayPool, relayCounters, poolSize, SEEN_CAP,
 } from './pool';
 
 const node = () => {
@@ -279,6 +279,13 @@ describe('relay pool', () => {
     const msg = buildOnion(record(1), [hopOf(a, 'http://x')], Date.now());
     expect(markSeen(msg)).toBe(true);
     expect(markSeen(msg)).toBe(false);
+  });
+
+  it('bounds the replay guard, forgetting the oldest entry first', () => {
+    const msg = (ct: string) => ({ ct }) as any;
+    for (let i = 0; i <= SEEN_CAP; i++) markSeen(msg(`cap-${i}`), 1);
+    expect(markSeen(msg(`cap-${SEEN_CAP}`), 1)).toBe(false);
+    expect(markSeen(msg('cap-0'), 1)).toBe(true);
   });
 
   it('forwards a peeled next-layer to next.origin', async () => {

@@ -5,6 +5,7 @@
  */
 export const RELEASES_URL = 'https://github.com/Worldsquaredev/demOS-releases/releases';
 export const LATEST_RELEASE_URL = `${RELEASES_URL}/latest`;
+export const HELPER_DOWNLOAD = `${LATEST_RELEASE_URL}/download/demos-linux-helper.tar.gz`;
 
 export type Platform = 'windows' | 'android' | 'other';
 

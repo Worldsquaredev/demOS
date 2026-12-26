@@ -12,11 +12,11 @@ import { bytesToHex } from '@noble/hashes/utils';
 import { signManifest, sha256Hex, UPDATE_MANIFEST_URL } from '../vendor/core/release';
 import { _setUseMobileDataCache } from '../node/deadlines';
 import { getLastOnlineCheck, setLastOnlineCheck } from '../node/api/mutes';
-import * as FileSystem from 'expo-file-system';
+import * as FileSystem from 'expo-file-system/legacy';
 import { applyOnlineUpdate, checkOnlineUpdate, downloadVerifiedApk, onlineInstallStatus } from '../node/online-update';
 
 const mockFiles = new Map<string, { data: string; base64: boolean }>();
-jest.mock('expo-file-system', () => ({
+jest.mock('expo-file-system/legacy', () => ({
   documentDirectory: 'file:///docs/',
   cacheDirectory: 'file:///cache/',
   EncodingType: { Base64: 'base64', UTF8: 'utf8' },
@@ -45,12 +45,11 @@ jest.mock('expo-file-system', () => ({
     if (!f) throw new Error(`no file ${from}`);
     mockFiles.delete(from); mockFiles.set(to, f);
   }),
-  getInfoAsync: jest.fn(async (uri: string, opts?: { size?: boolean }) => {
+  getInfoAsync: jest.fn(async (uri: string) => {
     const f = mockFiles.get(uri);
     if (!f) return { exists: false, uri };
-    const info: { exists: boolean; uri: string; size?: number } = { exists: true, uri };
-    if (opts?.size) info.size = f.base64 ? Buffer.from(f.data, 'base64').length : Buffer.from(f.data, 'utf8').length;
-    return info;
+    const size = f.base64 ? Buffer.from(f.data, 'base64').length : Buffer.from(f.data, 'utf8').length;
+    return { exists: true, uri, size };
   }),
 }));
 

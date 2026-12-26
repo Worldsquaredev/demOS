@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import hybridStorage from '@/lib/hybrid-storage';
 import { verifyPeerAuth } from '@/lib/peer-auth';
+import { readBoundedText } from '@/lib/bounded-body';
 import type { SignedObject } from '@/lib/hybrid-storage';
 import { SYNC_EXCLUDED_TYPES, isSyncable, servablePage } from '@/lib/public-read';
 import { privateKeyToAccount } from 'viem/accounts';
@@ -10,6 +11,11 @@ import { RESPONSE_CHALLENGE_HEADER } from '../../../../lib/core/records/dht';
 // Merge/staleness logic lives in hybridStorage.ingest — shared with the
 // pull loop. Concurrent writes to the same logical object merge via
 // vector-clock CRDT semantics (see app/lib/crdt-merge.ts).
+
+// One push: room for a record at the engine's size limit, and the same
+// object count the phone accepts.
+const MAX_PUSH_BYTES = 16 * 1024 * 1024;
+const MAX_PUSH_OBJECTS = 200;
 
 const deny = (status: number, error: string) =>
   NextResponse.json({ error }, { status });
@@ -41,7 +47,7 @@ export async function GET(request: Request) {
     }
     const type = searchParams.get('type') ?? undefined;
     const afterSeqParam = searchParams.get('afterSeq');
-    const limit = Math.min(parseInt(searchParams.get('limit') || '500'), 1000);
+    const limit = Math.min(Math.max(1, parseInt(searchParams.get('limit') || '500', 10) || 500), 1000);
 
     // Never serve an explicitly excluded type, even when asked by name.
     if (type && SYNC_EXCLUDED_TYPES.has(type)) {
@@ -78,11 +84,16 @@ export async function POST(request: Request) {
     const peer = await verifyPeerAuth(request).catch(() => ({ ok: false as const, status: 401, error: 'Peer auth failed' }));
     if (!peer.ok) return NextResponse.json({ error: peer.error }, { status: peer.status });
 
-    const body = await request.json();
+    const raw = await readBoundedText(request, MAX_PUSH_BYTES);
+    if (raw === null) return deny(413, 'Too large');
+    let body: any;
+    try { body = JSON.parse(raw); } catch { return deny(400, 'Malformed body'); }
     const objects: SignedObject<unknown>[] = Array.isArray(body)
       ? body
-      : body.objects ?? [];
+      : body?.objects ?? [];
 
+    if (!Array.isArray(objects)) return deny(400, 'Expected objects');
+    if (objects.length > MAX_PUSH_OBJECTS) return deny(413, 'Too many objects');
     if (objects.length === 0) {
       return deny(400, 'No objects provided');
     }

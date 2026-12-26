@@ -345,7 +345,7 @@ export function useReduceMotion(): boolean {
 export const ScrollLockContext = React.createContext<(locked: boolean) => void>(() => {});
 
 /** Shared scaffold: theme background, padded scroll, keyboard avoidance. */
-export function Screen({ children, scrollRef }: { children: React.ReactNode; scrollRef?: React.RefObject<ScrollView | null> }) {
+export function Screen({ children, scrollRef }: { children: React.ReactNode; scrollRef?: React.RefObject<React.ComponentRef<typeof ScrollView> | null> }) {
   const t = useTheme();
   const [scrollLocked, setScrollLocked] = useState(false);
   return (

@@ -14,6 +14,7 @@ import { placeAdvisoryNotice } from '../../../../lib/core/records/rules';
 import { growthSuggestions } from '../../../../lib/core/governance/growth';
 import { dueReviews } from '../../../../lib/core/governance/outcome';
 import { communityRegister } from '../../../../lib/core/governance/outcome';
+import { communityLinks } from '../../../../lib/core/governance/links';
 import { serverView } from '@/lib/records/server-view';
 import { communityClosed } from '../../../../lib/core/records/closed';
 import { RecordRejected } from '@/lib/records/write';
@@ -135,6 +136,9 @@ export async function GET(
       rules: rules ?? undefined,
       ruleOverrides: ruleOverrides ?? {},
       growthSuggestions: growth,
+      links: id !== 'global' && (canSeeAll || community.visibility !== 'private')
+        ? await communityLinks(serverView, id).catch(() => undefined)
+        : undefined,
       // 5b/G: the derived decision register (newest close first).
       register: canSeeAll
         ? await communityRegister(serverView, id, Date.now()).catch(() => [])

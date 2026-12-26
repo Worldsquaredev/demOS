@@ -19,7 +19,7 @@
  * APK to the system installer via the native installApk — its dialog is
  * the second user confirmation (ADR 028).
  */
-import * as FileSystem from 'expo-file-system';
+import * as FileSystem from 'expo-file-system/legacy';
 import { requireOptionalNativeModule } from 'expo-modules-core';
 import {
   autoCheckDue, CHECK_RETRY_MS, DOWNLOAD_RETRY_MS, evaluateOnlineManifest, isSemver, nextAttemptDue, retryElapsed,
@@ -125,7 +125,7 @@ async function runDownload(offer: OnlineOffer): Promise<DownloadResult> {
 /** A staged file may be installed only after the same verification the
  *  download ran — re-hash before trusting it. */
 async function verifyStaged(offer: OnlineOffer, file: string): Promise<boolean> {
-  const info = await FileSystem.getInfoAsync(file, { size: true }).catch(() => null);
+  const info = await FileSystem.getInfoAsync(file).catch(() => null);
   if (!info?.exists) return false;
   const digest = await hashFile(file).catch(() => null);
   if (!digest) return false;
@@ -140,7 +140,7 @@ async function verifyStaged(offer: OnlineOffer, file: string): Promise<boolean> 
  *  applyOnlineUpdate — re-hashing on every 15 s service tick would
  *  drain the battery. */
 async function stagedFileOk(offer: OnlineOffer, file: string): Promise<boolean> {
-  const info = await FileSystem.getInfoAsync(file, { size: true }).catch(() => null);
+  const info = await FileSystem.getInfoAsync(file).catch(() => null);
   return !!info?.exists && info.size === offer.size;
 }
 

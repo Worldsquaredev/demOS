@@ -449,6 +449,12 @@ export function resolveCommunityRules(memberCount: number, rules?: CommunityRule
   return resolved as unknown as ResolvedCommunityRules;
 }
 
+/** Link changes are consent decisions unless the group has chosen another
+ *  method: classic books never chose one, and a place group's is fixed. */
+export function linksDecisionRules(rules: ResolvedCommunityRules, isPlace: boolean): ResolvedCommunityRules {
+  return isPlace || rules.decisionMethod === 'classic' ? { ...rules, decisionMethod: 'consent' } : rules;
+}
+
 export function discussionEndsAt(createdAt: string | number | Date, days: number): Date {
   const start = new Date(createdAt);
   return new Date(start.getTime() + days * 24 * 60 * 60 * 1000);

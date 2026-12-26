@@ -39,10 +39,14 @@ export const PUBLICATION = {
    * only.
    */
   anywhereFrom: '0.1.7',
+  /** First release with the standalone helper asset and in-app export. */
+  helperFrom: '0.1.9',
 } as const;
 
 
 const num = (v: string) => v.split('.').map(Number).reduce((a, n) => a * 1000 + n, 0);
+
+export const hasHelperDownload = (version: string) => num(version) >= num(PUBLICATION.helperFrom);
 
 export interface Wording {
   sourcePublic: boolean;

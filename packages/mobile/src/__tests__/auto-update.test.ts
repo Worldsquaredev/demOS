@@ -4,7 +4,7 @@
  * cleanup once the running version catches up. Network, filesystem and
  * the native module are all mocked.
  */
-import * as FileSystem from 'expo-file-system';
+import * as FileSystem from 'expo-file-system/legacy';
 import { ed25519 } from '@noble/curves/ed25519';
 import { bytesToHex } from '@noble/hashes/utils';
 import { signManifest, sha256Hex, UPDATE_MANIFEST_URL } from '../vendor/core/release';
@@ -13,7 +13,7 @@ import { applyOnlineUpdate, maybeAutoUpdate } from '../node/online-update';
 import { getUpdateAutoState, setAutoUpdateCheck, setLastOnlineCheck, setUpdateAutoState } from '../node/api/mutes';
 
 const mockFiles = new Map<string, { data: string; base64: boolean }>();
-jest.mock('expo-file-system', () => ({
+jest.mock('expo-file-system/legacy', () => ({
   documentDirectory: 'file:///docs/',
   cacheDirectory: 'file:///cache/',
   EncodingType: { Base64: 'base64', UTF8: 'utf8' },
@@ -42,12 +42,11 @@ jest.mock('expo-file-system', () => ({
     if (!f) throw new Error(`no file ${from}`);
     mockFiles.delete(from); mockFiles.set(to, f);
   }),
-  getInfoAsync: jest.fn(async (uri: string, opts?: { size?: boolean }) => {
+  getInfoAsync: jest.fn(async (uri: string) => {
     const f = mockFiles.get(uri);
     if (!f) return { exists: false, uri };
-    const info: { exists: boolean; uri: string; size?: number } = { exists: true, uri };
-    if (opts?.size) info.size = f.base64 ? Buffer.from(f.data, 'base64').length : Buffer.from(f.data, 'utf8').length;
-    return info;
+    const size = f.base64 ? Buffer.from(f.data, 'base64').length : Buffer.from(f.data, 'utf8').length;
+    return { exists: true, uri, size };
   }),
 }));
 
@@ -140,7 +139,7 @@ describe('maybeAutoUpdate', () => {
     info.mockClear();
     await maybeAutoUpdate(next(SLOT_DAY, 60_000), KEYS);
     expect(hashSpy).not.toHaveBeenCalled();
-    expect(info).toHaveBeenCalledWith(file, { size: true });
+    expect(info).toHaveBeenCalledWith(file);
     hashSpy.mockRestore();
   });
 

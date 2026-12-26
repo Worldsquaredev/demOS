@@ -98,6 +98,9 @@ export const HELP_TOPICS: HelpTopic[] = [
         'A public group’s posts can be copied and read by any demOS device. Anyone can join.',
         'A private group’s content is locked so only its members’ devices can read it, and people join only by invitation. Members can still copy or share what they see.',
       ] },
+      { id: 'group-links', q: 'Where can I find links to my group’s other channels?', a: [
+        'Look for “Where we talk” on the group page. Members can propose adding or changing links. The links stay as they are until the group approves the change.',
+      ] },
       { id: 'leave', only: 'phone', q: 'How do I leave a group?', a: [
         'Open the group, go to its rules and settings, and tap “Leave community”. What you already posted stays in the group’s records.',
       ] },
@@ -195,6 +198,10 @@ export const HELP_TOPICS: HelpTopic[] = [
       ] },
       { id: 'support', q: 'What is “Support the network”?', a: [
         'demOS has no central server; members’ devices carry the network. With “Support the network” on, other people’s devices can reach yours to sync and to find each other. It helps everyone, especially new members.',
+      ] },
+      { id: 'helper', q: 'Can I support the network with a spare computer?', a: [
+        'Yes. An optional helper node on 64-bit Linux or a Raspberry Pi helps reachable devices find each other and pass records along. It doesn’t need a demOS account.',
+        { desktop: 'Go to Settings > Network > Updates & sharing and choose “Save helper bundle for offline sharing”. Copy the file to the Linux computer. You can also find the bundle and setup steps at demos.us.com/download/.', phone: 'Go to Settings > Network > Updates & sharing and choose “Share helper bundle offline”. Send the file to the Linux computer or save it to copy later. You can also find the bundle and setup steps at demos.us.com/download/.' },
       ] },
     ],
   },

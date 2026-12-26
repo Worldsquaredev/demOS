@@ -152,7 +152,8 @@ async function put(
       if (proposal.communityId && proposal.communityId !== 'global' && !proposal.ruleChange) {
         const { serverView } = await import('@/lib/records/server-view');
         const community = await serverView.head('community', proposal.communityId).catch(() => undefined);
-        governed = (community?.data?.rules?.decisionMethod ?? 'classic') !== 'classic';
+        governed = !!proposal.linksChange ||
+          (community?.data?.rules?.decisionMethod ?? 'classic') !== 'classic';
       }
       if (!governed) {
         return new NextResponse('This proposal is frozen because voting has opened.', { status: 409 });

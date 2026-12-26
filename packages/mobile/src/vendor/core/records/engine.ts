@@ -20,6 +20,10 @@ export const KNOWN_TYPES: ReadonlySet<string> = new Set(Object.keys(validators))
 const ok: Verdict = { ok: true };
 const no = (reason: string, retry = false): Verdict => ({ ok: false, reason, retry });
 
+/** Largest record the engine accepts, as serialized JSON characters.
+ *  Attachment bytes are stored apart from their records. */
+export const MAX_RECORD_CHARS = 4 * 1024 * 1024;
+
 /** Ingest-side rate limits — deterministic over the records the view
  *  holds, judged by envelope timestamps. */
 export const RATE_LIMITS = {
@@ -123,6 +127,7 @@ export async function validateRecord(
   if (!d || typeof d.type !== 'string' || typeof d.id !== 'string') {
     return no('malformed');
   }
+  if (JSON.stringify(obj).length > MAX_RECORD_CHARS) return no('record-too-large');
 
   // ADR 077 / 080: the published removal list. Final, never retried.
   const removed = removedReason(obj);

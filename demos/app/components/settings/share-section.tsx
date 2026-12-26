@@ -35,6 +35,7 @@ type FetchResult = {
 const PLATFORM_LABEL: Record<string, string> = {
   'windows-x64': 'Windows installer',
   'android-apk': 'Android app',
+  'linux-helper': 'Linux / Raspberry Pi helper node',
 };
 
 export function ShareSection() {
@@ -170,6 +171,11 @@ export function ShareSection() {
               {p.servable
                 ? <span className="text-muted-foreground"> — sharing version {p.version} ({p.signer === 'release' ? 'release' : 'development'} signature)</span>
                 : <span className="text-muted-foreground"> — present but not shared ({p.reason ?? 'unverified'})</span>}
+              {p.servable && p.platform === 'linux-helper' && (
+                <a className="ml-2 text-link underline" href="/api/kit/package?platform=linux-helper" download>
+                  Save helper bundle for offline sharing
+                </a>
+              )}
             </li>
           ))}
           {status.notice && <li className="text-muted-foreground">{status.notice}</li>}

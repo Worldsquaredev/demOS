@@ -2,14 +2,14 @@
 /**
  * APK-side share kit (M7a, ADR 027): the Android app carries a Windows
  * installer WITHOUT the APK inside (an APK cannot contain itself), plus a
- * signed manifest covering that installer and NOTICE.txt.
+ * signed manifest covering that installer and the Linux helper, plus NOTICE.txt.
  *
  *   node packages/mobile/scripts/release-kit.mjs stage \
- *     --windows <demOS_x.y.z_x64-setup.exe> --key demos/app/desktop/dev-release.key \
- *     [--windows-version 0.1.0] [--release-id <id>] [--built-at <ISO>] [--android-assets]
+ *     --windows <demOS_x.y.z_x64-setup.exe> --helper demos-linux-helper.tar.gz \
+ *     --key demos/app/desktop/dev-release.key [--windows-version 0.1.0] \
+ *     [--helper-version 0.1.0] [--release-id <id>] [--built-at <ISO>] [--android-assets]
  *
- * Writes packages/mobile/assets/kit/{demos-windows-setup.exe, manifest.json,
- * NOTICE.txt} (git-ignored). Metro does not package arbitrary binaries, so
+ * Writes packages/mobile/assets/kit/ (git-ignored). Metro does not package arbitrary binaries, so
  * `--android-assets` also copies the kit into android/app/src/main/assets/kit/
  * of a prebuilt android/ tree, which Gradle packs into the APK as native
  * assets. Run it after `expo prebuild --clean` (which wipes android/) and right
@@ -37,10 +37,10 @@ function arg(argv, name) {
   return i >= 0 && argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : undefined;
 }
 
-export async function stage({ windows, keyFile, windowsVersion, releaseId, builtAt, out = path.join(MOBILE, 'assets', 'kit'), androidAssets = false, mobileRoot = MOBILE }) {
+export async function stage({ windows, helper, keyFile, windowsVersion, helperVersion, releaseId, builtAt, out = path.join(MOBILE, 'assets', 'kit'), androidAssets = false, mobileRoot = MOBILE }) {
   if (!windows || !keyFile) throw new Error('stage needs --windows and --key');
   const { bundle } = await import(pathToFileURL(SHARED).href);
-  const manifest = bundle({ windows, windowsVersion, out, keyFile, releaseId, builtAt });
+  const manifest = bundle({ windows, helper, windowsVersion, helperVersion, out, keyFile, releaseId, builtAt });
   if (manifest.packages.some((p) => p.platform === 'android-apk')) throw new Error('APK kit must not contain an APK');
   if (androidAssets) {
     const android = path.join(mobileRoot, 'android', 'app', 'src', 'main');
@@ -56,13 +56,15 @@ export async function stage({ windows, keyFile, windowsVersion, releaseId, built
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const argv = process.argv.slice(2);
   if (argv[0] !== 'stage') {
-    console.error('usage: release-kit.mjs stage --windows <setup.exe> --key <dev-release.key> [--windows-version v] [--release-id id] [--built-at ISO] [--android-assets]');
+    console.error('usage: release-kit.mjs stage --windows <setup.exe> [--helper <demos-linux-helper.tar.gz>] --key <dev-release.key> [--windows-version v] [--helper-version v] [--release-id id] [--built-at ISO] [--android-assets]');
     process.exitCode = 2;
   } else {
     stage({
       windows: arg(argv, 'windows'),
+      helper: arg(argv, 'helper'),
       keyFile: arg(argv, 'key'),
       windowsVersion: arg(argv, 'windows-version'),
+      helperVersion: arg(argv, 'helper-version'),
       releaseId: arg(argv, 'release-id'),
       builtAt: arg(argv, 'built-at'),
       androidAssets: argv.includes('--android-assets'),

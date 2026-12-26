@@ -60,7 +60,7 @@ function hashCode(s: string): number {
   return h;
 }
 import { runGpollDuty } from './gpoll-duty';
-import { effectiveRules } from '../vendor/core/records/views';
+import { effectiveRules, proposalRules } from '../vendor/core/records/views';
 import {
   dueDecisionPoll, stageEligible, effectiveEnd, countedBallotCids, stagePollOptions,
   stageOfPollId, consentRounds, choicePollOptions, canonicalClose,
@@ -1024,7 +1024,7 @@ async function decisionFlowTick(me: DutySigner, now: number): Promise<void> {
       if (!due) continue;
       if (due.writtenBy === 'author' ? due.authorId !== me.accountId
           : !(await isMember(view() as any, pd.communityId, me.accountId))) continue;
-      const rules = await effectiveRules(view() as any, pd.communityId, now);
+      const rules = await proposalRules(view() as any, pd, now);
       const eligible = await stageEligible(view() as any, pd.communityId, due.eligibleAtMs ?? now);
       await dutyWrite(me, {
         type: 'poll', id: due.id,

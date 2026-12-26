@@ -13,6 +13,7 @@
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
+const { Transform } = require('node:stream');
 const { pipeline } = require('node:stream/promises');
 const rm = require('./release-manifest.cjs');
 const { KIT_FILES, loadTrustedKeys } = require('./kit.cjs');
@@ -103,7 +104,16 @@ async function runFetchKit({ origin, dataDir, keysDir, platforms, fetchImpl = fe
     try {
       const res = await fetchImpl(`${base}/api/kit/package?platform=${encodeURIComponent(platform)}`);
       if (!res.ok || !res.body) throw Object.assign(new Error('package-unreachable'), { code: 'package-unreachable' });
-      await pipeline(res.body, fs.createWriteStream(tmp));
+      // Stop as soon as the peer sends more than the signed manifest lists.
+      let size = 0;
+      const cap = new Transform({
+        transform(chunk, _enc, cb) {
+          size += chunk.length;
+          if (size > entry.size) cb(Object.assign(new Error('size-mismatch'), { code: 'size-mismatch' }));
+          else cb(null, chunk);
+        },
+      });
+      await pipeline(res.body, cap, fs.createWriteStream(tmp));
       const check = rm.verifyPackageFile(entry, tmp);
       if (!check.ok) throw Object.assign(new Error(check.reason), { code: check.reason });
       fs.renameSync(tmp, path.join(kitDir, KIT_FILES[platform]));

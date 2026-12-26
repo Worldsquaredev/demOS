@@ -70,6 +70,7 @@ const TOPICS: Topic[] = [
     questions: [
       { q: 'What does that cost me?', a: 'Storing records takes space. Sharing and checking them uses data, processing power and battery. The amount varies with activity and connectivity. Check your device’s storage, battery and network settings to see what demOS uses.' },
       { q: 'What happens when I lock demOS?', a: 'When the app can keep running, it can continue syncing and relaying information while locked. A separate, limited key called a duty key lets it carry out background tasks. That key can’t cast your vote, post as you, read private community content or change your account.' },
+      { q: 'Can I run a helper on a spare computer?', a: 'An optional helper on 64-bit Linux or Raspberry Pi can help devices find one another and exchange records when they can reach it. It doesn’t need an account or a screen. If your demOS app includes the helper bundle, you can copy it from Settings → Network → Updates & sharing and set it up without internet.' },
     ],
   },
   {
@@ -112,6 +113,7 @@ export default function TechnologyPage() {
           <p>{t.text}</p>
           {t.visual}
           {t.questions.map((x) => <Qa key={x.q} q={x.q}><p>{x.a}</p></Qa>)}
+          {t.id === 'contributing' && <p><a href="/download/#helper-node">Run a helper node</a></p>}
         </section>
       ))}
       <section className="section tech-topic" aria-labelledby="tech-see">

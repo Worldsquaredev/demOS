@@ -17,7 +17,7 @@
 import type { SignedObject } from '../../hybrid/storage/types';
 import type { ReplicaView } from '../records/types';
 import type { ResolvedCommunityRules } from '../records/rules';
-import { effectiveRules, membersOf, activeSeconds, firstPublishedAt, pollBallots, historicalView } from '../records/views';
+import { effectiveRules, proposalRules, membersOf, activeSeconds, firstPublishedAt, pollBallots, historicalView } from '../records/views';
 import { resolveHead } from '../records/heads';
 import { dropUnloggedRetractions } from '../records/logchain';
 import { anonTally } from '../voting/anon';
@@ -546,7 +546,7 @@ export async function dueDecisionPoll(
   const pd = proposal.data;
   if (pd.status === 'archived' || pd.ruleChange) return null;
   const communityId = pd.communityId as string;
-  const rules = await effectiveRules(view, communityId, now);
+  const rules = await proposalRules(view, pd, now);
   const method = rules.decisionMethod;
 
   const polls = await stagePolls(view, proposalId);

@@ -38,6 +38,14 @@ describe('release manifest (M7a)', () => {
     expect(verifyManifest(JSON.stringify(m, null, 2), [pub])).toMatchObject({ ok: true });
   });
 
+  it('accepts a helper-only bootstrapping kit in the Node and shared validators', () => {
+    const u = unsigned();
+    u.packages = [{ platform: 'linux-helper', version: '0.2.0', file: 'demos-linux-helper.tar.gz', sha256: sha256Hex(winBytes), size: winBytes.length }];
+    const signed = signManifest(u, priv);
+    expect(verifyManifest(signed, [pub]).ok).toBe(true);
+    expect(twin.verifyManifest(signed, [pub]).ok).toBe(true);
+  });
+
   it('signature is independent of key order and whitespace (canonical JSON)', () => {
     const m = signManifest(unsigned(), priv);
     const reordered = { signature: m.signature, packages: m.packages.map((p) => ({ size: p.size, sha256: p.sha256, file: p.file, version: p.version, platform: p.platform })), builtAt: m.builtAt, releaseId: m.releaseId, manifestVersion: 1 };

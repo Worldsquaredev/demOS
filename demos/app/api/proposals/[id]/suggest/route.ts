@@ -10,7 +10,7 @@ const userKey = (session: any) => session?.user?.id ?? session?.user?.email;
 
 async function governed(proposal: any) {
   if (!proposal?.communityId || proposal.communityId === 'global') return false;
-  if (proposal.ruleChange) return false;
+  if (proposal.ruleChange || proposal.linksChange) return false;
   const community = await serverView.head('community', proposal.communityId);
   const method = community?.data?.rules?.decisionMethod ?? 'classic';
   return method !== 'classic';

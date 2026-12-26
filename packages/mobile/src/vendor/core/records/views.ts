@@ -5,7 +5,7 @@
 import type { SignedObject } from '../../hybrid/storage/types';
 import type { ReplicaView } from './types';
 import { resolveHead } from './heads';
-import { resolveCommunityRules, evaluateBinaryDecision, placeClaim, PLACE_RULES, PLACE_ADJUSTABLE, ruleChangeThreshold } from './rules';
+import { resolveCommunityRules, linksDecisionRules, evaluateBinaryDecision, placeClaim, PLACE_RULES, PLACE_ADJUSTABLE, ruleChangeThreshold } from './rules';
 import { checkRulebook } from './guardrails';
 import type { CommunityRulebook, ResolvedCommunityRules } from './rules';
 import { logEntries, dropUnloggedRetractions, loggedRecordCids, dropUnloggedWith } from './logchain';
@@ -413,6 +413,16 @@ export async function effectiveRules(
   }
   const book = stored || overrides ? { ...(stored ?? {}), ...(overrides ?? {}) } : undefined;
   return resolveCommunityRules(memberCount, book as CommunityRulebook | undefined);
+}
+
+/** The rules deciding one proposal (see linksDecisionRules). */
+export async function proposalRules(
+  view: ReplicaView, proposal: { communityId?: unknown; linksChange?: unknown }, at?: number,
+): Promise<ResolvedCommunityRules> {
+  const communityId = proposal.communityId as string;
+  const rules = await effectiveRules(view, communityId, at);
+  if (proposal.linksChange === undefined) return rules;
+  return linksDecisionRules(rules, !!(await placeOf(view, communityId, at)));
 }
 
 /** Latest valid non-withdrawn ballot per voter. */

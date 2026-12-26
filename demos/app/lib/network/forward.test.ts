@@ -73,6 +73,13 @@ describe('forwardTo', () => {
     expect(parts.flat().map((o) => o.cid)).toEqual(big.map((o) => o.cid));
     for (const part of parts) expect(JSON.stringify(part).length).toBeLessThanOrEqual(48 * 1024 + part.length + 2);
   });
+
+  it('counts the transfer limit in bytes, not characters', () => {
+    const wide = Array.from({ length: 10 }, (_, i) => ({ cid: String(i), data: { body: '€'.repeat(9000) } }));
+    for (const part of batches(wide as any, 48 * 1024)) {
+      expect(Buffer.byteLength(JSON.stringify(part))).toBeLessThanOrEqual(48 * 1024 + 2);
+    }
+  });
 });
 
 describe('built-in entry nodes', () => {

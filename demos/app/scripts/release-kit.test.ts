@@ -18,18 +18,21 @@ describe('release-kit CLI', () => {
   const kit = join(dir, 'kit');
   const win = Buffer.alloc(5000, 3);
   const apk = Buffer.alloc(7000, 4);
+  const helper = Buffer.alloc(4000, 5);
 
   beforeAll(() => {
     writeFileSync(join(dir, 'setup.exe'), win);
     writeFileSync(join(dir, 'app-release.apk'), apk);
+    writeFileSync(join(dir, 'helper.tar.gz'), helper);
     const g = run('gen-key', '--out', key);
     expect(g.status).toBe(0);
     expect(readFileSync(pubFile, 'utf8')).toMatch(/Dev only: M9 replaces/);
     expect(run('gen-key', '--out', key).status).toBe(1); // never silently overwrite
   });
 
-  it('bundle writes a manifest with the real sha256 and size of both packages', () => {
+  it('bundle writes a manifest with the real sha256 and size of all three packages', () => {
     const b = run('bundle', '--windows', join(dir, 'setup.exe'), '--apk', join(dir, 'app-release.apk'),
+      '--helper', join(dir, 'helper.tar.gz'), '--helper-version', '0.2.1',
       '--out', kit, '--key', key, '--release-id', 'fixture-1', '--built-at', '2026-11-12T00:00:00Z',
       '--windows-version', '0.2.0', '--apk-version', '0.2.0');
     expect(b.status).toBe(0);
@@ -37,6 +40,7 @@ describe('release-kit CLI', () => {
     expect(m.packages).toEqual([
       { platform: 'windows-x64', version: '0.2.0', file: 'demos-windows-setup.exe', sha256: sha(win), size: 5000 },
       { platform: 'android-apk', version: '0.2.0', file: 'demos-android.apk', sha256: sha(apk), size: 7000 },
+      { platform: 'linux-helper', version: '0.2.1', file: 'demos-linux-helper.tar.gz', sha256: sha(helper), size: 4000 },
     ]);
     expect(existsSync(join(kit, 'NOTICE.txt'))).toBe(true);
     const pub = readFileSync(pubFile, 'utf8').trim().split('\n').pop()!;

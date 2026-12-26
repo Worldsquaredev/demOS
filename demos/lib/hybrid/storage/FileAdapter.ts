@@ -72,18 +72,35 @@ export class FileAdapter implements StorageAdapter {
     }
   }
 
-  private append(line: string): Promise<void> {
-    this.writeQueue = this.writeQueue.then(() => fs.appendFile(this.filePath, line + '\n'));
-    return this.writeQueue;
+  private enqueueWrite<T>(write: () => Promise<T>): Promise<T> {
+    const pending = this.writeQueue.then(write);
+    this.writeQueue = pending.then(() => {}, () => {});
+    return pending;
+  }
+
+  /** A failed append can leave half a line, which the next record would join. */
+  private async appendLine(entry: object) {
+    const { size } = await fs.stat(this.filePath).catch((error) => {
+      if (error.code !== 'ENOENT') throw error;
+      return { size: 0 };
+    });
+    try {
+      await fs.appendFile(this.filePath, JSON.stringify(entry) + '\n');
+    } catch (error) {
+      await fs.truncate(this.filePath, size).catch(() => {});
+      throw error;
+    }
   }
 
   async put<T>(signedObject: SignedObject<T>): Promise<string> {
     await this.ready;
     const cid = signedObject.cid || `file-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
     const obj = { ...signedObject, cid };
-    this.index.set(cid, obj as SignedObject<unknown>);
-    if (!this.seqByCid.has(cid)) this.seqByCid.set(cid, ++this.recvSeq);
-    await this.append(JSON.stringify(obj));
+    await this.enqueueWrite(async () => {
+      await this.appendLine(obj);
+      this.index.set(cid, obj as SignedObject<unknown>);
+      if (!this.seqByCid.has(cid)) this.seqByCid.set(cid, ++this.recvSeq);
+    });
     return cid;
   }
 
@@ -115,9 +132,13 @@ export class FileAdapter implements StorageAdapter {
 
   async query<T>(options: QueryOptions): Promise<SignedObject<T>[]> {
     await this.ready;
-    let results = [...this.index.values()] as SignedObject<T>[];
-    if (options.type) results = results.filter(r => (r.data as { type?: string }).type === options.type);
-    if (options.authorId) results = results.filter(r => (r.data as { authorId?: string }).authorId === options.authorId);
+    let results: SignedObject<T>[] = [];
+    for (const record of this.index.values()) {
+      const data = record.data as { type?: string; authorId?: string };
+      if (options.type && data.type !== options.type) continue;
+      if (options.authorId && data.authorId !== options.authorId) continue;
+      results.push(record as SignedObject<T>);
+    }
     if (options.sortBy === 'timestamp') {
       results.sort((a, b) =>
         options.sortOrder === 'desc' ? b.timestamp - a.timestamp : a.timestamp - b.timestamp
@@ -130,12 +151,14 @@ export class FileAdapter implements StorageAdapter {
 
   async delete(cid: string): Promise<boolean> {
     await this.ready;
-    if (!this.index.has(cid)) return false;
-    this.index.delete(cid);
-    this.seqByCid.delete(cid);
-    const tombstone: Tombstone = { __tombstone: true, cid };
-    await this.append(JSON.stringify(tombstone));
-    return true;
+    return this.enqueueWrite(async () => {
+      if (!this.index.has(cid)) return false;
+      const tombstone: Tombstone = { __tombstone: true, cid };
+      await this.appendLine(tombstone);
+      this.index.delete(cid);
+      this.seqByCid.delete(cid);
+      return true;
+    });
   }
 
   async storeId() {

@@ -42,6 +42,7 @@ const RATE_WINDOW = 60_000;
 // is unchanged.
 const configuredMax = Number(process.env.DEMOS_LAN_RATE_MAX || 30);
 const RATE_MAX = Number.isFinite(configuredMax) && configuredMax > 0 ? configuredMax : 30;
+const MAX_TRACKED_IPS = 4096;
 const hits = new Map(); // ip -> timestamps[]
 
 /** The client's address. A request from this machine itself (loopback) is
@@ -59,13 +60,13 @@ function clientIp(req) {
 function rateLimited(ip) {
   const now = Date.now();
   const list = (hits.get(ip) ?? []).filter((t) => now - t < RATE_WINDOW);
-  if (list.length >= RATE_MAX) {
-    hits.set(ip, list);
-    return true;
-  }
-  list.push(now);
+  const limited = list.length >= RATE_MAX;
+  if (!limited) list.push(now);
+  // Re-inserting keeps the map in last-use order, so the oldest goes first.
+  hits.delete(ip);
   hits.set(ip, list);
-  return false;
+  if (hits.size > MAX_TRACKED_IPS) hits.delete(hits.keys().next().value);
+  return limited;
 }
 
 function makeHandler(loopbackPort) {
@@ -86,17 +87,25 @@ function makeHandler(loopbackPort) {
       res.end('{"error":"rate-limited"}');
       return;
     }
-    let body = '';
+    const chunks = [];
+    let size = 0;
     let tooBig = false;
     req.on('data', (chunk) => {
-      body += chunk;
-      if (body.length > MAX_BODY) {
+      if (tooBig) return;
+      const bytes = Buffer.from(chunk);
+      size += bytes.length;
+      if (size > MAX_BODY) {
         tooBig = true;
-        req.destroy();
+        chunks.length = 0;
+        res.writeHead(413, { 'Content-Type': 'application/json', Connection: 'close' });
+        res.end('{"error":"too-large"}', () => req.destroy());
+        return;
       }
+      chunks.push(bytes);
     });
     req.on('end', () => {
       if (tooBig) return;
+      const body = Buffer.concat(chunks);
       const upstream = http.request(
         {
           host: '127.0.0.1',
@@ -119,7 +128,7 @@ function makeHandler(loopbackPort) {
         res.writeHead(502);
         res.end('{"error":"upstream-unreachable"}');
       });
-      if (body) upstream.write(body);
+      if (body.length) upstream.write(body);
       upstream.end();
     });
   };
@@ -127,7 +136,10 @@ function makeHandler(loopbackPort) {
 
 function startLanProxy(loopbackPort) {
   const lanPort = Number(process.env.DEMOS_LAN_PORT || 43180);
-  const server = http.createServer(makeHandler(loopbackPort));
+  // These bound how long a client may take to send a request, not how long
+  // a package download may run.
+  const server = http.createServer(
+    { headersTimeout: 10_000, requestTimeout: 30_000 }, makeHandler(loopbackPort));
   server.listen(lanPort, '0.0.0.0', () => {
     console.log(`[lan-proxy] listening on 0.0.0.0:${lanPort} -> 127.0.0.1:${loopbackPort}`);
   });

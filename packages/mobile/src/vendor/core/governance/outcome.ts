@@ -6,7 +6,7 @@
 import { ruleChangeThreshold } from '../records/rules';
 import type { ReplicaView } from '../records/types';
 import type { SignedObject } from '../../hybrid/storage/types';
-import { effectiveRules } from '../records/views';
+import { effectiveRules, proposalRules } from '../records/views';
 import { evaluateBinaryDecision, type DecisionEffect } from '../records/rules';
 import {
   stageOfPollId, stageTally, effectiveEnd, pollClosed, stageWindowMs,
@@ -30,6 +30,8 @@ export interface ProposalOutcome {
   responded?: { n: number; of: number };
   counts?: { for: number; against: number; ballots: number };
   objectionCount?: number;
+  /** The decision as it stood before a challenge. */
+  unchallenged?: { state: 'adopted' | 'not-adopted'; closedAt?: number };
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
@@ -62,7 +64,7 @@ export async function proposalOutcome(
   const proposal = await view.head('proposal', proposalId);
   if (!proposal) return null;
   const pd = proposal.data;
-  const rules = await effectiveRules(view, pd.communityId, now);
+  const rules = await proposalRules(view, pd, now);
   const effect = (rules.decisionEffect ?? 'binding') as DecisionEffect;
   const polls = await view.heads('poll', (d) => d.proposalId === proposalId);
   const staged = polls.filter((p) => stageOfPollId(proposalId, p.data.id) !== null);
@@ -193,6 +195,7 @@ export async function proposalOutcome(
   const challenge = await view.head('challenge', `${proposalId}|challenge`);
   const challengePoll = challengeVotes[0];
   if (challenge && base && (base.state === 'adopted' || base.state === 'not-adopted')) {
+    base = { ...base, unchallenged: { state: base.state, closedAt: base.closedAt } };
     if (challengePoll && await isClosed(challengePoll)) {
       const tally = await stageTally(view, challengePoll, now);
       if (!tally.pending) {

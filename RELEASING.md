@@ -59,7 +59,8 @@ has changed. It requires the site build, its checks, an authorized deployment an
    - Windows: `npm run tauri build` in `demos/app`.
    - Android: `prebuild --clean`, then `assembleRelease`, signed with the release keystore. Stage
      the phone kit after `prebuild`.
-   - Share kits: the multi-pass build in `RELEASE-KIT.md`. Pass `--release-id <tag>` to `bundle`.
+   - Linux helper and share kits: build the standalone helper first, then include it in every
+     installer build following the multi-pass build in `RELEASE-KIT.md`. Pass `--release-id <tag>` to `bundle`.
      Delete `src-tauri/runtime` and `src-tauri/target/release/runtime` first.
 3. **Check the artifacts.**
    - Windows: the installer and file versions are right. The license page shows and continues with
@@ -71,11 +72,13 @@ has changed. It requires the site build, its checks, an authorized deployment an
    - Kits: the stage and verify scripts report "Release signature", and `NOTICE.txt` is present.
 4. **Make the source archive.**
    `git archive --format=tar.gz --prefix=demOS-<x.y.z>/ -o demOS-<x.y.z>-source.tar.gz v<x.y.z>`
-5. **Stage** `demOS-windows-x64-setup.exe`, `demOS-android.apk` and
-   `demOS-<x.y.z>-source.tar.gz`, and write `SHA256SUMS.txt` covering all three.
+5. **Stage** `demOS-windows-x64-setup.exe`, `demOS-android.apk`,
+   `demos-linux-helper.tar.gz` and `demOS-<x.y.z>-source.tar.gz`, and write
+   `SHA256SUMS.txt` covering all four.
 6. **Sign the update manifest** with
    `node scripts/release-kit.mjs online-manifest --dir <staging> --release <tag> --version <x.y.z> --key <manifest key> --out <staging>/demOS-manifest.json`.
    Verify it, and check that it offers the new version to the previous one and nothing to itself.
+   Leave the helper out of this online app-update manifest so older apps can still verify it.
    Don't add the optional `source` field until 0.1.7 is the oldest version in use (older clients
    reject manifests with extra fields).
 7. **Publish** with `gh release create <tag> -R Worldsquaredev/demOS-releases`, including all

@@ -60,6 +60,8 @@ export const _rateMapSize = () => limiter.size();
 /* ---------------- forwarding pool (persisted, AsyncStorage) --------- */
 
 const POOL_CAP = 2000;
+/** Replay-guard entries kept; past it the oldest is forgotten early. */
+export const SEEN_CAP = 20_000;
 const REPLAY_TTL = 48 * 3600_000;
 const QUEUE_TTL = 7 * 24 * 3600_000; // hard expiry — nothing relays forever
 const FORWARD_MAX_ATTEMPTS = 3;
@@ -144,6 +146,7 @@ export function markSeen(msg: OnionMsg, now = Date.now()): boolean {
   const h = bytesToHex(sha256(utf8ToBytes(msg.ct)));
   if (seen.has(h)) return false;
   seen.set(h, now);
+  if (seen.size > SEEN_CAP) seen.delete(seen.keys().next().value!);
   persist();
   return true;
 }
@@ -303,6 +306,7 @@ async function handleInviteRequest(
     return { status: 401, body: { error: 'Peer authentication failed' } };
   }
   if (syncLimiter.limited(ev.did.toLowerCase())) return { status: 429, body: { error: 'Rate limited' } };
+  if ((ev.body ?? '').length > 4096) return { status: 413, body: { error: 'Too large' } };
   let parsed: unknown;
   try { parsed = JSON.parse(ev.body ?? ''); } catch { return { status: 400, body: { error: 'Malformed body' } }; }
   return { status: 200, body: await deps.invites(parsed) };

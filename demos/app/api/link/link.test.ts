@@ -57,6 +57,21 @@ describe('link LAN routes', () => {
     expect(res.status).toBe(403);
   });
 
+  it('add-phone: rejects wrongly typed or oversized fields', async () => {
+    const s = startSession('add-phone');
+    const good = { deviceAddress: generateDeviceKey().address, label: 'P', platform: 'android', nonce: 'n', sig: '0x1' };
+    for (const patch of [{ label: 5 }, { nonce: 'n'.repeat(129) }, { deviceAddress: [good.deviceAddress] }, { sig: {} }]) {
+      const res = await requestPOST(lan('POST', '/api/link/request', await macBody(s.secret, { ...good, ...patch })));
+      expect(res.status).toBe(400);
+    }
+  });
+
+  it('join-from-phone: rejects an oversized chain', async () => {
+    const s = startSession('join-from-phone');
+    const body = await macBody(s.secret, { links: Array(1001).fill({}), profile: null, displayName: 'D' });
+    expect((await completePOST(lan('POST', '/api/link/complete', body))).status).toBe(400);
+  });
+
   it('add-phone: accepts a signed request once, rejects replay', async () => {
     const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'demos-link-'));
     process.env.DEMOS_DATA_DIR = dir;

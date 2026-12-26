@@ -2,7 +2,7 @@
 import { createAccount, addDevice, revokeDevice, resolveSigchain, type SigchainLinkData, type DeviceKey } from '../identity';
 import { CryptoUtilsViem } from '../../hybrid/crypto';
 import type { SignedObject } from '../../hybrid/storage/types';
-import { validateRecord, createPendingQueue } from './engine';
+import { validateRecord, createPendingQueue, MAX_RECORD_CHARS } from './engine';
 import { resolveHead } from './heads';
 import { effectiveRules, effectiveRuleOverrides, isMember, membersOf, roleOf, activeSeconds, firstPublishedAt, proposalStatus } from './views';
 import type { ReplicaView } from './types';
@@ -238,6 +238,13 @@ async function mkPoll(owner: Acct, id = 'poll1', communityId?: string, proposalI
   }
   return p;
 }
+
+describe('record size limit', () => {
+  it('rejects a record above the cap before any other check', async () => {
+    const data = { type: 'poll', id: 'big', title: 'x'.repeat(MAX_RECORD_CHARS) };
+    await bad({ cid: 'c', data } as any, 'record-too-large');
+  });
+});
 
 describe('signature & authorship', () => {
   it('rejects a forged signature and an unknown account (retry)', async () => {

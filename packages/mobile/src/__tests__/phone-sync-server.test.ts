@@ -221,6 +221,10 @@ describe('network key (ADR 085): nothing over Tor reveals the device or account'
     expect((await ask('did:demos:' + 'c'.repeat(64))).body).toEqual({ status: 'used' });
     // Unsigned requests are refused.
     expect((await handleRelayRequest(ev('POST', '/api/invite/request', { body: '{}' }), deps)).status).toBe(401);
+    const huge = await handleRelayRequest(ev('POST', '/api/invite/request', {
+      ...(await signed('/api/invite/request')), body: JSON.stringify({ pad: 'x'.repeat(4096) }),
+    }), deps);
+    expect(huge.status).toBe(413);
     const [req] = await invites.joinRequests(group.id);
     expect(req.request).toMatchObject({ accountId: bea, displayName: 'Bea', status: 'pending' });
     await invites.decideJoinRequest(req.token, true);

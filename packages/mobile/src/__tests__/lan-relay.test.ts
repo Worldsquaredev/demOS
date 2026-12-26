@@ -3,7 +3,7 @@ import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 import { PEER_AUTH_MESSAGE } from '../vendor/core/records/peer-auth';
 import { buildOnion, relayPubKey } from '../vendor/core/relay/onion';
 import { signAnnouncement } from '../vendor/core/records/lan-announce';
-import { handleRelayRequest, markSeen, flushRelayPool, poolSize, _pushPoolItemForTests, _poolReset, _poolUnloadForTests, _rateReset, _rateForTests, _rateMapSize, setPoolDelayForTests }
+import { handleRelayRequest, markSeen, flushRelayPool, poolSize, _pushPoolItemForTests, _poolReset, _poolUnloadForTests, _rateReset, _rateForTests, _rateMapSize, setPoolDelayForTests, SEEN_CAP }
   from '../node/relay-server';
 import { handleLanDatagram, startLan, stopLan, _lanReset, _announceOnceForTests } from '../node/lan';
 import { mergePeerCandidates } from '../vendor/core/records/peers';
@@ -327,6 +327,13 @@ describe('LAN discovery', () => {
     await handleLanDatagram(JSON.stringify(a), '192.168.0.26', d);
     expect(state.peers).toHaveLength(1);
   });
+  it('non-object datagrams are ignored', async () => {
+    const { state, deps: d } = lanDeps();
+    for (const text of ['null', '7', '"x"', '{']) {
+      await expect(handleLanDatagram(text, '192.168.0.26', d)).resolves.toBeUndefined();
+    }
+    expect(state.peers).toHaveLength(0);
+  });
   it('each announce tick also unicasts the same datagram to the host list', async () => {
     const unicast: string[] = [];
     mockLanNative.sendLanUnicast.mockImplementation(async (h: string) => { unicast.push(h); });
@@ -539,5 +546,14 @@ describe('pickRoute: relayOnly freshness + own-device exclusion', () => {
     expect(firsts.has(p.did)).toBe(true);
     expect(finals.has(d1.did)).toBe(true);
     expect(finals.has(d2.did)).toBe(true);
+  });
+});
+
+describe('relay resource limits', () => {
+  it('bounds the replay guard, forgetting the oldest entry first', () => {
+    const msg = (ct: string) => ({ ct }) as any;
+    for (let i = 0; i <= SEEN_CAP; i++) markSeen(msg(`cap-${i}`), 1);
+    expect(markSeen(msg(`cap-${SEEN_CAP}`), 1)).toBe(false);
+    expect(markSeen(msg('cap-0'), 1)).toBe(true);
   });
 });

@@ -25,7 +25,7 @@
 ## Manifest
 
 `manifest.json` = `{ manifestVersion: 1, releaseId, builtAt, packages[], signature }`, each
-package `{ platform: 'windows-x64' | 'android-apk', version (strict x.y.z), file (bare name),
+package `{ platform: 'windows-x64' | 'android-apk' | 'linux-helper', version (strict x.y.z), file (bare name),
 sha256, size }`; `signature = { alg: 'ed25519', publicKey, sig }` (hex) over the canonical JSON
 of everything except `signature`. TS core: `demos/lib/core/release/manifest.ts` (vendored to
 mobile). Node twin: `desktop/release-manifest.cjs` (cross-checked by `manifest.test.ts`).
@@ -33,28 +33,46 @@ Updates are accepted only if strictly newer (`acceptUpdate`); equal or older is 
 
 ## Building kits
 
+Build the helper archive first. Download the official Node.js 24.22.2
+`node-v24.22.2-linux-x64.tar.xz` and `node-v24.22.2-linux-arm64.tar.xz`
+from [nodejs.org](https://nodejs.org/dist/v24.22.2/) into one directory.
+The bundler checks their pinned SHA-256 hashes. With the app's dependencies
+installed and `tar` available, run from `demos/app`:
+
 ```
+npm run helper:bundle -- --node-dir <node-archives> --out <demos-linux-helper.tar.gz>
+```
+
+Only the release builder needs to obtain these Node.js archives. The helper
+bundle contains both runtimes and compiled dependencies for offline use.
+
+```
+node scripts/release-kit.mjs bundle --helper <demos-linux-helper.tar.gz> \
+  --out <helper-kit-dir> --key <manifest-release.key>    # Windows bootstrap kit
 node scripts/release-kit.mjs bundle --windows <setup.exe> --apk <app-release.apk> \
-  --out <kit-dir> --key desktop/dev-release.key        # Windows kit: both packages
+  --helper <demos-linux-helper.tar.gz> --out <kit-dir> --key <manifest-release.key>
 node scripts/release-kit.mjs verify --manifest <kit-dir>/manifest.json \
   --trusted desktop/dev-release.pub --files <kit-dir>
 node ../../packages/mobile/scripts/release-kit.mjs stage --windows <setup.exe> \
-  --key desktop/dev-release.key [--android-assets]      # APK kit: installer only
+  --helper <demos-linux-helper.tar.gz> --key <manifest-release.key> [--android-assets]
 node scripts/release-kit.mjs notices --write-repo       # public/NOTICE.txt + mobile notices
 ```
 
 A package cannot contain its own final bytes, so a release is built in passes:
-(1) Windows installer W0; (2) APK with the APK kit (W0 + manifest covering W0);
-(3) `DEMOS_KIT_DIR=<kit with W0 + APK> npm run tauri build` → installer W1 whose
-`runtime/kit/` carries W0 + the APK + manifest. `desktop/stage-kit.cjs` (called by
+(1) `DEMOS_KIT_DIR=<helper-kit-dir> npm run tauri build` → Windows installer W0;
+(2) APK with the APK kit (W0 + helper + manifest);
+(3) `DEMOS_KIT_DIR=<kit with W0 + APK + helper> npm run tauri build` → installer W1.
+Both Windows installers and the APK can therefore export the helper without
+network access, including the copy of W0 shared from another device.
+`desktop/stage-kit.cjs` (called by
 `prepare.cjs`) refuses to stage a kit whose manifest or files do not verify.
 
 From 0.1.5 (ADR 061) both kits are signed with the permanent release key
 (`--key <manifest-release.key>`), and the phone `stage` command takes
 `--release-id <tag>` (plus `--built-at`) and prints the real signer ("Release signature",
 "Development signature (LAN kits only)" or "Unknown key", which exits 1). The published
-Windows installer is W1; the W0 it carries is a complete 0.1.5 installer without a kit, and it
-is the Windows package an installed app serves to nearby devices. `kit.cjs` hashes kit files
+Windows installer is W1; the W0 it carries is the bootstrap installer that an
+installed app serves to nearby devices. `kit.cjs` hashes kit files
 asynchronously, so the larger installer does not block the local server at startup.
 `desktop/release.pub` (committed, tested equal to `RELEASE_PUBLIC_KEYS`) is what lets stage-kit and
 installed apps trust a release-signed kit; never hand-copy key files into a release build. Delete

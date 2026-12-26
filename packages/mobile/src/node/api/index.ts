@@ -6,7 +6,7 @@ export {
   type CommunitySummary, type CommunityDetail, type CommunityMember, type CommunityRole,
 } from './communities';
 export {
-  listProposals, getProposal, createProposal, editProposal, proposalHistory,
+  listProposals, getProposal, createProposal, proposeLinksChange, editProposal, proposalHistory,
   secondProposal, inviteCollaborator, answerCollaboratorInvite, revokeCollaborator,
   addAttachment, getRegister, PROPOSAL_FROZEN_MESSAGE, STAGE_LABEL, OUTCOME_LABEL,
   getChallenge, submitChallenge, supportChallenge,

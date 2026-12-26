@@ -14,9 +14,9 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
       - name: Install repo-root dependencies
-        run: npm install --no-save --no-package-lock --ignore-scripts --workspaces=false
+        run: npm ci --ignore-scripts
       - name: Install app dependencies
         working-directory: demos/app
         run: npm ci
@@ -46,9 +46,9 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
       - name: Install repo-root dependencies
-        run: npm install --no-save --no-package-lock --ignore-scripts --workspaces=false
+        run: npm ci --ignore-scripts
       # site/tsconfig.json takes the React types from demos/app.
       - name: Install app dependencies
         working-directory: demos/app
@@ -82,7 +82,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
       - name: Dependency licenses (npm lockfiles)
         run: node scripts/oss/license-audit.mjs
       - name: REUSE compliance

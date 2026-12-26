@@ -20,8 +20,9 @@ const ADDR = '0x' + 'ab'.repeat(20);
 const DID = `did:ethr:${ADDR}`;
 const sign = (did: string, ts: number) =>
   `0xpeer:${require('crypto').createHash('sha256').update(PEER_AUTH_MESSAGE(did, ts, 'http://x/api/relay/onion')).digest('hex')}:${ADDR}`;
+let lastTimestamp = 0;
 const auth = () => {
-  const ts = Date.now();
+  const ts = lastTimestamp = Math.max(Date.now(), lastTimestamp + 1);
   return {
     'x-demos-node-did': DID,
     'x-demos-node-timestamp': String(ts),

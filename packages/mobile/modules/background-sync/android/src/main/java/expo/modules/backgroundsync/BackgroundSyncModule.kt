@@ -18,6 +18,18 @@ import java.io.FileInputStream
 import java.io.FileOutputStream
 
 class BackgroundSyncModule : Module() {
+  private fun shareKitFile(context: Context, file: File, mimeType: String, title: String) {
+    val uri = FileProvider.getUriForFile(context, "${context.packageName}.demoskit.provider", file)
+    val send = Intent(Intent.ACTION_SEND).apply {
+      type = mimeType
+      putExtra(Intent.EXTRA_STREAM, uri)
+      addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    val chooser = Intent.createChooser(send, title)
+    chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    context.startActivity(chooser)
+  }
+
   companion object {
     /** ms epoch when the activity last entered background; null if never
      *  (or JS-only relock on a build without the hook). Kept until the
@@ -177,15 +189,18 @@ class BackgroundSyncModule : Module() {
       outDir.mkdirs()
       val copy = File(outDir, "demOS-${context.packageManager.getPackageInfo(context.packageName, 0).versionName}.apk")
       FileInputStream(source).use { input -> FileOutputStream(copy).use { input.copyTo(it) } }
-      val uri: Uri = FileProvider.getUriForFile(context, "${context.packageName}.demoskit.provider", copy)
-      val send = Intent(Intent.ACTION_SEND).apply {
-        type = "application/vnd.android.package-archive"
-        putExtra(Intent.EXTRA_STREAM, uri)
-        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-      }
-      val chooser = Intent.createChooser(send, "Send demOS to a nearby phone")
-      chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-      context.startActivity(chooser)
+      shareKitFile(context, copy, "application/vnd.android.package-archive", "Send demOS to a nearby phone")
+    }
+
+    AsyncFunction("shareHelper") {
+      val context = appContext.reactContext ?: error("demOS context unavailable")
+      val name = KitServer.HELPER_FILE
+      check(name in KitServer.files(context)) { "This build does not include a helper bundle." }
+      val outDir = File(context.cacheDir, "kit-share")
+      outDir.mkdirs()
+      val copy = File(outDir, name)
+      context.assets.open("kit/$name").use { input -> FileOutputStream(copy).use { input.copyTo(it) } }
+      shareKitFile(context, copy, "application/gzip", "Share the Linux / Raspberry Pi helper")
     }
 
     // --- ADR 039 phone relay hop (port 43183) -----------------------

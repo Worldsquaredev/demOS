@@ -220,6 +220,12 @@ describe('voteSeed / votePanel', () => {
     expect(await voteSeed(view, 'poll', 'poll-anon')).toBe(pubCid);
     expect((await votePanel(view, 'poll', 'poll-anon'))!.pool).toEqual(panel.pool);
   });
+
+  it('does not expose the memoized panel order to callers', async () => {
+    const returned = (await votePanel(view, 'poll', 'poll-anon'))!;
+    returned.pool.reverse();
+    expect((await votePanel(view, 'poll', 'poll-anon'))!.pool).toEqual(panel.pool);
+  });
 });
 
 describe('coarseTimestamp', () => {
@@ -281,6 +287,28 @@ describe('happy path: keys → requests → issues → ballot → tally', () => 
     const closed = await anonTally(view, 'poll', 'poll-anon', END + 2 * HOUR);
     expect(closed.unlocked).toBe(1);
     expect(closed.choices[0].selections).toEqual(['o2']);
+  });
+
+  it('counts only the first share for a ballot within each holder record', async () => {
+    await writePanelKeys();
+    const tok = await mintToken(accts[1], panel.pool.slice(0, panel.t));
+    const ballot = await signAnon(mkBallotData(tok).data, tok.privateKey);
+    await putOk(ballot);
+    const afterEnd = END + HOUR;
+    for (const [index, holderId] of panel.shareholders.slice(0, panel.t).entries()) {
+      const holder = accts.find((a) => a.accountId === holderId)!;
+      const wrapped = ballot.data.shares.find((share: any) => share.holder === holderId);
+      const valid = { ballotCid: ballot.cid, ...openShare(wrapped, holderId, holder.device.privateKey)! };
+      const wrong = { ...valid, y: valid.y === '0'.repeat(64) ? '1'.repeat(64) : '0'.repeat(64) };
+      await putOk(await sign(holder, {
+        type: 'tally-share', id: `poll:poll-anon|${holderId}`,
+        voteKind: 'poll', voteId: 'poll-anon',
+        shares: index === 0 ? [wrong, valid] : [valid],
+      }, undefined, afterEnd));
+    }
+    expect(await anonTally(view, 'poll', 'poll-anon', afterEnd)).toMatchObject({
+      unlocked: 0, locked: 1, choices: [],
+    });
   });
 });
 

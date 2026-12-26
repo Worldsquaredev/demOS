@@ -23,8 +23,9 @@ const DID = `did:ethr:${ADDR}`;
 const sign = (did: string, ts: number, targetUrl: string) =>
   `0xpeer:${require('crypto').createHash('sha256').update(PEER_AUTH_MESSAGE(did, ts, targetUrl)).digest('hex')}:${ADDR}`;
 
+let lastTimestamp = 0;
 const headers = (overrides: Record<string, string> = {}, targetUrl = 'https://n.test/api/storage/sync') => {
-  const ts = Date.now();
+  const ts = lastTimestamp = Math.max(Date.now(), lastTimestamp + 1);
   return {
     'x-demos-node-did': DID,
     'x-demos-node-timestamp': String(ts),
@@ -493,5 +494,39 @@ describe('POST /api/storage/sync — gpoll-answer verify budget (ADR 046)', () =
     expect(await hybridStorage.ingest(valid as any,
       { source: 'http://pull-origin:9000' })).toBe('stored');
     expect(await hybridStorage.get(valid.cid).catch(() => undefined)).toBeTruthy();
+  });
+});
+
+describe('storage sync input limits', () => {
+  const url = 'https://n.test/api/storage/sync';
+  const push = (body: unknown) => POST(req(url, headers({}, url), 'POST', body));
+
+  it('rejects a push with more than 200 objects', async () => {
+    expect((await push({ objects: Array(201).fill({}) })).status).toBe(413);
+  });
+
+  it('rejects an oversized push body', async () => {
+    expect((await push({ objects: [{ pad: 'x'.repeat(16 * 1024 * 1024) }] })).status).toBe(413);
+  });
+
+  it('rejects bodies that carry no object list', async () => {
+    for (const body of [null, 7, { objects: 'abc' }]) {
+      expect((await push(body)).status).toBe(400);
+    }
+    const bad = new Request(url, { method: 'POST', headers: headers({}, url), body: '{' });
+    expect((await POST(bad)).status).toBe(400);
+  });
+
+  it('falls back to a sane page size for a malformed limit', async () => {
+    await put({ type: 'poll', id: 'limit-a', title: 'a' });
+    await put({ type: 'poll', id: 'limit-b', title: 'b' });
+    const count = async (limit: string) => {
+      const page = `${url}?limit=${limit}`;
+      return (await (await GET(req(page, headers({}, page)))).json()).data.length;
+    };
+    const all = await count('1000');
+    expect(all).toBeGreaterThan(1);
+    expect(await count('nonsense')).toBe(all);
+    expect(await count('-5')).toBe(1);
   });
 });

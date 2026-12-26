@@ -2,6 +2,43 @@
 
 Follow the development of demOS, explore new capabilities and learn about improvements that may affect you and your communities.
 
+## 0.1.9 (draft, not released)
+
+> Headline: External group links, offline helper nodes, and faster large votes
+> Summary: Groups can now share links to where they chat outside demOS once members agree, anyone can run a dedicated Linux or Raspberry Pi helper node (and share its setup package offline straight from the app), and large anonymous votes run faster and more reliably.
+> Highlight: **Where we talk.** Groups can list links to Slack, Teams, Discord, or other external spaces once approved by group consent.
+> Highlight: **Offline-shareable helper nodes.** Run a 24/7 helper on Linux or a Raspberry Pi, or copy and share its setup package directly from the app with no internet.
+> Highlight: **Faster, stronger network.** Large anonymous polls run faster, fresh devices sync cleanly, and a full security pass tightened validation and storage.
+> Notice: Before you update | Save an account backup through Settings.
+> Notice: Global community | The Global community never lists external communications links.
+
+**Where we talk**
+
+- Non-global communities can now display links to external chat spaces (such as Slack, Microsoft Teams, or Discord) in a "Where we talk" row inside the top community card.
+- Adding, editing, or removing links goes through a group consent decision by default. Pending links stay hidden until the group agrees, and only valid HTTPS links are shown.
+- The Global community never has external communications links.
+
+**Dedicated helper nodes (Linux and Raspberry Pi)**
+
+- Anyone with a Linux computer or Raspberry Pi can now run an optional, account-free helper node to stay online 24/7 and help carry signed network traffic.
+- Every desktop and Android app now bundles the self-contained helper package alongside the Windows and Android installers, so you can copy, share, and start a helper node with no internet connection.
+- The website's Download, Technology, and Changelog pages now include setup steps for running a helper node, and Help & tips and Settings (under Support the network) point you to both the offline share option and the download page.
+
+**Faster and more reliable**
+
+- Large anonymous polls (up to hundreds of voters) now validate ballots and draw review panels much faster while using less memory.
+- Fresh devices syncing into active communities now receive decision-handoff records cleanly without rejecting them.
+
+**Safer**
+
+- A security and red-team pass closed gaps in input validation, resource limits, peer-authentication replay checks, link validation, and storage write recovery.
+- Outside libraries on phone and computer were updated to remove known security advisories, and build instructions now use reproducible installs.
+
+**Limits to know**
+
+- Running a helper node on a Raspberry Pi or Linux machine with systemd is new: tell us through Settings, Help, Report a problem if anything in the setup guide reads wrong.
+- A private group join request still goes to the device that made the invite link, so that device must be online with Support the network on.
+
 ## 0.1.8 (22 December 2026)
 
 > Headline: Easier to find your way, and to bring people in

@@ -13,7 +13,7 @@ import { addConnectionLink, connectionLinkText, getNetworkSupport, setNetworkSup
 import {
   applyUpdate, checkForUpdates, currentAppVersion,
   fetchKit, isKitServeEnabled, kitServingAvailable, kitServeStatus, localKitSummary,
-  setKitServeEnabled, shareAppToNearbyPhone, type FetchKitResult,
+  HELPER_KIT_FILE, setKitServeEnabled, shareAppToNearbyPhone, shareHelperBundle, type FetchKitResult,
 } from '../node/kit';
 import { applyOnlineUpdate, runManualOnlineCheck } from '../node/online-update';
 import { isOnCellular } from '../node/deadlines';
@@ -451,6 +451,11 @@ function ShareKitCard() {
             {kit.length ? ` · kit: ${kit.map((k) => `${k.file} ${k.version ?? ''}`).join(', ')}` : ''}
           </Txt>
           <Btn label="Send demOS to a nearby phone" variant="ghost" onPress={() => { void shareAppToNearbyPhone().catch((e) => setErr(String(e))); }} />
+          {status?.files.includes(HELPER_KIT_FILE) && (
+            <Btn label="Share helper bundle offline" variant="ghost" onPress={() => {
+              void shareHelperBundle().catch((e) => setErr(e instanceof Error ? e.message : String(e)));
+            }} />
+          )}
         </>
       ) : (
         <Txt variant="note">Sharing the app needs an Android build with the demOS background module.</Txt>
@@ -755,6 +760,13 @@ function SupportNetworkCard() {
       Its address reveals nothing about who you are. Turning it off saves some battery and data; your own syncing
       continues either way.
     </Txt>
+    <Txt variant="note">
+      You can also run a helper node on 64-bit Linux or a Raspberry Pi without an account.
+      To copy the bundle without internet, use “Share helper bundle offline” under Updates &amp; sharing below.
+    </Txt>
+    <Btn label="Helper setup at demos.us.com/download" variant="ghost" onPress={() => {
+      void Linking.openURL('https://demos.us.com/download/#helper-node').catch(() => {});
+    }} />
     <Toggle
       label="Also on mobile data"
       value={prefs.mobileData}

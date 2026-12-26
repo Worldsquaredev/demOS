@@ -1,6 +1,26 @@
 import { act, render, screen } from '@testing-library/react';
 import { ShareSection } from './share-section';
 
+test.each([true, false, null])('offers offline export only for a servable helper (%s)', async servable => {
+  const originalFetch = global.fetch;
+  global.fetch = jest.fn(async (url: unknown) => ({
+    ok: true,
+    json: async () => url === '/api/kit/status' ? { packages: servable === null ? [] : [
+      { platform: 'linux-helper', servable, version: '1.0.0', signer: 'release' },
+    ] } : {},
+  }) as Response);
+  const view = render(<ShareSection />);
+  try {
+    await act(async () => {});
+    const save = screen.queryByRole('link', { name: 'Save helper bundle for offline sharing' });
+    if (servable) expect(save).toHaveAttribute('href', '/api/kit/package?platform=linux-helper');
+    else expect(save).toBeNull();
+  } finally {
+    view.unmount();
+    global.fetch = originalFetch;
+  }
+});
+
 test('shows a nearby update discovered after opening Settings', async () => {
   jest.useFakeTimers();
   let updates: object[] = [];

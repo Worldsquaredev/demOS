@@ -21,9 +21,10 @@
  * result says whether the DID is allowlisted — callers use it to keep
  * private-community records off the open path. The signature and
  * freshness checks remain: unsigned or stale requests are 401s. Binding
- * blocks cross-origin/path replay; same-target replay within 60s remains possible.
+ * blocks cross-origin/path replay; a bounded cache rejects same-target replay.
  */
 
+import { createHash } from 'node:crypto';
 import { recoverMessageAddress } from 'viem';
 import { PEER_AUTH_MESSAGE } from '../../lib/core/records/peer-auth';
 
@@ -31,6 +32,9 @@ const HEADER_DID = 'x-demos-node-did';
 const HEADER_TS = 'x-demos-node-timestamp';
 const HEADER_SIG = 'x-demos-node-signature';
 const MAX_SKEW_MS = 60_000;
+const MAX_REPLAY_ENTRIES = 16_384;
+const seenEnvelopes = new Map<string, number>();
+let nextReplayPrune = 0;
 
 // Configured peers need not have a known DID before their first pull.
 // Bind to the canonical request origin + pathname instead (no query), with
@@ -83,11 +87,12 @@ export async function verifyPeerAuth(
   }
 
   let recovered: string;
+  let message: string;
   try {
     const { externalUrl } = await import('./network/external-url');
-    const target = externalUrl(request);
+    message = PEER_AUTH_MESSAGE(did, ts, externalUrl(request).toString());
     recovered = await recoverMessageAddress({
-      message: PEER_AUTH_MESSAGE(did, ts, target.toString()),
+      message,
       signature: sig as `0x${string}`,
     });
   } catch {
@@ -103,6 +108,26 @@ export async function verifyPeerAuth(
   if (!trusted && !openPeerSync()) {
     return { ok: false, status: 403, error: 'Peer not in allowlist' };
   }
+
+  const now = Date.now();
+  const expiresAt = ts + MAX_SKEW_MS;
+  if (now > expiresAt) {
+    return { ok: false, status: 401, error: 'Stale or invalid peer timestamp' };
+  }
+  if (now >= nextReplayPrune) {
+    for (const [key, expiry] of seenEnvelopes) {
+      if (expiry < now) seenEnvelopes.delete(key);
+    }
+    nextReplayPrune = now + 1_000;
+  }
+  const key = createHash('sha256').update(message).update('\0').update(sig.toLowerCase()).digest('hex');
+  if (seenEnvelopes.has(key)) {
+    return { ok: false, status: 401, error: 'Peer authentication has already been used' };
+  }
+  if (seenEnvelopes.size >= MAX_REPLAY_ENTRIES) {
+    return { ok: false, status: 503, error: 'Peer authentication replay cache is full' };
+  }
+  seenEnvelopes.set(key, expiresAt);
 
   return { ok: true, did, trusted };
 }

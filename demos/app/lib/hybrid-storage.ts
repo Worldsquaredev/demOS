@@ -939,6 +939,10 @@ const hybridStorage = {
         (payload as any).ownerId = signer.accountId;
       }
     }
+    // The legacy handoff collections still use peer authorship checks.
+    if (payload.type === 'community-institution' || payload.type === 'community-submission') {
+      payload.authorId = signer.accountId ?? signer.did;
+    }
     if (signer.accountId && payload.authorId === signer.accountId) {
       payload.chainSeq = (await loadSigchain(signer.accountId)).headSeq;
     }

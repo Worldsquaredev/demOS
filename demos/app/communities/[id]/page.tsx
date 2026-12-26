@@ -24,6 +24,8 @@ import { RolesSection, PinnedStrip } from '@/components/community/roles-section'
 import { useCommunity, useCommunityDocuments, useCommunityEvents } from '@/components/community/use-community';
 import { useMutedCommunities } from '@/components/shell/use-workspace-data';
 import { PlaceStatus } from '@/components/community/place-status';
+import { CommunityLinks } from '@/components/community/community-links';
+import { linksDecisionRules, resolveCommunityRules } from '@/lib/community-governance';
 import { GroupClosing } from '@/components/community/group-closing';
 import { InviteSection } from '@/components/community/invite-section';
 import { Tour } from '@/components/guidance/tour';
@@ -63,6 +65,10 @@ export default function CommunityDetailPage({ params }: { params: Promise<{ id: 
   // nobody can join or leave it (ADR 021/040).
   const isGlobal = id === 'global';
   const isMember = !!userId && (isGlobal || !!community?.memberIds?.includes(userId));
+  const method = linksDecisionRules(
+    resolveCommunityRules(community?.memberCount ?? 0, community?.rules), !!community?.place,
+  ).decisionMethod;
+  const byConsent = method !== 'majority' && method !== 'supermajority';
   const mutedCommunities = useMutedCommunities();
   const muted = mutedCommunities.has(id);
 
@@ -166,6 +172,15 @@ export default function CommunityDetailPage({ params }: { params: Promise<{ id: 
               <p role="status" className="mt-3 rounded-2xl border p-3 text-sm"><strong>Archived.</strong> Members voted to archive this group. Everything stays readable; nothing new can be added.</p>
             )}
             <div className="mt-3"><PlaceStatus communityId={id} place={community.place} isMember={isMember} /></div>
+            {!isGlobal && (
+              <CommunityLinks
+                communityId={id}
+                links={community.links}
+                isMember={isMember}
+                readOnly={community.closed === 'archived'}
+                byConsent={byConsent}
+              />
+            )}
             {/* Per-community mute (ADR 020): a local-only setting on this
                 device; muted communities leave the activity feed. */}
             <div className="mt-3 border-t pt-3">
