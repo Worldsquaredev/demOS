@@ -8,6 +8,7 @@ const { validatePort } = require('./config.cjs');
 
 const appDir = path.join(__dirname, '..');
 const WINDOW_MS = 60_000;
+const MAX_TRACKED_IPS = 4096;
 const routes = new Set([
   'GET /health', 'GET /api/storage/sync', 'POST /api/storage/sync',
   'GET /api/storage/peers', 'GET /api/storage/dht',
@@ -88,7 +89,11 @@ async function startHelper(config) {
       const ip = clientIp(req);
       const now = Date.now();
       let hit = hits.get(ip);
-      if (!hit || now >= hit.expires) hits.set(ip, hit = { count: 0, expires: now + WINDOW_MS });
+      if (!hit || now >= hit.expires) {
+        hits.delete(ip);
+        hits.set(ip, hit = { count: 0, expires: now + WINDOW_MS });
+        if (hits.size > MAX_TRACKED_IPS) hits.delete(hits.keys().next().value);
+      }
       if (hit.count >= config.rateLimitMax) return json(res, 429, { error: 'rate-limited' }, { Connection: 'close' });
       hit.count++;
       if (!did) return json(res, 503, { error: 'unavailable' });

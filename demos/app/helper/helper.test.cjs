@@ -218,5 +218,16 @@ test('account-free helper serves the real routes on loopback and keeps its DID a
   } });
   assert.equal(persisted.status, 200);
   assert.deepEqual((await persisted.json()).data.map(item => item.cid), [record.cid]);
+
+  // An invalid Host is refused after rate limiting, without reaching the core.
+  const agent = new http.Agent({ keepAlive: true, maxSockets: 8 });
+  t.after(() => agent.destroy());
+  const probe = async client => (await requestWithHost(restartedOrigin + '/health', {
+    agent, headers: { host: 'a@b', 'x-forwarded-for': client },
+  })).status;
+  assert.equal(await probe('first'), 400);
+  assert.equal(await probe('first'), 429);
+  for (let i = 0; i < 4096; i++) await probe(`client-${i}`);
+  assert.equal(await probe('first'), 400);
   await restarted.close();
 });
