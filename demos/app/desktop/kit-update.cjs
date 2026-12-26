@@ -58,6 +58,7 @@ async function checkForUpdates({
     if (!verified.ok) { errors.push({ origin, reason: verified.reason }); return; }
     const signer = signerOf(keys, verified.manifest.signature.publicKey);
     for (const entry of verified.manifest.packages) {
+      if (entry.platform === 'linux-helper') continue;
       if (!rm.acceptUpdate(entry.version, current ?? '').ok) continue;
       const best = updates.get(entry.platform);
       if (!best || rm.semverNewer(entry.version, best.version)) {

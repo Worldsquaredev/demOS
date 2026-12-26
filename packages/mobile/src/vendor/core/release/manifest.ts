@@ -19,8 +19,8 @@ import { sha256 } from '@noble/hashes/sha256';
 import { bytesToHex, hexToBytes, utf8ToBytes } from '@noble/hashes/utils';
 import { canonicalJson } from '../identity/link';
 
-export type Platform = 'windows-x64' | 'android-apk';
-export const PLATFORMS: readonly Platform[] = ['windows-x64', 'android-apk'];
+export type Platform = 'windows-x64' | 'android-apk' | 'linux-helper';
+export const PLATFORMS: readonly Platform[] = ['windows-x64', 'android-apk', 'linux-helper'];
 
 export type PackageEntry = {
   platform: Platform;

@@ -11,7 +11,7 @@ import { signManifest, sha256Hex } from '../vendor/core/release';
 import { applyUpdate, checkForUpdates } from '../node/kit';
 
 const mockFiles = new Map<string, { data: string; base64: boolean }>();
-jest.mock('expo-file-system', () => ({
+jest.mock('expo-file-system/legacy', () => ({
   documentDirectory: 'file:///docs/',
   cacheDirectory: 'file:///cache/',
   EncodingType: { Base64: 'base64', UTF8: 'utf8' },
@@ -41,12 +41,11 @@ jest.mock('expo-file-system', () => ({
     mockFiles.delete(from); mockFiles.set(to, f);
   }),
   deleteAsync: jest.fn(async (uri: string) => { mockFiles.delete(uri); }),
-  getInfoAsync: jest.fn(async (uri: string, opts?: { size?: boolean }) => {
+  getInfoAsync: jest.fn(async (uri: string) => {
     const f = mockFiles.get(uri);
     if (!f) return { exists: false, uri };
-    const info: { exists: boolean; uri: string; size?: number } = { exists: true, uri };
-    if (opts?.size) info.size = f.base64 ? Buffer.from(f.data, 'base64').length : Buffer.from(f.data, 'utf8').length;
-    return info;
+    const size = f.base64 ? Buffer.from(f.data, 'base64').length : Buffer.from(f.data, 'utf8').length;
+    return { exists: true, uri, size };
   }),
 }));
 

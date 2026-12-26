@@ -44,6 +44,25 @@ test('stage passes --release-id and --built-at through to the manifest', async (
   assert.equal(onDisk.releaseId, 'release-42');
 });
 
+test('stages the verified helper with the Windows installer in Android assets', async t => {
+  const f = fixture();
+  t.after(() => fs.rmSync(f.dir, { recursive: true, force: true }));
+  const out = path.join(f.dir, 'kit');
+  const helper = path.join(f.dir, 'helper.tar.gz');
+  fs.writeFileSync(helper, 'helper archive fixture');
+  const assets = path.join(f.dir, 'android/app/src/main/assets/kit');
+  fs.mkdirSync(path.dirname(assets), { recursive: true });
+  const manifest = await stage({
+    windows: f.win, helper, helperVersion: '0.2.0', keyFile: path.join(f.dir, 'dev.key'),
+    out, androidAssets: true, mobileRoot: f.dir,
+  });
+  assert.deepEqual(manifest.packages.map(p => p.platform), ['windows-x64', 'linux-helper']);
+  const entry = manifest.packages[1];
+  assert.equal(entry.version, '0.2.0');
+  assert.equal(rm.verifyPackageFile(entry, path.join(assets, 'demos-linux-helper.tar.gz')).ok, true);
+  assert.equal(fs.existsSync(path.join(assets, 'demos-android.apk')), false);
+});
+
 test('signerNotice: development / release / unknown', async () => {
   const f = fixture();
   const m = await stage({ windows: f.win, keyFile: path.join(f.dir, 'dev.key'), out: path.join(f.dir, 'kit') });

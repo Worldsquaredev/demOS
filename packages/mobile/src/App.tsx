@@ -191,7 +191,7 @@ function Root() {
   const [nodeStatus, setNodeStatus] = useState<NodeStatus | null>(null);
   const [backgroundError, setBackgroundError] = useState('');
   const [setup, setSetup] = useState(false);
-  const gateScroll = useRef<ScrollView>(null);
+  const gateScroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
 
   const restoreBackground = () => {
     void restoreBackgroundSync().then(() => setBackgroundError('')).catch(e => setBackgroundError(e instanceof Error ? e.message : String(e)));

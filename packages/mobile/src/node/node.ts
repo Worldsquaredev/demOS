@@ -1784,7 +1784,8 @@ let nodeTickSub: { remove(): void } | null = null;
 function expoModulesCore(): typeof import('expo-modules-core') | null {
   try {
     // eslint-disable-next-line @typescript-eslint/no-var-requires
-    return require('expo-modules-core') as typeof import('expo-modules-core');
+    const modules = require('expo-modules-core') as typeof import('expo-modules-core');
+    return typeof modules?.requireOptionalNativeModule === 'function' ? modules : null;
   } catch { return null; }
 }
 

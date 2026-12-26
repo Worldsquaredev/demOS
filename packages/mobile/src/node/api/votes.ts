@@ -63,8 +63,8 @@ export async function createPoll(communityId: string, input: PollInput): Promise
     if (!linkedProposal || linkedProposal.communityId !== communityId) throw new ApiError('not-found');
     // Non-classic communities decide through their method's stage polls
     // — the devices write them; nobody opens a vote by hand.
-    if (!linkedProposal.ruleChange &&
-        (await effectiveRules(v, communityId, Date.now())).decisionMethod !== 'classic') {
+    if (!linkedProposal.ruleChange && (linkedProposal.linksChange ||
+        (await effectiveRules(v, communityId, Date.now())).decisionMethod !== 'classic')) {
       throw new ApiError('invalid', 'This community decides proposals through its own flow. The deciding response window or vote opens itself.');
     }
     if (!['published', 'in_review'].includes(proposalStatus(linkedProposal)) || !input.publish || pollType !== 'SINGLE_CHOICE' ||

@@ -14,6 +14,8 @@ export interface ReplicaView {
   head(type: string, id: string): Promise<SignedObject<any> | undefined>;
   /** current versions of every record of a type, optional data filter */
   heads(type: string, filter?: (d: any) => boolean): Promise<SignedObject<any>[]>;
+  /** Resolved token requests from this voter, including requests held from an earlier panel. */
+  tokenRequestHeads?(voterId: string): Promise<SignedObject<any>[]>;
   /** throws SigchainError('no-genesis') if the account is unknown */
   sigchain(accountId: string): Promise<SigchainState>;
   /** ALL versions (not just heads) authored by an account — used for

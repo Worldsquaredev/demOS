@@ -17,7 +17,7 @@ import {
   addAttachment, addComment, deleteComment, ApiError,
   castAnonVote, changeVote, withdrawMyVote, getMyAnonVote, verifyMyReceipt,
 } from '../node/api';
-import * as FileSystem from 'expo-file-system';
+import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import { addLocalAttachment, attachmentExtension, shareLocalAttachment } from '../node/attachment-files';
 import { restoreProposalRevision } from '../node/api/proposals';
@@ -57,7 +57,7 @@ jest.mock('@react-native-async-storage/async-storage', () => {
     },
   };
 });
-jest.mock('expo-file-system', () => {
+jest.mock('expo-file-system/legacy', () => {
   const files = new Map<string, string>();
   return { __files: files, documentDirectory: 'file:///test/', EncodingType: { Base64: 'base64' },
     getInfoAsync: jest.fn(async (uri: string) => files.has(uri) ? { exists: true, isDirectory: false, size: Buffer.from(files.get(uri)!, 'base64').length } : { exists: false }),

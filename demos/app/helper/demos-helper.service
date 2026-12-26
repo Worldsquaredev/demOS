@@ -1,0 +1,15 @@
+[Unit]
+Description=demOS headless helper
+After=network.target
+
+[Service]
+DynamicUser=true
+StateDirectory=demos-helper
+StateDirectoryMode=0700
+WorkingDirectory=/opt/demos-helper
+ExecStart=/bin/sh /opt/demos-helper/run-helper.sh --data-dir /var/lib/demos-helper
+Restart=on-failure
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

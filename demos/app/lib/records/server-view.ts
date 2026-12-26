@@ -36,46 +36,59 @@ const cache = {
   byType: new Map<string, SignedObject<any>[]>(),
 };
 
-async function allOfType(type: string): Promise<SignedObject<any>[]> {
-  if (cache.epoch !== epoch()) {
-    cache.epoch = epoch();
+async function rawOfType(type: string): Promise<SignedObject<any>[]> {
+  const at = epoch();
+  if (cache.epoch !== at) {
+    cache.epoch = at;
     cache.byType.clear();
   }
   let list = cache.byType.get(type);
   if (!list) {
     list = (await hybridStorage.queryRaw<any>({ type })) as SignedObject<any>[];
-    cache.byType.set(type, list);
+    if (at === epoch()) cache.byType.set(type, list);
   }
-  // Overlay applied per call: projections are signer-specific (and lazy —
-  // a projection that lands mid-validation must be visible immediately).
-  const { decryptOverlay } = await import('./envelopes');
-  return decryptOverlay(type, [...list]);
+  return list;
 }
 
-// Per-type index by id, keyed by overlayStamp(): versions() was a filter
-// over every record of the type, called thousands of times a second by
-// validation and duty (lab CPU profile, 2026-12-15). Not cached while the
-// stamp is null (local write, nested validation). The stamp is taken
-// before the list is read, so a change mid-read invalidates it.
-type TypeIndex = { stamp: string; byId: Map<string, SignedObject<any>[]>; heads?: SignedObject<any>[] };
+type TypeIndex = {
+  stamp: string | null;
+  byId: Map<string, SignedObject<any>[]>;
+  heads?: SignedObject<any>[];
+  source?: SignedObject<any>[];
+  requestIdsByVoter?: Map<string, Set<string>>;
+};
 const typeIndex = new Map<string, TypeIndex>();
 
 async function indexed(type: string): Promise<TypeIndex> {
-  const { overlayStamp } = await import('./envelopes');
-  const stamp = overlayStamp();
-  if (stamp !== null) {
-    const hit = typeIndex.get(type);
-    if (hit && hit.stamp === stamp) return hit;
-  }
+  const { decryptOverlay, hasEnvelopeOverlay, overlayStamp } = await import('./envelopes');
+  const startEpoch = epoch();
+  const stampForType = () => hasEnvelopeOverlay(type) ? overlayStamp() : `raw|${epoch()}`;
+  const stamp = stampForType();
+  const hit = typeIndex.get(type);
+  if (hit && stamp !== null && hit.stamp === stamp) return hit;
+  const raw = await rawOfType(type);
+  const records = hasEnvelopeOverlay(type) ? await decryptOverlay(type, [...raw]) : raw;
+  // Local writes must still retry projections. Reuse the index only if
+  // that fresh read saw the same record versions, in the same order.
+  if (stamp === null && hit?.stamp === null && hit.source?.length === records.length &&
+      records.every((record, i) => record === hit.source![i])) return hit;
+
   const byId = new Map<string, SignedObject<any>[]>();
-  for (const o of await allOfType(type)) {
+  const requestIdsByVoter = type === 'token-request' ? new Map<string, Set<string>>() : undefined;
+  for (const o of records) {
     const id = o.data?.id;
     if (typeof id !== 'string') continue;
     const g = byId.get(id);
     if (g) g.push(o); else byId.set(id, [o]);
+    const voter = o.data?.voterId;
+    if (requestIdsByVoter && typeof voter === 'string') {
+      let ids = requestIdsByVoter.get(voter);
+      if (!ids) requestIdsByVoter.set(voter, ids = new Set());
+      ids.add(id);
+    }
   }
-  const entry: TypeIndex = { stamp: stamp ?? '', byId };
-  if (stamp !== null) typeIndex.set(type, entry);
+  const entry: TypeIndex = { stamp, byId, requestIdsByVoter, source: stamp === null ? records : undefined };
+  if (startEpoch === epoch() && stamp === stampForType()) typeIndex.set(type, entry);
   return entry;
 }
 
@@ -104,6 +117,16 @@ export const serverView: ReplicaView = {
       index.heads = heads;
     }
     return filter ? index.heads.filter((h) => filter(h.data)) : [...index.heads];
+  },
+
+  async tokenRequestHeads(voterId) {
+    const index = await indexed('token-request');
+    const out: SignedObject<any>[] = [];
+    for (const id of index.requestIdsByVoter?.get(voterId) ?? []) {
+      const head = resolveHead(index.byId.get(id)!).head;
+      if (head?.data.voterId === voterId) out.push(head);
+    }
+    return out;
   },
 
   async sigchain(accountId: string): Promise<SigchainState> {

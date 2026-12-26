@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { verifyPeerAuth } from '@/lib/peer-auth';
+import { readBoundedText } from '@/lib/bounded-body';
 import { handleInviteRequest } from '@/lib/network/invites';
 
 export const dynamic = 'force-dynamic';
@@ -10,8 +11,8 @@ export const dynamic = 'force-dynamic';
 export async function POST(request: Request) {
   const peer = await verifyPeerAuth(request).catch(() => ({ ok: false as const, status: 401, error: 'Peer auth failed' }));
   if (!peer.ok) return NextResponse.json({ error: peer.error }, { status: peer.status });
-  const raw = await request.text();
-  if (raw.length > 4096) return NextResponse.json({ error: 'Too large' }, { status: 413 });
+  const raw = await readBoundedText(request, 4096);
+  if (raw === null) return NextResponse.json({ error: 'Too large' }, { status: 413 });
   let body: unknown;
   try { body = JSON.parse(raw); } catch { return NextResponse.json({ error: 'Malformed body' }, { status: 400 }); }
   return NextResponse.json(handleInviteRequest(body), { headers: { 'Cache-Control': 'no-store' } });

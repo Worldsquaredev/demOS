@@ -13,6 +13,8 @@ import type { OnionMsg } from '../../../lib/core/relay/onion';
 import { postOnion, relayKeyFor, nonRetryableOnionStatus } from './client';
 
 const POOL_CAP = 2000;
+/** Replay-guard entries kept; past it the oldest is forgotten early. */
+export const SEEN_CAP = 20_000;
 const REPLAY_TTL = 48 * 3600_000;
 const QUEUE_TTL = 7 * 24 * 3600_000; // hard expiry — nothing relays forever
 const FORWARD_MAX_ATTEMPTS = 3;
@@ -99,6 +101,7 @@ export function markSeen(msg: OnionMsg, now = Date.now()): boolean {
   const h = createHash('sha256').update(msg.ct).digest('hex');
   if (state.seen.has(h)) return false;
   state.seen.set(h, now);
+  if (state.seen.size > SEEN_CAP) state.seen.delete(state.seen.keys().next().value!);
   return true;
 }
 

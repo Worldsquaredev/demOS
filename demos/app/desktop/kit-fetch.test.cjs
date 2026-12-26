@@ -94,6 +94,21 @@ test('tampered bytes are rejected and the temp file is deleted', async (t) => {
   } finally { await close(f.server); }
 });
 
+test('a package larger than the signed size is cut off', async (t) => {
+  const bytes = Buffer.from('genuine');
+  const { kp, manifest } = sign({ packages: [{
+    platform: 'windows-x64', version: '0.1.0', file: 'demos-windows-setup.exe',
+    size: bytes.length, sha256: require('node:crypto').createHash('sha256').update(bytes).digest('hex'),
+  }] });
+  const f = await fixture(t, { manifest, files: { 'demos-windows-setup.exe': Buffer.alloc(1024 * 1024) } });
+  fs.writeFileSync(path.join(f.keysDir, 'peer.pub'), kp.publicKey);
+  try {
+    const res = await fetchKit({ origin: f.origin, dataDir: f.dataDir, keysDir: f.keysDir });
+    assert.equal(res.packages[0].reason, 'size-mismatch');
+    assert.deepEqual(fs.readdirSync(path.join(f.dataDir, 'kit')).filter((n) => n !== 'incoming'), []);
+  } finally { await close(f.server); }
+});
+
 test('concurrent fetches share one in-flight run (no temp-file collision)', async (t) => {
   const bytes = Buffer.from('fake installer bytes');
   const { kp, manifest } = sign({ packages: [{

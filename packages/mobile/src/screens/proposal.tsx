@@ -18,6 +18,7 @@ import {
   type ChallengeState, type FollowThrough,
   type CommentItem, type ProposalDetail,
 } from '../node/api';
+import { describeLinksChange } from '../vendor/core/records/links';
 import { getDataRevision, onStatusChange } from '../node/node';
 import { Btn, Card, Callout, Field, StatusChip, Empty, Loading, Txt } from '../ui';
 import { useNav } from '../nav';
@@ -330,7 +331,7 @@ export function ProposalScreen({ id }: { id: string }) {
         {!p.canOpenVote && p.discussionEndsAt && Date.parse(p.discussionEndsAt) > Date.now() && <Txt variant="note">Discussion continues until {new Date(p.discussionEndsAt).toLocaleString()}.</Txt>}
       </Card>}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
-        {p.canEdit && (
+        {p.canEdit && !p.linksChange && (
           <Btn label="Edit" variant="secondary" disabled={p.frozen || busy}
             onPress={() => nav.navigate('edit-proposal', { id: p.id })} />
         )}
@@ -372,6 +373,12 @@ export function ProposalScreen({ id }: { id: string }) {
             </View>
           </View>
         </Card>
+      )}
+
+      {p.linksChange && (
+        <Callout tone="info" title="Proposed change to where we talk">
+          {describeLinksChange(p.linksChange).join('\n')}
+        </Callout>
       )}
 
       {p.governed && <SuggestionsCard p={p} busy={busy} act={act} nav={nav} />}

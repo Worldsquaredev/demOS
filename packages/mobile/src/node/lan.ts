@@ -54,6 +54,7 @@ export async function handleLanDatagram(
 ): Promise<void> {
   let a: LanAnnouncement;
   try { a = JSON.parse(text); } catch { return; }
+  if (!a || typeof a !== 'object') return;
   if (a.did === deps.identity()?.did) return;
   if (!(await verifyAnnouncement(a))) return;
   for (const [k, t] of replays) if (t < Date.now() - REPLAY_WINDOW) replays.delete(k);

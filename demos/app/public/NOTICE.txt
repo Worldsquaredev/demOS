@@ -121,7 +121,7 @@ resend@6.37.0 — MIT — git+https://github.com/resend/resend-node.git
 socket.io-client@4.8.4 — MIT — git+https://github.com/socketio/socket.io.git
 sonner@1.5.0 — MIT — git+https://github.com/emilkowalski/sonner.git
 vaul@0.9.9 — MIT — https://github.com/emilkowalski/vaul.git
-viem@1.21.4 — MIT — wevm/viem
+viem@2.58.15 — MIT — https://github.com/wevm/viem.git
 y-indexeddb@9.0.12 — MIT — git+https://github.com/yjs/y-indexeddb.git
 yjs@13.6.33 — MIT — https://github.com/yjs/yjs.git
 zod@4.6.7 — MIT — git+https://github.com/colinhacks/zod.git
@@ -129,29 +129,29 @@ zod@4.6.7 — MIT — git+https://github.com/colinhacks/zod.git
 == Android app ==
 Direct runtime dependencies of packages/mobile/package.json
 
-@expo-google-fonts/inter@0.4.2 — MIT AND OFL-1.1 — git+https://github.com/expo/google-fonts.git
+@expo-google-fonts/inter@0.4.3 — MIT AND OFL-1.1 — git+https://github.com/expo/google-fonts.git
 @expo-google-fonts/plus-jakarta-sans@0.4.2 — MIT AND OFL-1.1 — git+https://github.com/expo/google-fonts.git
 @noble/ciphers@1.3.0 — MIT — git+https://github.com/paulmillr/noble-ciphers.git
 @noble/curves@1.8.0 — MIT — git+https://github.com/paulmillr/noble-curves.git
-@noble/hashes@1.8.0 — MIT — git+https://github.com/paulmillr/noble-hashes.git
-@react-native-async-storage/async-storage@2.1.2 — MIT — https://github.com/react-native-async-storage/async-storage.git
-expo@53.0.27 — MIT — https://github.com/expo/expo.git
-expo-asset@11.1.7 — MIT — https://github.com/expo/expo.git
-expo-constants@17.1.8 — MIT — https://github.com/expo/expo.git
-expo-document-picker@13.1.6 — MIT — https://github.com/expo/expo.git
-expo-file-system@18.1.11 — MIT — https://github.com/expo/expo.git
-expo-font@13.3.2 — MIT — https://github.com/expo/expo.git
-expo-local-authentication@16.0.5 — MIT — https://github.com/expo/expo.git
-expo-secure-store@14.2.4 — MIT — https://github.com/expo/expo.git
-expo-sharing@13.1.5 — MIT — https://github.com/expo/expo.git
-expo-status-bar@2.2.3 — MIT — https://github.com/expo/expo.git
+@noble/hashes@1.8.2 — MIT — git+https://github.com/paulmillr/noble-hashes.git
+@react-native-async-storage/async-storage@2.2.0 — MIT — https://github.com/react-native-async-storage/async-storage.git
+expo@58.1.5 — MIT — https://github.com/expo/expo.git
+expo-asset@58.0.21 — MIT — https://github.com/expo/expo.git
+expo-constants@58.0.16 — MIT — https://github.com/expo/expo.git
+expo-document-picker@58.0.5 — MIT — https://github.com/expo/expo.git
+expo-file-system@58.0.18 — MIT — https://github.com/expo/expo.git
+expo-font@58.0.12 — MIT — https://github.com/expo/expo.git
+expo-local-authentication@58.0.3 — MIT — https://github.com/expo/expo.git
+expo-secure-store@58.0.4 — MIT — https://github.com/expo/expo.git
+expo-sharing@58.0.25 — MIT — https://github.com/expo/expo.git
+expo-status-bar@58.0.6 — MIT — https://github.com/expo/expo.git
 multiformats@13.4.2 — Apache-2.0 OR MIT — git+https://github.com/multiformats/js-multiformats.git
-react@19.0.0 — MIT — https://github.com/facebook/react.git
-react-native@0.79.5 — MIT — git+https://github.com/facebook/react-native.git
+react@19.3.0 — MIT — https://github.com/react/react.git
+react-native@0.88.2 — MIT — git+https://github.com/react/react-native.git
 react-native-get-random-values@1.11.0 — MIT — LinusU/react-native-get-random-values
-react-native-qrcode-svg@6.3.59 — MIT — git+https://github.com/Expensify/react-native-qrcode-svg.git
-react-native-safe-area-context@5.4.0 — MIT — https://github.com/th3rdwave/react-native-safe-area-context.git
-react-native-svg@15.11.2 — MIT — https://github.com/react-native-community/react-native-svg
+react-native-qrcode-svg@6.3.60 — MIT — git+https://github.com/Expensify/react-native-qrcode-svg.git
+react-native-safe-area-context@5.11.1 — MIT — git+https://github.com/appandflow/react-native-safe-area-context.git
+react-native-svg@15.16.0 — MIT — https://github.com/software-mansion/react-native-svg
 text-encoding@0.7.0 — (Unlicense OR Apache-2.0) — https://github.com/inexorabletash/text-encoding.git
 viem@1.21.4 — MIT — wevm/viem
 

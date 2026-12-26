@@ -104,12 +104,17 @@ async function downloadOnlineUpdate({ dataDir, offer, fetchImpl = fetch, stallMs
   let size = 0;
   try {
     const tap = new (require('node:stream').Transform)({
-      transform(chunk, _enc, cb) { arm(); hash.update(chunk); size += chunk.length; cb(null, chunk); },
+      transform(chunk, _enc, cb) {
+        arm();
+        hash.update(chunk);
+        size += chunk.length;
+        cb(size > offer.size ? new Error('size-mismatch') : null, chunk);
+      },
     });
     await pipeline(Readable.fromWeb(res.body), tap, fs.createWriteStream(tmp));
   } catch {
     fs.rmSync(tmp, { force: true });
-    return { ok: false, reason: stalled ? 'stalled' : 'download-failed' };
+    return { ok: false, reason: size > offer.size ? 'size-mismatch' : stalled ? 'stalled' : 'download-failed' };
   } finally {
     clearTimeout(timer);
   }

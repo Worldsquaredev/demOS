@@ -1,4 +1,5 @@
-import { DOWNLOADS, detectPlatform } from './lib/downloads';
+import { DOWNLOADS, HELPER_DOWNLOAD, detectPlatform } from './lib/downloads';
+import { hasHelperDownload } from './lib/publication';
 
 const ua = (userAgent: string, platform?: string) => ({ userAgent, userAgentData: platform ? { platform } : undefined });
 
@@ -26,5 +27,11 @@ describe('download platform detection', () => {
   it('links stable asset names on the latest public release', () => {
     expect(DOWNLOADS.windows.url).toBe('https://github.com/Worldsquaredev/demOS-releases/releases/latest/download/demOS-windows-x64-setup.exe');
     expect(DOWNLOADS.android.url).toBe('https://github.com/Worldsquaredev/demOS-releases/releases/latest/download/demOS-android.apk');
+    expect(HELPER_DOWNLOAD).toBe('https://github.com/Worldsquaredev/demOS-releases/releases/latest/download/demos-linux-helper.tar.gz');
+  });
+
+  it('does not offer the helper download until the release carrying it', () => {
+    expect(hasHelperDownload('0.1.8')).toBe(false);
+    expect(hasHelperDownload('0.1.9')).toBe(true);
   });
 });

@@ -15,7 +15,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 const rm = require('./release-manifest.cjs');
 
-const KIT_FILES = { 'windows-x64': 'demos-windows-setup.exe', 'android-apk': 'demos-android.apk' };
+const KIT_FILES = {
+  'windows-x64': 'demos-windows-setup.exe',
+  'android-apk': 'demos-android.apk',
+  'linux-helper': 'demos-linux-helper.tar.gz',
+};
 const MANIFEST_NAMES = ['manifest.json', 'demos-manifest.json'];
 
 /** Development builds, tests and lab builds (DEMOS_ACCEPT_DEV_KITS=1) may
@@ -91,6 +95,7 @@ async function prepareKit({ runtimeDir, installDir = path.dirname(runtimeDir), d
       ...listDir(adopt).filter(isDemosApk).map((n) => path.join(adopt, n)),
       ...listDir(installDir).filter(isDemosApk).map((n) => path.join(installDir, n)),
     ],
+    'linux-helper': [path.join(bundled, KIT_FILES['linux-helper'])],
   };
 
   const packages = [];

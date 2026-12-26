@@ -15,11 +15,12 @@ import { Btn, Txt } from './ui';
 import { useTheme } from './theme';
 
 const KEY = 'demos.tours.seen.v1';
-const targets = new Map<string, React.RefObject<View | null>>();
+type TargetRef = React.RefObject<React.ComponentRef<typeof View> | null>;
+const targets = new Map<string, TargetRef>();
 
 /** Spread on a View the tour may point at: `<View {...useTourTarget('groups-invite')}>`. */
-export function useTourTarget(id: string): { ref: React.RefObject<View | null>; collapsable: false } {
-  const ref = useRef<View | null>(null);
+export function useTourTarget(id: string): { ref: TargetRef; collapsable: false } {
+  const ref = useRef<React.ComponentRef<typeof View>>(null);
   useEffect(() => { targets.set(id, ref); return () => { if (targets.get(id) === ref) targets.delete(id); }; }, [id]);
   return { ref, collapsable: false };
 }

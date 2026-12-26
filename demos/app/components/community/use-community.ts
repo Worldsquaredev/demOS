@@ -1,6 +1,8 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
+import type { CommunityLink, LinksChange } from '../../../lib/core/records/links';
+import type { DecisionMethod } from '../../../lib/core/records/rules';
 
 export interface CommunityProposal {
   id: string;
@@ -9,6 +11,7 @@ export interface CommunityProposal {
   authorId?: string;
   seconds?: string[];
   ruleChange?: Record<string, unknown>;
+  linksChange?: LinksChange;
   updatedAt?: string;
   createdAt?: string;
 }
@@ -56,9 +59,12 @@ export interface CommunityDetail {
     votingPeriodDays?: number;
     discussionPeriodDays?: number;
     decisionEffect?: 'binding' | 'advisory';
+    decisionMethod?: DecisionMethod;
   };
   /** Rulebook keys actually changed by adopted rule-change votes — drives
       the "(adopted rule)" labels on How we decide. */
+  /** Exterior comms links; withheld from outsiders of a private community. */
+  links?: { links: CommunityLink[]; pending: { proposalId: string; title: string }[] };
   ruleOverrides?: Record<string, number>;
   ruleHistory?: Array<{
     pollId: string;

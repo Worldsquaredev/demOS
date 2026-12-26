@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { signOut, useSession } from 'next-auth/react';
 import { LogOut, Monitor, User } from 'lucide-react';
@@ -68,7 +68,13 @@ export function SupportNetworkSection() {
   return <DiscoverySetting section="network-support" title="Support the network"
     label="Support the network"
     hint="demOS has no central server: devices like this one carry the network. When this is on, other people’s devices can reach this computer through Tor to sync and to find one another, and new installs may start from it. Its address reveals nothing about who you are. Turning it off saves some data; your own syncing continues either way."
-    unavailable="Tor is not available in this build, so other devices cannot reach this computer." />;
+    unavailable="Tor is not available in this build, so other devices cannot reach this computer.">
+    <p className="text-sm text-muted-foreground">
+      You can also run a helper node on 64-bit Linux or a Raspberry Pi without an account.
+      Save the bundle offline from <a className="text-link underline" href="#share">Updates &amp; sharing</a>,
+      or visit <a className="text-link underline" href="https://demos.us.com/download/#helper-node" target="_blank" rel="noreferrer">demos.us.com/download</a> for setup.
+    </p>
+  </DiscoverySetting>;
 }
 
 export function PeerContactSection() {
@@ -89,8 +95,8 @@ type HostSettings = {
 };
 
 export 
-function DiscoverySetting({ section, title, label, hint, unavailable, showToggleWhenUnavailable = false }: {
-  section: string; title: string; label: string; hint: string; unavailable: string; showToggleWhenUnavailable?: boolean;
+function DiscoverySetting({ section, title, label, hint, unavailable, showToggleWhenUnavailable = false, children }: {
+  section: string; title: string; label: string; hint: string; unavailable: string; showToggleWhenUnavailable?: boolean; children?: ReactNode;
 }) {
   const [settings, setSettings] = useState<{ available: boolean; enabled: boolean } | null>(null);
   const [error, setError] = useState('');
@@ -126,6 +132,7 @@ function DiscoverySetting({ section, title, label, hint, unavailable, showToggle
       <p className="text-sm text-muted-foreground">{hint}</p>
     </>}
     {settings && !settings.available && <p className="text-sm text-muted-foreground">{unavailable}</p>}
+    {children}
     {error && <p role="alert">{error}</p>}
   </Section>;
 }

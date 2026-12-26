@@ -9,6 +9,9 @@ import { addCandidate } from '@/lib/network/discovery';
 import type { SignedObject } from '../../../../lib/hybrid/storage/types';
 import type { SigchainLinkData } from '../../../../lib/core/identity';
 
+// Far above any real device history; bounds signature checks per request.
+const MAX_LINKS = 1000;
+
 export async function POST(request: Request) {
   try {
     if (!requireLan(request)) return NextResponse.json({ error: 'lan-only' }, { status: 403 });
@@ -25,7 +28,7 @@ export async function POST(request: Request) {
       profile: SignedObject<unknown> | null;
       displayName: string;
     };
-    if (!Array.isArray(links) || !links.length) {
+    if (!Array.isArray(links) || !links.length || links.length > MAX_LINKS) {
       return NextResponse.json({ error: 'bad-links' }, { status: 400 });
     }
     const state = await resolveSigchain(links);
@@ -38,7 +41,7 @@ export async function POST(request: Request) {
       devicePrivateKey: session.pendingDevice!.privateKey,
       pin: session.pendingPin!,
       deviceLabel: 'Windows PC',
-      displayName: String(displayName ?? ''),
+      displayName: String(displayName ?? '').slice(0, 100),
       accountId: state.accountId,
       links,
       profile: profile ?? null,

@@ -155,6 +155,31 @@ describe('m4b app-level anonymous voting', () => {
     expect(await serverView.head('anon-ballot', data.id)).toBeUndefined();
   });
 
+  it('counts retained requests to a former panel against the same voter’s cap', async () => {
+    const pollId = 'poll-m4b-request-cap';
+    const panel = await seedPoll(undefined, pollId);
+    await writePanelKeys(pollId, panel.pool);
+    const voter = accts[1];
+    asAccount(voter);
+    const request = (panelId: string) => ({
+      type: 'token-request', id: `poll:${pollId}|${voter.accountId}|${panelId}`,
+      voteKind: 'poll', voteId: pollId, voterId: voter.accountId, panelId,
+      blinded: blind(tokenMessage(pollId, panelId)).blinded,
+    });
+    for (const id of panel.pool.slice(0, panel.maxRequests - 1)) {
+      await writeRecord(request(id));
+    }
+    const former = await mkTestAccount('m4b-former-panel');
+    const retained = await CryptoUtilsViem.createSignedObject(
+      { ...request(former.accountId), authorId: voter.accountId, chainSeq: 0 },
+      voter.device.privateKey, voter.device.address, {}, undefined,
+    );
+    // A former panel's accepted requests can outlive its poll version.
+    await hybridStorage.put(retained);
+    await expect(writeRecord(request(panel.pool[panel.maxRequests - 1])))
+      .rejects.toThrow('too-many-token-requests');
+  });
+
   it('private community: anon-ballot stored plaintext, the other four types sealed', async () => {
     await seedCommunity(accts[0], 'c-m4b-priv', { visibility: 'private', members: accts.slice(1) });
     const panel = await seedPoll('c-m4b-priv', 'poll-m4b-priv');

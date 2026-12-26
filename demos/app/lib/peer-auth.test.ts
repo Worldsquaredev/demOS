@@ -22,8 +22,11 @@ const sign = (did: string, ts: number) =>
 const req = (headers: Record<string, string>) =>
   ({ url: 'https://node.test/api/storage/sync', headers: { get: (k: string) => headers[k] ?? null } }) as any;
 
+let lastTimestamp = 0;
+const freshTimestamp = () => lastTimestamp = Math.max(Date.now(), lastTimestamp + 1);
+
 const authHeaders = (overrides: Record<string, string> = {}) => {
-  const ts = Date.now();
+  const ts = freshTimestamp();
   return {
     'x-demos-node-did': DID,
     'x-demos-node-timestamp': String(ts),
@@ -44,6 +47,15 @@ afterEach(() => {
 });
 
 describe('verifyPeerAuth', () => {
+  it('rejects the same signed envelope on the same target', async () => {
+    const headers = authHeaders();
+    expect(await verifyPeerAuth(req(headers))).toMatchObject({ ok: true });
+    expect(await verifyPeerAuth(req(headers))).toMatchObject({
+      ok: false, status: 401, error: 'Peer authentication has already been used',
+    });
+    expect(await verifyPeerAuth(req(authHeaders()))).toMatchObject({ ok: true });
+  });
+
   it.each(['https://other.test/api/storage/sync', 'https://node.test/api/relay/onion'])('rejects replay to %s', async url => {
     const request = req(authHeaders());
     request.url = url;
@@ -61,7 +73,7 @@ describe('verifyPeerAuth', () => {
     // The proxy terminates TLS: the request reaches the node as http with
     // the public Host, but the peer signed https://<public name>/....
     const viaProxy = (host: string, path = '/api/storage/sync') => {
-      const ts = Date.now();
+      const ts = freshTimestamp();
       const sig = `0xpeer:${require('crypto').createHash('sha256').update(PEER_AUTH_MESSAGE(DID, ts, `https://node.test${path}`)).digest('hex')}:${ADDR}`;
       const r = req({ 'x-demos-node-did': DID, 'x-demos-node-timestamp': String(ts), 'x-demos-node-signature': sig, host });
       r.url = `http://127.0.0.1:43179${path}`;

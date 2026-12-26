@@ -388,10 +388,4 @@ export function createHybridStorage(
   return new HybridStorage(adapters, options);
 }
 
-// Export for CommonJS
-module.exports = {
-  HybridStorage,
-  createHybridStorage,
-};
-
 export default HybridStorage;

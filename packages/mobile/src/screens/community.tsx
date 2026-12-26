@@ -23,6 +23,7 @@ import { useNav, Icon } from '../nav';
 import { useTheme, radius } from '../theme';
 import { myVoteChip } from './vote';
 import { PlaceStatus } from './place-status';
+import { CommunityLinksRow } from './community-links';
 
 export function shortDid(did: string | null | undefined): string {
   if (!did) return '—';
@@ -433,6 +434,7 @@ export function CommunityScreen({ id }: { id: string }) {
       {!!c.description && <Txt variant="p">{c.description}</Txt>}
       {c.closed === 'archived' && <Callout tone="info" title="Archived">{'Members voted to archive this group. Everything stays readable; nothing new can be added.'}</Callout>}
       {!isGlobal && <PlaceStatus communityId={id} place={c.place} />}
+      {!isGlobal && <CommunityLinksRow community={c} onSent={() => void load()} />}
       <Txt variant="note">
         {c.memberCount === null ? 'Member list not visible to non-members'
           : isGlobal ? `Everyone is a member — ${c.memberCount} account${c.memberCount === 1 ? '' : 's'} seen by this device`

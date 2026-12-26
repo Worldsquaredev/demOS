@@ -16,8 +16,9 @@ import { gpollInCatalogue, validChoice, gpollAnswerSeq, gpollAnswerSuperseded, G
 import { REMOVED_ACCOUNTS, isRetiredGeoId } from './removed';
 import {
   entryHead, isMember, membersOf, roleOf, activeSeconds, firstPublishedAt,
-  decisionPoll, effectiveRules, historicalView, RULE_ADOPTION_GRACE_MS, placeOf,
+  decisionPoll, effectiveRules, proposalRules, historicalView, RULE_ADOPTION_GRACE_MS, placeOf,
 } from './views';
+import { describeLinksChange, isLinksChange } from './links';
 import { resolveCommunityRules, ruleChangeGate, placeClaim, PLACE_ADJUSTABLE } from './rules';
 import { checkRulebook, checkRulebookForIngest, MIN_NOTICE_MS } from './guardrails';
 import {
@@ -362,6 +363,13 @@ const proposal: V = async (obj, view, ctx) => {
       }
     }
   }
+  if (d.linksChange !== undefined && (!d.communityId || d.communityId === 'global' ||
+      d.ruleChange !== undefined || d.options !== undefined || d.removal !== undefined ||
+      !isLinksChange(d.linksChange) ||
+      // Voters read the description, so it must say exactly what would change.
+      d.description !== describeLinksChange(d.linksChange).join('\n'))) {
+    return no('bad-links');
+  }
   for (const f of ['fromCatalogue', 'fromSuggestion']) {
     if (d[f] !== undefined && !str(d[f], 1, 100)) return no('bad-attribution');
   }
@@ -391,7 +399,7 @@ const proposal: V = async (obj, view, ctx) => {
     }
   }
   if (prev !== undefined && d.communityId && !d.ruleChange) {
-    const rules = await effectiveRules(view, d.communityId, obj.timestamp ?? Date.now());
+    const rules = await proposalRules(view, d as Record<string, unknown>, obj.timestamp ?? Date.now());
     if (rules.decisionMethod !== 'classic') {
       // 5c/A: governed proposals keep editing under the revision rules
       // — a text change is free before the first stage poll, needs
@@ -399,7 +407,7 @@ const proposal: V = async (obj, view, ctx) => {
       // in the consensus-fallback revise window, and is frozen in
       // every other case.
       const p = (prev as SignedObject<D>).data;
-      const textChanged = ['title', 'description', 'content', 'sections', 'options', 'ruleChange']
+      const textChanged = ['title', 'description', 'content', 'sections', 'options', 'ruleChange', 'linksChange']
         .some((f) => JSON.stringify(d[f]) !== JSON.stringify(p[f]));
       if (textChanged) {
         const gate = await governedTextEdit(obj, view, d, p, rules);
@@ -410,7 +418,7 @@ const proposal: V = async (obj, view, ctx) => {
   }
   if (await frozen(view, d.id, obj.timestamp ?? Date.now())) {
     const p = ((prev as SignedObject<D> | undefined)?.data ?? {}) as D;
-    for (const f of ['title', 'description', 'content', 'sections', 'ruleChange']) {
+    for (const f of ['title', 'description', 'content', 'sections', 'ruleChange', 'linksChange']) {
       if (JSON.stringify(d[f]) !== JSON.stringify(p[f])) return no('frozen');
     }
   }
@@ -593,7 +601,10 @@ const poll: V = async (obj, view) => {
         if ((d.communityId === 'global' || comm?.data.visibility === 'public') &&
             joinedAt > (obj.timestamp ?? 0) - cooldown * DAY) return no('cooldown-violation');
       }
-      const rules = await effectiveRules(view, d.communityId, obj.timestamp);
+      const subject = d.proposalId && d.stage !== 'election'
+        ? (await view.head('proposal', d.proposalId))?.data : undefined;
+      const pollRules = { communityId: d.communityId, linksChange: subject?.linksChange };
+      const rules = await proposalRules(view, pollRules, obj.timestamp);
       if (d.ruleSnapshot && JSON.stringify(d.ruleSnapshot) !== JSON.stringify(rules)) {
         // Bounded honest-lag grace: a poll stamped while an adoption's
         // tally-seal was still in transit matches the rules derivable
@@ -601,7 +612,7 @@ const poll: V = async (obj, view) => {
         // that arrives later moves the derivation, so the verdict stays
         // retryable; once the sealing records are held both sides of
         // the comparison are deterministic.
-        const lagged = await effectiveRules(view, d.communityId,
+        const lagged = await proposalRules(view, pollRules,
           (obj.timestamp ?? Date.now()) - RULE_ADOPTION_GRACE_MS);
         if (JSON.stringify(d.ruleSnapshot) !== JSON.stringify(lagged)) {
           return no('rules-mismatch', true);
@@ -623,7 +634,8 @@ const poll: V = async (obj, view) => {
         // proposal head may not show ruleChange yet.
         return no('finality-required', true);
       }
-      const rules = await effectiveRules(view, d.communityId, obj.timestamp);
+      const rules = await proposalRules(view,
+        { communityId: d.communityId, linksChange: proposal.data.linksChange }, obj.timestamp);
       if (d.stage !== undefined) {
         const bad = await stageDecisionPoll(obj, view, d, proposal, rules);
         if (bad) return bad;
@@ -1694,8 +1706,12 @@ const tokenRequest: V = async (obj, view) => {
   if (!validPoint(d.blinded)) return no('bad-blinded');
   const win = await inWindow(obj, view, ctx.pd);
   if (win) return win;
-  const reqs = await view.heads('token-request', (x) =>
-    x.voteKind === d.voteKind && x.voteId === d.voteId && x.voterId === d.authorId);
+  // A raced poll can change the panel without removing earlier requests.
+  const matches = (x: D) =>
+    x.voteKind === d.voteKind && x.voteId === d.voteId && x.voterId === d.authorId;
+  const reqs = view.tokenRequestHeads
+    ? (await view.tokenRequestHeads(d.authorId)).filter((r) => matches(r.data))
+    : await view.heads('token-request', matches);
   const ids = new Set(reqs.map((r) => r.data.id));
   if (!ids.has(d.id) && ids.size >= ctx.panel.maxRequests) return no('too-many-token-requests');
   return ok;
@@ -2032,7 +2048,7 @@ const suggestion: V = async (obj, view) => {
   const proposal = await view.head('proposal', d.proposalId);
   if (!proposal) return no('missing-proposal', true);
   const pd = proposal.data;
-  if (pd.ruleChange || typeof pd.communityId !== 'string') return no('bad-proposal');
+  if (pd.ruleChange || pd.linksChange || typeof pd.communityId !== 'string') return no('bad-proposal');
   const rules = await effectiveRules(view, pd.communityId, obj.timestamp);
   if (rules.decisionMethod === 'classic') return no('bad-stage');
   if (!(await isMember(view, pd.communityId, d.authorId))) return no('not-member', true);

@@ -1,6 +1,6 @@
 # demOS — working notes for contributors and agents
 
-Last reviewed 2026-12-22 (after the 0.1.8 release). Governing text: Charter 1.2 (`/charter`,
+Last reviewed 2026-12-26 (0.1.9 prepared, not released). Governing text: Charter 1.2 (`/charter`,
 `demos/app/lib/charter.ts`). License: AGPL-3.0-or-later (`LICENSE`); how the project is run and how
 to contribute: `GOVERNANCE.md`, `CONTRIBUTING.md`, `SECURITY.md`. Every commit needs a DCO
 `Signed-off-by` line from the human who submits it.
@@ -11,6 +11,57 @@ contributors do not need them. Never copy their contents, key locations or perso
 this repository. The alpha replaces email sign-in, the node allowlist and manual
 peer setup (ADR 006, 011, 012). The team alpha is live at 0.1.8 (`v0.1.8-beta.11`, 2026-12-22); 0.1.7 (2026-12-19) was the first open-source release. Development happens in this repository (https://github.com/Worldsquaredev/demOS): changes reach `main` through pull requests that pass CI; the history before 0.1.7 is kept privately (`PROVENANCE.md`). What changed per version is in `CHANGELOG.md`. Entries dated in the text below are
 historical evidence, not necessarily current state.
+
+## 0.1.9 (prepared, not released)
+The `CHANGELOG.md` entry stays `draft` and 0.1.8 stays the live release until the owner approves
+tagging and publishing (`RELEASING.md`). Merging is not releasing.
+- **Outside communication links** ("Where we talk"): groups list external spaces (Slack, Teams,
+  Discord and so on). `lib/core/records/links.ts` accepts plain `https` without embedded
+  credentials; `lib/core/governance/links.ts` makes a change a proposal, decided by consent unless
+  the community chose another method, and a link shows only once passed. Members only
+  (`api/communities/[id]/links`). **The Global community never has external links**; keep that
+  exception in core, API, both apps and help.
+- **Helper node** (`demos/app/helper/`, `README.md` there): optional, account-free, headless, for
+  x86-64 Linux and 64-bit Raspberry Pi OS (glibc 2.28+). It adds capacity and has no account
+  authority. `npm run helper:start | helper:test | helper:bundle` from `demos/app`. Every desktop
+  and Android app bundles the self-contained package (kit platform `linux-helper`) so it can be
+  copied, shared and started with no internet; a release build that omits it is incomplete
+  (multi-pass build, `demos/app/desktop/RELEASE-KIT.md`). Keep it out of the online app-update
+  manifest so older apps can still verify that.
+- **Stack:** Expo SDK 58, React Native 0.88, React 19.3 on the phone; Node 24 in CI. Install from
+  the committed lockfiles: `npm ci --ignore-scripts` at the repo root (not `npm install`, which
+  can pick a newer React Native), then as `.github/workflows/ci.yml` does for `demos`,
+  `demos/app`, `packages` and `site`.
+- **Red-team and validation hardening, keep it:** bound request bodies before buffering them
+  (`demos/app/lib/bounded-body.ts`, `desktop/lan-proxy.cjs`); cap peer-controlled maps and
+  connections; a peer-authentication envelope is accepted once (`lib/peer-auth.ts`), so sign each
+  request afresh; validate links and records at every ingest; serialise storage writes so a failed
+  write does not block later ones (`lib/hybrid/storage/FileAdapter.ts`).
+
+## Owner product requirements (current direction, not all built)
+- Every running device, including locked or in the background, should find several peers and carry
+  all public and encrypted traffic; justify peer and copy counts mathematically.
+- Participation gives no authority to act as an account. The account lock guards only actions that
+  need the owner's authority, against fraud.
+- Unknown peers are discoverable: a fresh install finds and connects to new peers by itself, even
+  when no starting point is online. Known addresses are never an allowlist, and "Connected" needs
+  a real peer.
+- First contact uses Tor starting points and same-LAN discovery, not hosted rendezvous servers
+  (the shipped rendezvous list is empty and Settings does not offer it).
+- "Allow paired discovery" is only a manual home Wi-Fi presence check between linked devices, not a
+  network opt-in or a pairing rule.
+- "Retry on next sync": away from Wi-Fi, Android keeps the known PC and retries at the next sync;
+  there is no network-change listener.
+- An anonymous answer is handed to the same person's more-online device. Without two independent
+  relays, keep it on the device, retry and show "Not submitted".
+- Older versions keep public sync but must update for newly protected private records.
+- No paid services, ever. No vote delegation (demOS is not for public office).
+- First run, desktop and phone, goes straight to quick account setup, then Home with an optional,
+  dismissible tour banner.
+- Private join requests stay on the issuing device. A flagged mislabelled place group goes to a
+  random review panel. Member vouching is optional per community and off by default for public ones.
+- Every app carries what is needed to copy, share and start a helper node offline, alongside the
+  Windows and Android installers.
 
 ## Layout
 - The Next.js 15 project root is `demos/app/`. Real route sources live in `demos/app/<route>/`;
@@ -35,13 +86,13 @@ historical evidence, not necessarily current state.
   revert those before committing.)
 - Type check: `cd demos/app && node node_modules/typescript/bin/tsc --project tsconfig.json --noEmit --incremental false --pretty false`
   Diagnostics in generated `.next*/types` files can appear; check each one before calling it noise.
-- The phone's `tsconfig.json` maps `react` to its types for the type check; `app.json` sets
-  `experiments.tsconfigPaths: false` so Metro ignores those paths (with them on, the 0.1.8 release
-  bundle resolved `react` to `@types/react` and failed). Keep both.
+- `packages/mobile/app.json` sets `experiments.tsconfigPaths: false`: Metro must not follow
+  `tsconfig.json` paths (in 0.1.8 a `react` type mapping broke the release bundle). Keep it, and
+  don't map `react` there.
 - `next build` in `site/` rewrites `site/tsconfig.json`; revert it before committing (0.1.8 nearly
   shipped that rewrite).
 - Mobile tests: `cd packages/mobile && node ../../node_modules/jest/bin/jest.js` (the repo-root
-  Jest with the react-native preset; babel-jest enforces that `jest.mock` factories only use
+  Jest with `@react-native/jest-preset`; babel-jest enforces that `jest.mock` factories only use
   variables named `mock*`).
 - Slow-machine check: to reproduce CI-only timing failures, add a setup file that wraps
   `CryptoUtilsViem.verifySignedObject` with a 40 ms delay (2026-12-17); tests must wait for
@@ -241,7 +292,7 @@ historical evidence, not necessarily current state.
   ends in a user-confirmed install. In-app updates ran on real devices 0.1.2→0.1.3 on both
   platforms with data kept (Windows asked "uninstall first?" because that build predates
   `/UPDATE`); later updates on owner devices are recorded in `PROJECT_STATUS.md`. No signing certificate (expect SmartScreen/unsigned binary warnings), no macOS/Linux
-  build, and no external peer integration test. WebView2 installation is deliberately skipped by
+  desktop app (Linux has only the headless helper), and no external peer integration test. WebView2 installation is deliberately skipped by
   the installer; machines without it need an administrator to install the runtime separately.
   Existing app-level auth/email/wallet services retain their deployment requirements. The
   loopback server is not a hardened multi-user security boundary; audit before broad distribution.
@@ -253,7 +304,7 @@ historical evidence, not necessarily current state.
   `runtime/**/*` resource walk crossed the symlinked dirs. The binaries in
   `public/downloads/` (git-ignored) are stale development builds not linked from anywhere.
 
-## Mobile (Android, Expo 53 / RN 0.79)
+## Mobile (Android, Expo SDK 58 / React Native 0.88)
 - ADR 084 (2026-12-18): phones form the network from anywhere. Every phone runs Tor (always on):
   `modules/background-sync/.../TorNode.kt` runs tor-android's `libtor.so` as a child process
   (the AAR's Java classes need a newer compile SDK and Java than this build, so `build.gradle`
@@ -322,18 +373,14 @@ historical evidence, not necessarily current state.
   Expo CLI resolves it against the workspace root (`packages/`): `index.js` lands on the
   `packages/index.js` shim, which forwards to `./mobile/index.js`. Metro can only read it
   because `metro.config.js` adds `packages/` to `watchFolders` — do not remove that line.
-- `packages/node_modules` carries stale lockfile copies no workspace declares
-  (react-native 0.77.2, react 18.3.1, @react-native/* 0.77.2, old @noble/*) beside the
-  legitimately hoisted deps. Anything resolved from that root context (the shim's
-  subtree, the expo winter runtime, `getPolyfills`) used to pull the stale copies into
-  the release bundle and crash the app at startup. `metro.config.js` therefore pins any
-  package that mobile also has to `mobile/node_modules` in `resolveRequest` and remaps
-  `getPolyfills` paths the same way — keep both blocks intact.
+- Dependencies hoist into `packages/node_modules` from `packages/package-lock.json`;
+  `metro.config.js` no longer pins copies. If a second React or React Native copy appears (the
+  release app then crashes at startup), fix the lockfile.
 - Builds run directly in `packages/mobile` (repo is at the short path `C:\dev\demOS`).
   Prerequisites: `npm ci -w mobile --ignore-scripts` in `packages/` first (hoisted deps
   resolve only within that tree), then `android/gradlew.bat assembleRelease` with
   `JAVA_HOME` (JDK 17) and `ANDROID_HOME`/`ANDROID_SDK_ROOT` set. SDK lives at
-  `%LOCALAPPDATA%\Android\Sdk` (cmdline-tools `latest` + platform 35 + build-tools 35).
+  `%LOCALAPPDATA%\Android\Sdk` (cmdline-tools `latest` + platform 37 + build-tools 37.0.0; Node versions in `BUILDING.md`).
 - The output is `android/app/build/outputs/apk/release/app-release.apk`;
   check its timestamp and SHA-256 before copying it anywhere (a stale copy was once shipped to
   `public/downloads/`).
@@ -512,10 +559,13 @@ bot run follows these rules:
   - **Today:** every node pulls and holds all public data and verifies every global-poll answer.
     That's fine for the team alpha, not beyond.
   - **Owner direction (2026-12-02):** whole-population scale; sharding; phones-only must work;
-    desktop and Raspberry Pi helpers optional; iOS in scope; all shared data. The work is paused.
-  - **Until it resumes,** don't build parts of it piecemeal, and don't make changes that would
-    make it harder later (for example, assumptions that every node holds everything, beyond what
-    already exists).
+    desktop and Raspberry Pi helpers optional; iOS in scope; all shared data.
+  - **Now:** only the optional Linux/Raspberry Pi helper node is in scope (0.1.9). It is not the
+    ADR 048 storage design. Phones-first sharded placement, routed sync and repair, global-poll
+    totals and iOS are deferred until after 0.1.9.
+  - **Until that work resumes,** don't build parts of it piecemeal, and don't make changes that
+    would make it harder later (for example, assumptions that every node holds everything, beyond
+    what already exists).
 - Vote receipts (M4a, ADR 036) are the ballot version's CID, checked against the community log and
   counted set (`lib/vote-verification.ts`, `lib/core/records/inclusion.ts`). They prove inclusion,
   not secrecy for attributed ballots, which stay linked to accounts; anonymous poll and election

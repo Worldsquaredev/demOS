@@ -25,6 +25,8 @@ export const POP_DST = 'DEMOS-POP-V1_BLS12381G1_XMD:SHA-256_SSWU_RO_';
 const Fr = bls12_381.fields.Fr;
 const G1Point = bls12_381.G1.ProjectivePoint;
 const G2Point = bls12_381.G2.ProjectivePoint;
+const hashMemo = cryptoCache<InstanceType<typeof G1Point>>(64);
+const aggregatePkMemo = cryptoCache<InstanceType<typeof G2Point>>(128);
 
 export function tokenMessage(pollId: string, ballotPubKey: string): Uint8Array {
   return utf8ToBytes(`demos-token-v1|${pollId}|${ballotPubKey.toLowerCase()}`);
@@ -59,7 +61,12 @@ function randomScalar(): bigint {
 }
 
 function hashToken(msg: Uint8Array): InstanceType<typeof G1Point> {
-  return G1Point.fromAffine(bls12_381.G1.hashToCurve(msg, { DST: TOKEN_DST }).toAffine());
+  const key = bytesToHex(msg);
+  const hit = hashMemo.get(key);
+  if (hit) return hit;
+  const point = G1Point.fromAffine(bls12_381.G1.hashToCurve(msg, { DST: TOKEN_DST }).toAffine());
+  hashMemo.set(key, point);
+  return point;
 }
 
 /** Blinds H(msg) with a fresh scalar r: blinded = H(msg)·r, r uniform in [1, Fr order). */
@@ -89,16 +96,22 @@ export function unblind(blindSig: string, r: bigint): string {
   return bytesToHex(p.multiply(rInv).toRawBytes(true));
 }
 
-function normalizedPks(pks: string[]): string[] | null {
-  try {
-    return pks.map((pk) => bytesToHex(G2Point.fromHex(pk).toRawBytes(true)));
-  } catch {
-    return null;
+function aggregatePk(pks: string[]): InstanceType<typeof G2Point> | null {
+  const key = pks.join(',');
+  const hit = aggregatePkMemo.get(key);
+  if (hit) return hit;
+  let aggregate = G2Point.ZERO;
+  const seen = new Set<string>();
+  for (const pk of pks) {
+    const point = G2Point.fromHex(pk);
+    const canonical = point.toHex(true);
+    if (seen.has(canonical)) return null;
+    seen.add(canonical);
+    aggregate = aggregate.add(point);
   }
-}
-
-function aggregatePk(pks: string[]): Uint8Array {
-  return pks.map((pk) => G2Point.fromHex(pk)).reduce((a, p) => a.add(p)).toRawBytes(true);
+  if (aggregate.equals(G2Point.ZERO)) return null;
+  aggregatePkMemo.set(key, aggregate);
+  return aggregate;
 }
 
 /**
@@ -108,6 +121,7 @@ function aggregatePk(pks: string[]): Uint8Array {
  * normalized compressed point, so encodings can't double-count one key.
  */
 export function verifyToken(msg: Uint8Array, sigs: string[], pks: string[]): boolean {
+  if (pks.some((pk) => typeof pk !== 'string' || pk.includes(','))) return false;
   const key = `tok|${bytesToHex(msg)}|${sigs.join(',')}|${pks.join(',')}`;
   const hit = tokenMemo.get(key);
   if (hit !== undefined) return hit;
@@ -118,12 +132,11 @@ export function verifyToken(msg: Uint8Array, sigs: string[], pks: string[]): boo
 
 function verifyTokenInner(msg: Uint8Array, sigs: string[], pks: string[]): boolean {
   if (sigs.length !== pks.length || sigs.length === 0) return false;
-  const normalized = normalizedPks(pks);
-  if (!normalized) return false;
-  if (new Set(normalized).size !== normalized.length) return false;
   try {
+    const pk = aggregatePk(pks);
+    if (!pk) return false;
     const aggSig = bls12_381.aggregateShortSignatures(sigs);
-    return bls12_381.verifyShortSignature(aggSig, msg, aggregatePk(pks), { DST: TOKEN_DST });
+    return bls12_381.verifyShortSignature(aggSig, msg, pk, { DST: TOKEN_DST });
   } catch {
     return false;
   }
@@ -133,6 +146,7 @@ function verifyTokenInner(msg: Uint8Array, sigs: string[], pks: string[]): boole
  *  stores one aggSig instead of the t blind sigs). Same distinctness and
  *  PoP requirements as verifyToken. */
 export function verifyAggregateToken(msg: Uint8Array, aggSig: string, pks: string[]): boolean {
+  if (pks.some((pk) => typeof pk !== 'string' || pk.includes(','))) return false;
   const key = `agg|${bytesToHex(msg)}|${aggSig}|${pks.join(',')}`;
   const hit = tokenMemo.get(key);
   if (hit !== undefined) return hit;
@@ -143,11 +157,9 @@ export function verifyAggregateToken(msg: Uint8Array, aggSig: string, pks: strin
 
 function verifyAggregateTokenInner(msg: Uint8Array, aggSig: string, pks: string[]): boolean {
   if (pks.length === 0) return false;
-  const normalized = normalizedPks(pks);
-  if (!normalized) return false;
-  if (new Set(normalized).size !== normalized.length) return false;
   try {
-    return bls12_381.verifyShortSignature(hexToBytes(aggSig), msg, aggregatePk(pks), { DST: TOKEN_DST });
+    const pk = aggregatePk(pks);
+    return pk !== null && bls12_381.verifyShortSignature(hexToBytes(aggSig), msg, pk, { DST: TOKEN_DST });
   } catch {
     return false;
   }
@@ -172,9 +184,10 @@ function verifyBlindIssueInner(blinded: string, blindSig: string, pk: string): b
     const b = G1Point.fromHex(blinded);
     const p = G2Point.fromHex(pk);
     if (s.equals(G1Point.ZERO) || b.equals(G1Point.ZERO) || p.equals(G2Point.ZERO)) return false;
-    return bls12_381.fields.Fp12.eql(
-      bls12_381.pairing(s, G2Point.BASE, true),
-      bls12_381.pairing(b, p, true));
+    const { Fp12 } = bls12_381.fields;
+    return Fp12.eql(bls12_381.pairingBatch([
+      { g1: s, g2: G2Point.BASE }, { g1: b.negate(), g2: p },
+    ]), Fp12.ONE);
   } catch {
     return false;
   }

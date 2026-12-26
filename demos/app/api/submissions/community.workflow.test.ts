@@ -1,4 +1,10 @@
+import { mkdtemp } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 import { getServerSession } from 'next-auth/next';
+import hybridStorage from '@/lib/hybrid-storage';
+import { PEER_AUTH_MESSAGE } from '@/lib/peer-auth';
 import { pollStorage } from '@/lib/hybrid-storage-poll-vote';
 import { proposalStorage } from '@/lib/hybrid-storage-proposal';
 import { institutionStorage, saveInstitution, removeInstitution } from '@/lib/community-delivery-service';
@@ -17,6 +23,8 @@ import { GET as institutions, POST as add } from '../communities/[id]/institutio
 import { PATCH as edit, DELETE as remove } from '../communities/[id]/institutions/[instId]/route';
 import { POST as createProposal } from '../proposals/route';
 import { GET as readProposal } from '../proposals/[id]/route';
+import { saveInstitution as saveLegacyInstitution, suggestSubmission as suggestLegacySubmission,
+  voteOnSubmission as voteOnLegacySubmission } from '@/lib/community-submissions';
 // engine enforcement covered by lib/core/records/engine.test.ts and m2b1.test.ts
 
 jest.mock('next-auth/next', () => ({ getServerSession: jest.fn() }));
@@ -117,6 +125,76 @@ test('institution CRUD authorization and soft removal', async () => {
   expect((await remove(req('DELETE'), c)).status).toBe(200);
   expect((await institutionStorage.get(f.institution.id)).active).toBe(false);
   expect(await (await institutions(req(), ctx(f.id))).json()).toEqual([]);
+});
+
+test('fresh peer accepts signed handoff records, including a legacy submission updated by another member', async () => {
+  const f = await fixture();
+  const institution = await saveLegacyInstitution(f.id, f.members[0], {
+    name: 'Legacy destination', deliveryType: 'manual', target: 'Office',
+  });
+  const input = { ...f.body, institutionId: institution.id };
+  const legacy = await suggestLegacySubmission(f.members[0], input);
+  const canonicalResponse = await POST(req('POST', f.body));
+  expect(canonicalResponse.status).toBe(200);
+  const canonical = await canonicalResponse.json();
+  asUser(f.members[1]);
+  await voteOnLegacySubmission(legacy.id, f.members[1], true);
+  expect((await vote(req('POST', { approve: true }), ctx(canonical.id))).status).toBe(200);
+
+  const records = (await hybridStorage.queryRaw<any>({})).filter(({ data }) =>
+    data.id === f.id || data.communityId === f.id || data.submissionId === canonical.id ||
+    (data.type === 'sigchain-link' && f.members.includes(data.accountId)));
+  const handoff = records.filter(({ data }) =>
+    ['institution', 'submission', 'submission-vote', 'community-institution', 'community-submission'].includes(data.type));
+  expect(handoff).toHaveLength(6);
+  const expectedAuthors = new Map([
+    ['institution', [f.members[0]]], ['submission', [f.members[0]]], ['submission-vote', [f.members[1]]],
+    ['community-institution', [f.members[0]]], ['community-submission', f.members],
+  ]);
+  for (const [type, authors] of expectedAuthors) {
+    expect(handoff.filter(r => r.data.type === type).map(r => r.data.authorId).sort()).toEqual([...authors].sort());
+  }
+
+  const peer = privateKeyToAccount(generatePrivateKey());
+  const did = `did:ethr:${peer.address.toLowerCase()}`;
+  const url = 'http://127.0.0.1:3191/api/storage/sync';
+  const g = globalThis as typeof globalThis & { __demosStorage?: unknown; __demosKeystore?: unknown };
+  const { __demosStorage: storage, __demosKeystore: keystore } = g;
+  const dataDir = process.env.DEMOS_DATA_DIR;
+  const trusted = process.env.DEMOS_TRUSTED_PEERS;
+  const receiverDir = await mkdtemp(join(tmpdir(), 'demos-handoff-peer-'));
+  await hybridStorage._waitForPendingDrainsForTests();
+  try {
+    delete g.__demosStorage;
+    delete g.__demosKeystore;
+    process.env.DEMOS_DATA_DIR = receiverDir;
+    process.env.DEMOS_TRUSTED_PEERS = did;
+    await jest.isolateModulesAsync(async () => {
+      const { POST: sync } = await import('../storage/sync/route');
+      const { default: receiver } = await import('@/lib/hybrid-storage');
+      expect(await receiver.queryRaw({})).toEqual([]);
+      const timestamp = Date.now();
+      const signature = await peer.signMessage({ message: PEER_AUTH_MESSAGE(did, timestamp, url) });
+      const response = await sync(new Request(url, {
+        method: 'POST', body: JSON.stringify({ objects: records }),
+        headers: { 'content-type': 'application/json', 'x-demos-node-did': did,
+          'x-demos-node-timestamp': String(timestamp), 'x-demos-node-signature': signature },
+      }));
+      expect(response.status).toBe(200);
+      expect(Object.values((await response.json()).rejectedReasons)).not.toContain('unauthorized');
+      await receiver._waitForPendingDrainsForTests();
+      const received = await Promise.all(handoff.map(record => receiver.get(record.cid)));
+      expect(received.flatMap((record, index) => record ? [] : [handoff[index].data.type])).toEqual([]);
+      expect(received).toEqual(JSON.parse(JSON.stringify(handoff)));
+    });
+  } finally {
+    g.__demosStorage = storage;
+    g.__demosKeystore = keystore;
+    if (dataDir === undefined) delete process.env.DEMOS_DATA_DIR;
+    else process.env.DEMOS_DATA_DIR = dataDir;
+    if (trusted === undefined) delete process.env.DEMOS_TRUSTED_PEERS;
+    else process.env.DEMOS_TRUSTED_PEERS = trusted;
+  }
 });
 
 test('legacy institutions bridge without overwriting history or reviving a deactivated destination; old approvals stay read-only', async () => {

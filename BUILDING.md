@@ -11,20 +11,14 @@ key (`SECURITY.md`), so your build installs beside the official one rather than 
 ## Common setup
 
 - Node.js 20 or later, with npm.
-- Install dependencies the same way CI does (`.github/workflows/ci.yml`):
+- Install dependencies from the committed lockfiles:
 
 ```sh
-npm install --no-save --no-package-lock --ignore-scripts --workspaces=false   # repository root
+npm ci --ignore-scripts   # repository root
 (cd demos/app && npm ci)
 (cd demos && npm ci)
 (cd packages && npm ci -w mobile --ignore-scripts --no-audit --no-fund)
 ```
-
-The repository-root install does not use a lockfile. With npm 11 (Node 24 and later) it picks
-`react-native` 0.89, whose types the app's type check cannot find (`TS2688: Cannot find type
-definition file for 'react-native'`). Install the version in `package-lock.json` at the root:
-`npm install --no-save --no-package-lock --ignore-scripts --workspaces=false react-native@0.80.1`.
-CI uses Node 20 (npm 10) and is not affected.
 
 Checks:
 
@@ -57,9 +51,10 @@ npm run tauri build
   signed manifests; see `demos/app/desktop/RELEASE-KIT.md`. Generate your own key with
   `node scripts/release-kit.mjs gen-key --out <file>`.
 
-## Android app (Expo 53 / React Native 0.79)
+## Android app (Expo 58 / React Native 0.88)
 
-Prerequisites: JDK 17, and the Android SDK (platform 35, build-tools 35, cmdline-tools) with
+Prerequisites: Node.js 22.13+ on the 22 line, 24.3+ on the 24 line, or Node.js 26 or later;
+JDK 17; and the Android SDK (platform 37, build-tools 37.0.0, cmdline-tools) with
 `ANDROID_HOME` or `ANDROID_SDK_ROOT` set.
 
 ```sh

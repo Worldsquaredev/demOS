@@ -6,7 +6,7 @@
 import { ruleChangeThreshold } from '../records/rules';
 import type { ReplicaView } from '../records/types';
 import type { SignedObject } from '../../hybrid/storage/types';
-import { effectiveRules } from '../records/views';
+import { effectiveRules, proposalRules } from '../records/views';
 import { evaluateBinaryDecision, type DecisionEffect } from '../records/rules';
 import {
   stageOfPollId, stageTally, effectiveEnd, pollClosed, stageWindowMs,
@@ -62,7 +62,7 @@ export async function proposalOutcome(
   const proposal = await view.head('proposal', proposalId);
   if (!proposal) return null;
   const pd = proposal.data;
-  const rules = await effectiveRules(view, pd.communityId, now);
+  const rules = await proposalRules(view, pd, now);
   const effect = (rules.decisionEffect ?? 'binding') as DecisionEffect;
   const polls = await view.heads('poll', (d) => d.proposalId === proposalId);
   const staged = polls.filter((p) => stageOfPollId(proposalId, p.data.id) !== null);

@@ -55,6 +55,38 @@ afterAll(async () => {
 });
 
 describe('FileAdapter durability — write then reopen (same-process approximation)', () => {
+  it('publishes only successful appends and keeps writing after an append fails', async () => {
+    const failureFile = path.join(dir, 'append-failure.jsonl');
+    const writer = new FileAdapter(failureFile);
+    const first = { ...stray, data: { type: 'proposal', authorId: 'author' } };
+    const second = { ...tag, data: { type: 'tag', authorId: 'author' } };
+    const error = new Error('Transient append failure');
+    const append = jest.spyOn(fs, 'appendFile').mockRejectedValueOnce(error);
+    try {
+      await expect(writer.put(first)).rejects.toBe(error);
+      expect(await writer.get(first.cid)).toBeUndefined();
+      expect(await writer.headSeq()).toBe(0);
+      await expect(writer.put(second)).resolves.toBe(second.cid);
+      expect(await writer.get(second.cid)).toEqual(second);
+      expect(await new FileAdapter(failureFile).listSince(0, 10)).toMatchObject({
+        records: [second], seqs: [1],
+      });
+    } finally {
+      append.mockRestore();
+    }
+  });
+
+  it('applies overlapping puts and deletes in log order', async () => {
+    const orderedFile = path.join(dir, 'ordered-writes.jsonl');
+    const writer = new FileAdapter(orderedFile);
+    const record = { ...tag, data: { type: 'tag', authorId: 'author' } };
+    const put = writer.put(record);
+    const remove = writer.delete(record.cid);
+    await expect(Promise.all([put, remove])).resolves.toEqual([record.cid, true]);
+    expect(await writer.get(record.cid)).toBeUndefined();
+    expect(await new FileAdapter(orderedFile).get(record.cid)).toBeUndefined();
+  });
+
   it('persists proposal, versions, tags and a revoked collaborator record', async () => {
     const writer = new FileAdapter(file);
     for (const obj of [proposal, version1, version2, tag, stray]) await writer.put(obj as any);

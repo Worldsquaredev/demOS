@@ -7,6 +7,7 @@ const path = require('node:path');
 const rm = require('./release-manifest.cjs');
 const { stageKit } = require('./stage-kit.cjs');
 const { prepareKit } = require('./kit.cjs');
+const { kitResponse } = require('./kit-http.cjs');
 
 function fixture() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'demos-kit-'));
@@ -40,6 +41,31 @@ test('bundle writes both packages with real sha256 + size and a verifying manife
   assert.equal(m.packages[0].sha256, rm.hashFile(f.win).sha256);
   assert.equal(rm.verifyManifest(fs.readFileSync(path.join(out, 'manifest.json'), 'utf8'), [f.kp.publicKey]).ok, true);
   assert.equal(fs.readFileSync(path.join(out, 'NOTICE.txt'), 'utf8'), 'kit notice');
+});
+
+test('a staged helper-only kit serves the verified archive; modified bytes are held', async t => {
+  const f = fixture();
+  t.after(() => fs.rmSync(f.dir, { recursive: true, force: true }));
+  const helper = path.join(f.dir, 'helper.tar.gz');
+  fs.writeFileSync(helper, 'helper archive fixture');
+  const out = path.join(f.dir, 'kit');
+  await bundleInto(f, out, { helper, helperVersion: '0.2.0' });
+  const install = path.join(f.dir, 'install');
+  const runtime = path.join(install, 'runtime');
+  const dataDir = path.join(f.dir, 'data');
+  stageKit({ target: runtime, kitDir: out, publicDir: f.pub, keysDir: f.keyDir, includeDevKeys: true, log: () => {} });
+  const request = new Request('http://127.0.0.1/api/kit/package?platform=linux-helper');
+  assert.equal(kitResponse(request, 'package', dataDir).status, 404);
+  await prepareKit({ runtimeDir: runtime, installDir: install, dataDir });
+  const download = kitResponse(request, 'package', dataDir);
+  assert.equal(download.status, 200);
+  assert.match(download.headers.get('content-disposition'), /demos-linux-helper\.tar\.gz/);
+  assert.equal(await download.text(), 'helper archive fixture');
+  for (const dir of [path.join(runtime, 'kit'), path.join(dataDir, 'kit')]) {
+    fs.writeFileSync(path.join(dir, 'demos-linux-helper.tar.gz'), 'altered bytes');
+  }
+  await prepareKit({ runtimeDir: runtime, installDir: install, dataDir });
+  assert.equal(kitResponse(request, 'package', dataDir).status, 404);
 });
 
 test('hashFileAsync matches hashFile on a multi-MB file', async () => {

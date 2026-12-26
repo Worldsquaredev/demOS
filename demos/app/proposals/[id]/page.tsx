@@ -26,7 +26,8 @@ import { useCommunity } from '@/components/community/use-community';
 import { DecisionExtras } from '@/components/decisions/decision-extras';
 import { SuggestionsSection } from '@/components/proposals/suggestions-section';
 import { PHASE_LABEL, proposalPhase, proposalStages, describeRuleChange } from '@/lib/ui/proposal-stage';
-import { discussionEndsAt, resolveCommunityRules, ruleChangeGate } from '@/lib/community-governance';
+import { discussionEndsAt, linksDecisionRules, resolveCommunityRules, ruleChangeGate } from '@/lib/community-governance';
+import type { LinksChange } from '../../../lib/core/records/links';
 
 const formatBytes = (bytes: number) =>
   bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : `${(bytes / 1024).toFixed(1)} KB`;
@@ -62,6 +63,7 @@ interface ProposalDetail {
   author?: { name?: string | null };
   ruleProposal?: Record<string, unknown> | null;
   ruleChange?: Record<string, unknown>;
+  linksChange?: LinksChange;
   sections?: ProposalSection[];
   seconds?: string[];
   collaborators?: Array<{ id?: string; userId: string; role: string; status?: string; acceptedAt?: string | null }>;
@@ -111,7 +113,9 @@ export default function ProposalDetailPage({ params }: { params: Promise<{ id: s
     onError: (err: Error) => toast({ title: 'Error', description: err.message, variant: 'destructive' }),
   });
 
-  const rules = resolveCommunityRules(community?.memberCount ?? 0, community?.rules);
+  const communityRules = resolveCommunityRules(community?.memberCount ?? 0, community?.rules);
+  const rules = proposal?.linksChange
+    ? linksDecisionRules(communityRules, !!community?.place) : communityRules;
   // Non-classic communities: a rule change needs only `ruleChangeSeconds`
   // and has no discussion period (5a); ordinary proposals follow the
   // method's agenda bar, and only majority/supermajority discuss (5b).
@@ -304,7 +308,7 @@ export default function ProposalDetailPage({ params }: { params: Promise<{ id: s
         actions={
           <>
             <ProposalRevisionHistory proposalId={id} />
-            {canEdit && (!frozen || (flowDriven && suggestData?.textChangeable === true)) && (
+            {canEdit && !proposal.linksChange && (!frozen || (flowDriven && suggestData?.textChangeable === true)) && (
               <Button asChild variant="outline" size="sm">
                 <Link href={`/proposals/${id}/edit`}><Pencil aria-hidden="true" /> Edit proposal</Link>
               </Button>
@@ -427,7 +431,7 @@ export default function ProposalDetailPage({ params }: { params: Promise<{ id: s
         currentTitle={proposal.title}
         userId={userId}
         isMember={isMember}
-        governed={flowDriven}
+        governed={flowDriven && !proposal.linksChange}
       />
 
       {isMember && proposal.outcome && (
@@ -479,7 +483,7 @@ export default function ProposalDetailPage({ params }: { params: Promise<{ id: s
                 )}
               </section>
             ))
-        ) : (
+        ) : !proposal.linksChange && (
           <p className="rounded-2xl border border-dashed p-6 text-center text-muted-foreground">This proposal has no sections yet.</p>
         )}
       </article>

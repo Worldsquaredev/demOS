@@ -9,7 +9,7 @@
  *    every downloaded package and keeps only what verifies. No version
  *    gate here — update decisions are M7c's acceptUpdate.
  */
-import * as FileSystem from 'expo-file-system';
+import * as FileSystem from 'expo-file-system/legacy';
 import { requireOptionalNativeModule } from 'expo-modules-core';
 import { sha256 } from '@noble/hashes/sha256';
 import { bytesToHex } from '@noble/hashes/utils';
@@ -33,7 +33,10 @@ export function defaultTrustedKitKeys(dev: boolean = typeof __DEV__ !== 'undefin
 const KIT_FILES: Record<KitPlatform, string> = {
   'windows-x64': 'demos-windows-setup.exe',
   'android-apk': 'demos-android.apk',
+  'linux-helper': 'demos-linux-helper.tar.gz',
 };
+
+export const HELPER_KIT_FILE = KIT_FILES['linux-helper'];
 
 type KitNative = {
   isKitServeEnabled(): Promise<boolean>;
@@ -41,6 +44,7 @@ type KitNative = {
   syncKitServing(): Promise<void>;
   kitServeStatus(): Promise<{ enabled: boolean; running: boolean; port: number; files: string[] }>;
   shareApk(): Promise<void>;
+  shareHelper(): Promise<void>;
   installApk(path: string): Promise<void>;
   showUpdateNotification(version: string): Promise<boolean>;
   cancelUpdateNotification(): Promise<void>;
@@ -67,6 +71,11 @@ export async function syncKitServing(): Promise<void> {
 export async function shareAppToNearbyPhone(): Promise<void> {
   if (!native) throw new Error('Sharing the app needs an Android build with the demOS background module.');
   await native.shareApk();
+}
+
+export async function shareHelperBundle(): Promise<void> {
+  if (!native) throw new Error('Sharing the helper needs an Android build with the demOS background module.');
+  await native.shareHelper();
 }
 
 function validateOrigin(origin: string): string {
@@ -101,7 +110,7 @@ const HASH_CHUNK = 3 * 349_525;
 
 /** Streaming SHA-256 + size of a file — exported for the online-update download check. */
 export async function hashFile(uri: string): Promise<{ sha256: string; size: number }> {
-  const info = await FileSystem.getInfoAsync(uri, { size: true });
+  const info = await FileSystem.getInfoAsync(uri);
   if (!info.exists || typeof info.size !== 'number') throw new Error('no-file');
   const hasher = sha256.create();
   for (let position = 0; position < info.size; position += HASH_CHUNK) {

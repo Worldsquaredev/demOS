@@ -21,8 +21,10 @@ import { randomSecret, split, combine } from './shamir';
 import { pubKeyToAddress, wrapContentKey, unwrapContentKey, type KeyWrap } from '../records/sealed';
 import { canonicalClose, effectiveEnd, stageOfPollId, stagePolls } from '../governance/flow';
 import { effectiveRules, firstPublishedAt, membersOf } from '../records/views';
+import { cryptoCache } from '../records/crypto-cache';
 
 export const PANEL_POOL = 10;
+const panelDrawMemo = cryptoCache<string[]>(32);
 
 /** First t members of the fixed pool order that issued a valid token —
  *  keeps signer sets identical across voters so the signer list can't
@@ -265,9 +267,16 @@ export async function votePanel(
     eligible = versions[0].data.eligibleVoterIds as string[];
   }
   const params = panelParams(eligible.length);
-  const pool = drawOrder(seed, eligible).slice(0, Math.min(eligible.length, PANEL_POOL));
+  const key = eligible.every((id) => typeof id === 'string' && !/[,|]/.test(id))
+    ? `${seed}|${eligible.length}|${eligible.join(',')}`
+    : undefined;
+  let pool = key === undefined ? undefined : panelDrawMemo.get(key);
+  if (!pool) {
+    pool = drawOrder(seed, eligible).slice(0, Math.min(eligible.length, PANEL_POOL));
+    if (key !== undefined) panelDrawMemo.set(key, pool);
+  }
   return {
-    seed, eligible, pool,
+    seed, eligible, pool: [...pool],
     shareholders: pool.slice(0, params.shareholders),
     t: params.t, maxRequests: params.maxRequests,
   };
@@ -581,6 +590,13 @@ export async function anonTally(
   const reveals = await view.heads('anon-reveal', (d) => d.voteKind === kind && d.voteId === id);
   const revealByCid = new Map(reveals.map((rv) => [rv.data.ballotCid as string, rv]));
   const tallyShares = await view.heads('tally-share', (d) => d.voteKind === kind && d.voteId === id);
+  const shareIndexes = tallyShares.map((ts) => {
+    const byCid = new Map<string, { x: number; y: string }>();
+    for (const share of ts.data.shares ?? []) {
+      if (!byCid.has(share.ballotCid)) byCid.set(share.ballotCid, share);
+    }
+    return { holder: ts.data.authorId, byCid };
+  });
 
   let unlocked = 0;
   const choices: { cid: string; selections?: string[]; ranking?: string[]; note?: string }[] = [];
@@ -607,9 +623,9 @@ export async function anonTally(
     }
     // Path 2: t holder shares whose combine() passes keyHash.
     const shares: { holder: string; x: number; y: string }[] = [];
-    for (const ts of tallyShares) {
-      const s = (ts.data.shares ?? []).find((x: { ballotCid?: string }) => x.ballotCid === b.cid);
-      if (s && typeof s.y === 'string') shares.push({ holder: ts.data.authorId, x: s.x, y: s.y });
+    for (const { holder, byCid } of shareIndexes) {
+      const s = byCid.get(b.cid);
+      if (s && typeof s.y === 'string') shares.push({ holder, x: s.x, y: s.y });
     }
     if (shares.length >= t) {
       for (const subset of tSubsets(shares, t)) {

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { verifyPeerAuth } from '@/lib/peer-auth';
+import { readBoundedText } from '@/lib/bounded-body';
 import hybridStorage from '@/lib/hybrid-storage';
 import { peelOnion, MAX_WIRE_BYTES, type OnionMsg } from '../../../../lib/core/relay/onion';
 import { createRateLimiter } from '../../../../lib/core/relay/rate-limit';
@@ -18,8 +19,8 @@ export async function POST(request: Request) {
     .catch(() => ({ ok: false as const, status: 401, error: 'Peer auth failed' }));
   if (!peer.ok) return NextResponse.json({ error: peer.error }, { status: peer.status });
 
-  const raw = await request.text();
-  if (raw.length > MAX_WIRE_BYTES) {
+  const raw = await readBoundedText(request, MAX_WIRE_BYTES);
+  if (raw === null) {
     return NextResponse.json({ error: 'Message too large' }, { status: 413 });
   }
   if (limiter.limited(peer.did ?? 'unknown')) {

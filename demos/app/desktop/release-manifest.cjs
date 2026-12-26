@@ -8,7 +8,7 @@
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 
-const PLATFORMS = ['windows-x64', 'android-apk'];
+const PLATFORMS = ['windows-x64', 'android-apk', 'linux-helper'];
 const DEV_SIGNATURE_NOTICE = 'Development signature, release key pending (M9)';
 // Twin of RELEASE_PUBLIC_KEYS in demos/lib/core/release/manifest.ts —
 // the owner's permanent offline release key (M7d). Kept identical by

@@ -11,6 +11,7 @@ import { bytesToHex, randomBytes } from '@noble/hashes/utils';
 import type { SignedObject } from '../../vendor/hybrid/storage/types';
 import { membersOf, effectiveRules, entryHead, placeOf, type PlaceStatus } from '../../vendor/core/records/views';
 import { NEW_COMMUNITY_RULES, PLACE_RULES, placeAdvisoryNotice, type ResolvedCommunityRules } from '../../vendor/core/records/rules';
+import { communityLinks, type CommunityLinks } from '../../vendor/core/governance/links';
 import { writeRecord, RecordRejected } from '../write';
 import { ApiError, me, profileName, view } from './common';
 
@@ -53,6 +54,8 @@ export interface CommunityDetail extends CommunitySummary {
   place: (PlaceStatus & { notice: string }) | null;
   /** null when the list is hidden (private community, not a member). */
   members: CommunityMember[] | null;
+  /** Exterior comms links; withheld from outsiders of a private community. */
+  links?: CommunityLinks;
   /** 'archived': read-only (owner, 2026-12-21). */
   closed?: 'archived' | null;
   /** The creator may delete the group while nobody else ever joined. */
@@ -174,10 +177,11 @@ export async function getCommunity(id: string): Promise<CommunityDetail> {
   }
   const rules = await effectiveRules(v, id).catch(() => null);
   const place = await placeOf(v, id).catch(() => null);
+  const links = showMembers ? await communityLinks(v, id).catch(() => undefined) : undefined;
   const closed = (await communityClosed(v, id).catch(() => null)) === 'archived' ? 'archived' as const : null;
   const canDelete = !!my && c.data.ownerId === my &&
     (await v.heads('membership', (m) => m.communityId === id && m.accountId !== my)).length === 0;
-  return { ...s, rules, members: list, place: place ? { ...place, notice: placeAdvisoryNotice(place.name) } : null, closed, canDelete };
+  return { ...s, rules, members: list, links, place: place ? { ...place, notice: placeAdvisoryNotice(place.name) } : null, closed, canDelete };
 }
 
 /**

@@ -50,6 +50,7 @@ export const TOURS: Tour[] = [
     id: 'group', name: 'Inside a group',
     steps: [
       { target: { desktop: 'group-tabs', phone: 'group-tabs' }, title: 'Everything in one place', body: 'Discuss proposals, decide with polls and elections, and keep meetings and records, all inside the group.' },
+      { title: 'Where we talk', body: 'A group can list links to its other channels on this page. Members can propose changes, and the links only update if the group approves.' },
       { target: { desktop: 'group-settings', phone: 'group-settings' }, title: 'Rules and invitations', body: 'See how your group decides, propose changes to its rules, and invite people.' },
     ],
   },

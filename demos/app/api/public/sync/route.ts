@@ -15,7 +15,7 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const type = searchParams.get('type') ?? undefined;
     const afterSeqParam = searchParams.get('afterSeq');
-    const limit = Math.min(parseInt(searchParams.get('limit') || '500'), 1000);
+    const limit = Math.min(Math.max(1, parseInt(searchParams.get('limit') || '500', 10) || 500), 1000);
 
     if (type && SYNC_EXCLUDED_TYPES.has(type)) {
       return NextResponse.json(

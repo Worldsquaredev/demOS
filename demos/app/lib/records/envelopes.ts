@@ -204,6 +204,10 @@ export function overlayStamp(signer?: SealSigner | null): string | null {
   return `${s?.accountId ?? '-'}|${storeRevision()}|${projRevision}|${Math.floor(Date.now() / OVERLAY_MEMO_MS)}`;
 }
 
+export function hasEnvelopeOverlay(type: string): boolean {
+  return !PLAINTEXT_INFRA.has(type) && activeSealSigner() !== null;
+}
+
 /** Drop cached keys/projections for a community (new key epoch landed). */
 export function invalidateEnvelopeCache(communityId?: string) {
   overlayMemo.clear();

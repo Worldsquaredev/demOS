@@ -358,7 +358,7 @@ export async function POST(request: Request) {
       // Non-classic communities decide every ordinary proposal through
       // their method's deterministic stage polls — the community's own
       // devices write them; nobody opens a vote by hand.
-      if (!proposal.ruleChange && rules.decisionMethod !== 'classic') {
+      if (!proposal.ruleChange && (proposal.linksChange || rules.decisionMethod !== 'classic')) {
         return NextResponse.json(
           { error: 'This community decides proposals through its own flow. The deciding response window or vote opens itself.' },
           { status: 400 }

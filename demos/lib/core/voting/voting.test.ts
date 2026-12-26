@@ -2,7 +2,8 @@
 import { bls12_381 } from '@noble/curves/bls12-381';
 import { bytesToHex, hexToBytes, randomBytes, utf8ToBytes } from '@noble/hashes/utils';
 import {
-  TOKEN_DST, panelKeygen, verifyPop, tokenMessage, blind, signBlinded, unblind, verifyToken,
+  TOKEN_DST, G1Point, panelKeygen, verifyPop, tokenMessage, blind, signBlinded, unblind,
+  verifyAggregateToken, verifyBlindIssue, verifyToken,
 } from './blind';
 import { randomSecret, split, combine } from './shamir';
 import { drawOrder } from './panel';
@@ -61,6 +62,32 @@ describe('blind BLS tokens', () => {
     expect(() => signBlinded(sk, bytesToHex(bls12_381.G1.ProjectivePoint.ZERO.toRawBytes(true)))).toThrow();
     expect(() => signBlinded(sk, bytesToHex(randomBytes(96)))).toThrow();
     expect(() => signBlinded(sk, bytesToHex(bls12_381.G2.ProjectivePoint.BASE.toRawBytes(true)))).toThrow();
+  });
+
+  it('verifies blind issues only for the requested point and issuing key', () => {
+    const issuer = panelKeygen();
+    const { blinded } = blind(msg);
+    const sig = signBlinded(issuer.sk, blinded);
+    expect(verifyBlindIssue(blinded, sig, issuer.pk)).toBe(true);
+    expect(verifyBlindIssue(blind(msg).blinded, sig, issuer.pk)).toBe(false);
+    expect(verifyBlindIssue(blinded, sig, panelKeygen().pk)).toBe(false);
+    expect(verifyBlindIssue(blinded, G1Point.ZERO.toHex(true), issuer.pk)).toBe(false);
+    expect(verifyBlindIssue(blinded, sig, '')).toBe(false);
+  });
+
+  it('reuses a signer set without reusing verification of its ballot or allowing duplicate keys', () => {
+    const members = [panelKeygen(), panelKeygen()];
+    const pks = members.map((m) => m.pk);
+    const aggSig = (message: Uint8Array) => bytesToHex(bls12_381.aggregateShortSignatures(
+      members.map((m) => bls12_381.signShortSignature(message, m.sk, { DST: TOKEN_DST }))));
+    const other = tokenMessage('poll-1', 'bb'.repeat(32));
+    expect(verifyAggregateToken(msg, aggSig(msg), pks)).toBe(true);
+    expect(verifyAggregateToken(other, aggSig(other), pks)).toBe(true);
+    expect(verifyAggregateToken(other, aggSig(msg), pks)).toBe(false);
+    expect(verifyAggregateToken(msg, aggSig(msg), [])).toBe(false);
+    expect(verifyAggregateToken(msg, aggSig(msg), [pks.join(',')])).toBe(false);
+    const duplicate = bls12_381.G2.ProjectivePoint.fromHex(pks[0]).toHex(false);
+    expect(verifyAggregateToken(msg, aggSig(msg), [pks[0], duplicate])).toBe(false);
   });
 
   it('verifyPop: pop over a different pk fails; rogue pk without valid pop fails', () => {

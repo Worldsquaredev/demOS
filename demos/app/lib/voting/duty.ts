@@ -35,7 +35,7 @@ import {
   getDutySecrets, updateDutySecrets, dutySecretsAvailable,
   type VoterSecrets,
 } from './secrets';
-import { effectiveRules } from '../../../lib/core/records/views';
+import { effectiveRules, proposalRules } from '../../../lib/core/records/views';
 import {
   dueDecisionPoll, stageEligible, effectiveEnd, countedBallotCids, stagePollOptions,
   stageOfPollId, consentRounds, choicePollOptions, canonicalClose,
@@ -903,7 +903,7 @@ async function decisionFlowTick(me: DutySigner, now: number): Promise<void> {
       if (!due) continue;
       if (due.writtenBy === 'author' ? due.authorId !== me.accountId
           : !(await isMember(serverView, pd.communityId, me.accountId))) continue;
-      const rules = await effectiveRules(serverView, pd.communityId, now);
+      const rules = await proposalRules(serverView, pd, now);
       const eligible = await stageEligible(serverView, pd.communityId, due.eligibleAtMs ?? now);
       await dutyWrite(me, {
         type: 'poll', id: due.id,

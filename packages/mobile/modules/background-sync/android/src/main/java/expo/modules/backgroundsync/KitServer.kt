@@ -9,6 +9,7 @@ import java.io.OutputStream
 import java.net.ServerSocket
 import java.net.Socket
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Tiny LAN HTTP server (M7b, ADR 027) serving this device's share kit —
@@ -18,17 +19,22 @@ import java.util.concurrent.Executors
  * public surface it exposes only:
  *   GET /api/kit/manifest  -> manifest.json (JSON, receivers verify the
  *                           signature + package sha256/size themselves)
- *   GET /api/kit/package?platform=windows-x64|android-apk -> file bytes
+ *   GET /api/kit/package?platform=windows-x64|android-apk|linux-helper -> file bytes
  * Everything else is 404. Paths are hard-mapped, never taken from the URL.
  */
 object KitServer {
   const val PORT = 43182
+  const val HELPER_FILE = "demos-linux-helper.tar.gz"
   private const val TAG = "DemosKitServer"
   private val FILES = mapOf(
     "windows-x64" to "demos-windows-setup.exe",
     "android-apk" to "demos-android.apk",
+    "linux-helper" to HELPER_FILE,
   )
+  private const val MAX_HEAD_BYTES = 8 * 1024
+  private const val MAX_CONNECTIONS = 8
   private val pool = Executors.newCachedThreadPool()
+  private val active = AtomicInteger(0)
   @Volatile private var socket: ServerSocket? = null
 
   /** Copy the staged kit assets into filesDir/demos-kit (refresh each start). */
@@ -65,7 +71,14 @@ object KitServer {
       while (!s.isClosed) {
         try {
           val conn = s.accept()
-          pool.execute { runCatching { handle(conn, dir) } }
+          if (active.incrementAndGet() > MAX_CONNECTIONS) {
+            active.decrementAndGet()
+            runCatching { conn.close() }
+          } else {
+            pool.execute {
+              try { runCatching { handle(conn, dir) } } finally { active.decrementAndGet() }
+            }
+          }
         } catch (_: Exception) {
           if (!s.isClosed) Log.w(TAG, "accept failed")
         }
@@ -90,10 +103,9 @@ object KitServer {
   private fun handle(conn: Socket, dir: File) {
     conn.soTimeout = 15_000
     conn.use { c ->
-      val reader = BufferedInputStream(c.getInputStream()).bufferedReader()
-      val requestLine = reader.readLine() ?: return
-      // Drain headers; this server accepts no request body.
-      while (true) { val line = reader.readLine(); if (line == null || line.isEmpty()) break }
+      // This server accepts no request body; only the request line is used.
+      val requestLine = readHead(BufferedInputStream(c.getInputStream()))
+        ?.substringBefore("\r\n") ?: return
       val parts = requestLine.split(' ')
       if (parts.size < 2 || parts[0] != "GET") return reply(c.getOutputStream(), 404, "application/json", "{\"error\":\"not-found\"}".toByteArray())
       val target = parts[1]
@@ -110,6 +122,20 @@ object KitServer {
         else -> reply(out, 404, "application/json", "{\"error\":\"not-found\"}".toByteArray())
       }
     }
+  }
+
+  /** Read through the blank line; null when the head exceeds the cap. */
+  private fun readHead(input: BufferedInputStream): String? {
+    val buf = java.io.ByteArrayOutputStream()
+    var prev4 = 0
+    while (buf.size() < MAX_HEAD_BYTES) {
+      val b = input.read()
+      if (b < 0) return null
+      buf.write(b)
+      prev4 = (prev4 shl 8) or b
+      if (prev4 == 0x0D0A0D0A) return buf.toString("US-ASCII")
+    }
+    return null
   }
 
   private fun serveFile(out: OutputStream, dir: File, name: String, type: String) {

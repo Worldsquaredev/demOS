@@ -26,6 +26,7 @@ const PUBLIC_FILES = [
   "components/marketing/page-hero.tsx",
   "components/shell/footers.tsx",
   "components/community/invite-section.tsx",
+  "components/community/community-links.tsx",
   "components/shell/create-options.tsx",
   "components/shell/nav-config.ts",
   "components/update-banner.tsx",
@@ -75,6 +76,7 @@ const PUBLIC_FILES = [
   "../../packages/mobile/src/screens/proposal-compose.tsx",
   "../../packages/mobile/src/screens/proposal-versions.tsx",
   "../../packages/mobile/src/screens/proposal.tsx",
+  "../../packages/mobile/src/screens/community-links.tsx",
   "components/submissions/community-submission-detail.tsx",
 ];
 

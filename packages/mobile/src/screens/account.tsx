@@ -4,7 +4,7 @@
  */
 import React, { useEffect, useState } from 'react';
 import { Alert, Image, ScrollView, Text, View } from 'react-native';
-import * as FileSystem from 'expo-file-system';
+import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import * as DocumentPicker from 'expo-document-picker';
 import {
@@ -17,7 +17,7 @@ import { LinkPhone } from './link';
 import { CHARTER_SECTIONS, CHARTER_VERSION } from '../charter';
 import { acknowledgeCharter, snoozeBackupBanner } from '../onboarding';
 
-export function CharterGate({ onDone, scrollRef }: { onDone: () => void; scrollRef?: React.RefObject<ScrollView | null> }) {
+export function CharterGate({ onDone, scrollRef }: { onDone: () => void; scrollRef?: React.RefObject<React.ComponentRef<typeof ScrollView> | null> }) {
   const [error, setError] = useState('');
   // One Charter section per page; the acknowledgment lives on the last page.
   const [page, setPage] = useState(0);

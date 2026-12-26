@@ -21,7 +21,10 @@ export async function POST(request: Request) {
     if (session.mode === 'add-phone') {
       // Phone → desktop: {deviceAddress, label, platform:'android', nonce, sig, mac}
       const { deviceAddress, label, platform, nonce, sig } = body as Record<string, string>;
-      if (!/^0x[0-9a-fA-F]{40}$/.test(deviceAddress ?? '') || !label || platform !== 'android' || !nonce || !sig) {
+      if (typeof deviceAddress !== 'string' || !/^0x[0-9a-fA-F]{40}$/.test(deviceAddress)
+        || typeof label !== 'string' || !label || platform !== 'android'
+        || typeof nonce !== 'string' || !nonce || nonce.length > 128
+        || typeof sig !== 'string' || !sig) {
         return NextResponse.json({ error: 'bad-request' }, { status: 400 });
       }
       const recovered = await recoverMessageAddress({

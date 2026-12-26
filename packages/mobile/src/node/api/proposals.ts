@@ -9,10 +9,12 @@
 import type { SignedObject } from '../../vendor/hybrid/storage/types';
 import type { ReplicaView } from '../../vendor/core/records/types';
 import {
-  activeSeconds, decisionPoll, effectiveRules, entryHead, membersOf, pollBallots, roleOf, firstPublishedAt,
+  activeSeconds, decisionPoll, effectiveRules, proposalRules, entryHead, membersOf, pollBallots, roleOf, firstPublishedAt,
   proposalStatus,
 } from '../../vendor/core/records/views';
 import { evaluateBinaryDecision, ruleChangeGate } from '../../vendor/core/records/rules';
+import { applyLinksChange, describeLinksChange, diffLinks, isLinksChange, type LinksChange } from '../../vendor/core/records/links';
+import { communityLinks } from '../../vendor/core/governance/links';
 import {
   agendaBarSeconds, suggestionCutoffMs, countedAlternatives, textChangeable,
   SUGGESTION_DECLINE_MS, stagePolls, stageOfPollId, consentRounds,
@@ -103,6 +105,8 @@ export interface ProposalDetail extends ProposalSummary {
   /** 5c/E: the proposal's own ballot options (ranked choice from the
    *  start), when it has any. */
   options?: string[];
+  /** Set when the proposal changes the community's exterior comms links. */
+  linksChange?: LinksChange;
   /** 5c: the community's decision method is not 'classic' and this is
    *  not a rule change — revisions, suggestions and alternatives apply. */
   governed: boolean;
@@ -188,7 +192,7 @@ async function outcomeOf(v: ReplicaView, poll: SignedObject<any>, ruleChange: bo
 async function stageOf(v: ReplicaView, p: SignedObject<any>, now: number) {
   const d = p.data;
   const poll = await decisionPoll(v, d.id).catch(() => undefined);
-  const rules = d.communityId ? await effectiveRules(v, d.communityId).catch(() => null) : null;
+  const rules = d.communityId ? await proposalRules(v, d).catch(() => null) : null;
   const windowStart = now - (rules?.secondsWindowDays ?? 60) * 86400000;
   const seconds = [...(await activeSeconds(v, d.id).catch(() => new Map<string, number>())).values()].filter(t => t >= Math.max(0, windowStart)).length;
   const secondsRequired = d.ruleChange && rules ? ruleChangeGate(rules).secondsRequired
@@ -365,8 +369,9 @@ export async function getProposal(id: string): Promise<ProposalDetail> {
         closes: s.poll.data.endDate ?? null,
       };
     })(),
+    linksChange: isLinksChange(d.linksChange) ? d.linksChange : undefined,
     options: Array.isArray(d.options) ? d.options.filter((o: unknown) => typeof o === 'string') : undefined,
-    governed: !d.ruleChange && (s.rules?.decisionMethod ?? 'classic') !== 'classic',
+    governed: !d.ruleChange && !d.linksChange && (s.rules?.decisionMethod ?? 'classic') !== 'classic',
   };
 }
 
@@ -412,6 +417,8 @@ export interface ProposalDraftInput {
   /** 5c/E: 2-5 option labels — the proposal goes straight to a ranked
    *  choice poll instead of consent rounds. */
   options?: string[];
+  /** Set by proposeLinksChange. */
+  linksChange?: LinksChange;
 }
 
 /** api/proposals POST field rules (title ≤200, description ≤2000,
@@ -420,7 +427,7 @@ function normalizeDraft(input: ProposalDraftInput, proposalId: string) {
   const title = typeof input.title === 'string' ? input.title.trim() : '';
   if (!title || title.length > 200) throw new ApiError('invalid', 'bad-title');
   const description = input.description ?? '';
-  if (typeof description !== 'string' || description.length > 2000) {
+  if (typeof description !== 'string' || description.length > (input.linksChange ? 5000 : 2000)) {
     throw new ApiError('invalid', 'bad-description');
   }
   if (input.tagIds !== undefined && (!Array.isArray(input.tagIds) || input.tagIds.length > MAX_TAGS_PER_PROPOSAL || input.tagIds.some(t => typeof t !== 'string' || !t || t.length > 60))) throw new ApiError('invalid', 'bad-tags');
@@ -520,6 +527,7 @@ export async function createProposal(
       ...(input.reviewOf ? { reviewOf: input.reviewOf } : {}),
       ...(input.mandateRoleId ? { mandateRoleId: input.mandateRoleId } : {}),
       ...(draft.options ? { options: draft.options } : {}),
+      ...(input.linksChange ? { linksChange: input.linksChange } : {}),
       ...(status === 'published' ? { publishedAt: new Date().toISOString() } : {}),
     });
   } catch (e) { wrapRejected(e); }
@@ -529,6 +537,26 @@ export async function createProposal(
     sections: draft.sections, tagIds: input.tagIds ?? [],
   });
   return getProposal(draft.proposalId);
+}
+
+/** Propose adding, renaming or removing exterior comms links. Nothing
+ *  changes until the group's decision passes (web: POST .../links). */
+export async function proposeLinksChange(communityId: string, change: LinksChange): Promise<ProposalDetail> {
+  const v = view();
+  if (!isLinksChange(change)) throw new ApiError('invalid', 'Links must be https addresses.');
+  const comm = await v.head('community', communityId);
+  if (!comm) throw new ApiError('not-found');
+  const { links } = await communityLinks(v, communityId);
+  if (!diffLinks(links, applyLinksChange(links, change))) {
+    throw new ApiError('invalid', 'That would not change the links.');
+  }
+  const description = describeLinksChange(change).join('\n');
+  return createProposal(communityId, {
+    title: `Change the links for ${comm.data.name}`,
+    description,
+    status: 'published',
+    linksChange: change,
+  });
 }
 
 /** PUT /api/proposals/[id] — LWW write with previousCid, author/
@@ -553,7 +581,7 @@ export async function editProposal(
   // engine's revision rules — writeRecord rejects what is truly frozen.
   const rules = head.data.communityId && head.data.communityId !== 'global' && !head.data.ruleChange
     ? await effectiveRules(v, head.data.communityId).catch(() => null) : null;
-  const governed = !!rules && rules.decisionMethod !== 'classic';
+  const governed = !!head.data.linksChange || (!!rules && rules.decisionMethod !== 'classic');
   if (polls.length > 0 && !archiveOnly && !governed) throw new ApiError('rejected', 'frozen');
   const merged: Record<string, any> = { ...head.data };
   if (patch.title !== undefined || patch.description !== undefined || patch.sections !== undefined) {
@@ -972,7 +1000,7 @@ export async function listSuggestions(proposalId: string): Promise<SuggestionBoa
   const head = await v.head('proposal', proposalId);
   if (!head) throw new ApiError('not-found');
   const d = head.data;
-  const rules = d.communityId && d.communityId !== 'global' && !d.ruleChange
+  const rules = d.communityId && d.communityId !== 'global' && !d.ruleChange && !d.linksChange
     ? await effectiveRules(v, d.communityId).catch(() => null) : null;
   if (!rules || rules.decisionMethod === 'classic') {
     return { suggestions: [], cutoff: null, textChangeable: false, supersededRounds: 0, governed: false, rounds: [] };

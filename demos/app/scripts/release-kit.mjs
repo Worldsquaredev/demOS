@@ -6,6 +6,7 @@
  *   sign     --manifest m.json --key desktop/dev-release.key [--out m.json]
  *   verify   --manifest kit/manifest.json [--trusted desktop/dev-release.pub ...] [--files kit/]
  *   bundle   [--windows setup.exe [--windows-version 0.1.0]] [--apk app.apk [--apk-version 0.1.0]]
+ *            [--helper demos-linux-helper.tar.gz [--helper-version 0.1.0]]
  *            --out kit/ --key desktop/dev-release.key [--release-id id] [--built-at ISO]
  *   online-manifest --dir <staging> --release <tag> --version <x.y.z> --key <keyfile> --out <file>
  *   notices  [--out NOTICE.txt] | --write-repo
@@ -34,6 +35,7 @@ const REPO_ROOT = path.resolve(APP_ROOT, '..', '..');
 export const KIT_FILES = {
   'windows-x64': 'demos-windows-setup.exe',
   'android-apk': 'demos-android.apk',
+  'linux-helper': 'demos-linux-helper.tar.gz',
 };
 
 function parseArgs(argv) {
@@ -195,16 +197,16 @@ export function writeRepoNotices(repoRoot = REPO_ROOT) {
 function defaultVersions() {
   const win = readJson(path.join(APP_ROOT, 'src-tauri', 'tauri.conf.json')).version;
   const apk = readJson(path.join(REPO_ROOT, 'packages', 'mobile', 'app.json')).expo.version;
-  return { win, apk };
+  const helper = readJson(path.join(APP_ROOT, 'package.json')).version;
+  return { win, apk, helper };
 }
 
 /**
  * Copy packages into `out` under fixed names, hash them, sign the manifest
- * and write NOTICE.txt. Either package may be omitted (the APK-side kit
- * carries only the Windows installer).
+ * and write NOTICE.txt. The APK-side kit omits the APK itself.
  */
-export function bundle({ windows, apk, windowsVersion, apkVersion, out, keyFile, releaseId, builtAt, notice }) {
-  if (!windows && !apk) throw new Error('bundle needs --windows and/or --apk');
+export function bundle({ windows, apk, helper, windowsVersion, apkVersion, helperVersion, out, keyFile, releaseId, builtAt, notice }) {
+  if (!windows && !apk && !helper) throw new Error('bundle needs --windows, --apk and/or --helper');
   const key = rm.readKeyFile(keyFile);
   const defaults = defaultVersions();
   fs.mkdirSync(out, { recursive: true });
@@ -219,6 +221,7 @@ export function bundle({ windows, apk, windowsVersion, apkVersion, out, keyFile,
   };
   if (windows) add('windows-x64', windows, windowsVersion || defaults.win);
   if (apk) add('android-apk', apk, apkVersion || defaults.apk);
+  if (helper) add('linux-helper', helper, helperVersion || defaults.helper);
   // Never leave a stale package from an earlier bundle beside the manifest.
   for (const [platform, file] of Object.entries(KIT_FILES)) {
     if (!packages.some((p) => p.platform === platform)) fs.rmSync(path.join(out, file), { force: true });
@@ -446,8 +449,10 @@ function main(argv) {
       const m = bundle({
         windows: typeof args.windows === 'string' ? args.windows : undefined,
         apk: typeof args.apk === 'string' ? args.apk : undefined,
+        helper: typeof args.helper === 'string' ? args.helper : undefined,
         windowsVersion: typeof args['windows-version'] === 'string' ? args['windows-version'] : undefined,
         apkVersion: typeof args['apk-version'] === 'string' ? args['apk-version'] : undefined,
+        helperVersion: typeof args['helper-version'] === 'string' ? args['helper-version'] : undefined,
         out: need(args, 'out'),
         keyFile: need(args, 'key'),
         releaseId: typeof args['release-id'] === 'string' ? args['release-id'] : undefined,
