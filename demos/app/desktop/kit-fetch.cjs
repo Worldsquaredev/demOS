@@ -86,7 +86,10 @@ async function runFetchKit({ origin, dataDir, keysDir, platforms, fetchImpl = fe
   const incoming = path.join(kitDir, 'incoming');
   fs.mkdirSync(incoming, { recursive: true });
 
-  const manifestRes = await fetchImpl(`${base}/api/kit/manifest`).catch((e) => ({ error: e }));
+  const manifestUrl = `${base}/api/kit/manifest`;
+  const fetchManifest = (url) => fetchImpl(url).catch((e) => ({ error: e }));
+  let manifestRes = await fetchManifest(`${manifestUrl}?full=1`);
+  if (manifestRes?.status === 404) manifestRes = await fetchManifest(manifestUrl);
   if (!manifestRes || manifestRes.error || !manifestRes.ok) {
     return { ok: false, reason: manifestRes && manifestRes.status === 404 ? 'no-kit' : 'manifest-unreachable' };
   }
@@ -125,9 +128,31 @@ async function runFetchKit({ origin, dataDir, keysDir, platforms, fetchImpl = fe
     }
   }
   if (storedAny) {
-    // Hand the verified manifest to prepareKit's scan so re-verification
-    // (signature + digests) is the only path to 'servable'.
-    fs.writeFileSync(path.join(incoming, 'manifest.json'), `${JSON.stringify(verified.manifest, null, 2)}\n`);
+    const writeManifest = (name, manifest) =>
+      fs.writeFileSync(path.join(incoming, name), `${JSON.stringify(manifest, null, 2)}\n`);
+    const packages = verified.manifest.packages;
+    const mixed = packages.length > 1 && packages.some((p) => p.platform === 'linux-helper');
+    const legacyPath = path.join(incoming, 'manifest.json');
+    const fullPath = path.join(incoming, 'manifest-full.json');
+    if (mixed) {
+      const legacyRes = await fetchManifest(manifestUrl);
+      const legacy = legacyRes?.ok
+        ? rm.verifyManifest(await legacyRes.text().catch(() => ''), keys.map((k) => k.publicKey))
+        : null;
+      if (legacy?.ok && legacy.releaseId === verified.releaseId &&
+          legacy.manifest.signature.publicKey === verified.manifest.signature.publicKey &&
+          legacy.manifest.packages.every((p) => p.platform !== 'linux-helper' && packages.some((entry) =>
+            entry.platform === p.platform && entry.version === p.version && entry.file === p.file &&
+            entry.sha256 === p.sha256 && entry.size === p.size))) {
+        writeManifest('manifest.json', legacy.manifest);
+      } else {
+        fs.rmSync(legacyPath, { force: true });
+      }
+      writeManifest('manifest-full.json', verified.manifest);
+    } else {
+      writeManifest('manifest.json', verified.manifest);
+      fs.rmSync(fullPath, { force: true });
+    }
   }
   return {
     ok: storedAny,

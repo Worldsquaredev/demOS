@@ -80,10 +80,10 @@ function manifestFor(
   }, key);
 }
 
-function fakePeer(manifest: unknown, bodies: Record<string, Uint8Array>) {
+function fakePeer(manifest: unknown, bodies: Record<string, Uint8Array>, rejectFullQuery = false) {
   const fetchMock = jest.fn(async (url: string) => {
     const u = new URL(url);
-    if (u.pathname === '/api/kit/manifest' && manifest) {
+    if (u.pathname === '/api/kit/manifest' && manifest && (!rejectFullQuery || !u.search)) {
       return { ok: true, status: 200, text: async () => JSON.stringify(manifest), arrayBuffer: async () => new ArrayBuffer(0) } as Response;
     }
     if (u.pathname === '/api/kit/package') {
@@ -99,6 +99,16 @@ function fakePeer(manifest: unknown, bodies: Record<string, Uint8Array>) {
 
 describe('mobile fetchKit', () => {
   beforeEach(() => mockFiles.clear());
+
+  it('retries the plain manifest path on a 0.1.8 Android peer', async () => {
+    const bytes = new Uint8Array([1, 2, 3]);
+    const manifest = manifestFor([{ platform: 'windows-x64', bytes, version: '0.2.0' }]);
+    const peer = fakePeer(manifest, { 'windows-x64': bytes }, true);
+    const result = await fetchKit('http://127.0.0.1:43182', ['windows-x64'], [pub]);
+    expect(result.ok).toBe(true);
+    expect(peer.mock.calls.slice(0, 2).map(([url]) => new URL(url).search))
+      .toEqual(['?full=1', '']);
+  });
 
   it('verifies + stores a package and the manifest', async () => {
     fakePeer(manifestFor([{ platform: 'android-apk', bytes: apkBytes, version: '0.2.0' }]), { 'android-apk': apkBytes });

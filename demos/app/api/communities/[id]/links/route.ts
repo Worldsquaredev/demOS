@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth/next';
 import { v4 as uuidv4 } from 'uuid';
 import { authOptions } from '@/lib/auth';
+import { readBoundedText } from '@/lib/bounded-body';
 import { communityStorage } from '@/lib/hybrid-storage-community';
 import { proposalStorage, proposalVersionStorage } from '@/lib/hybrid-storage-proposal';
 import { serverView } from '@/lib/records/server-view';
@@ -28,7 +29,12 @@ export async function POST(
       return NextResponse.json({ error: 'Only community members can propose link changes' }, { status: 403 });
     }
 
-    const change = await request.json().catch(() => null);
+    const raw = await readBoundedText(request, 16 * 1024);
+    if (raw === null) return NextResponse.json({ error: 'Too large' }, { status: 413 });
+    let change: unknown;
+    try { change = JSON.parse(raw); } catch {
+      return NextResponse.json({ error: 'Malformed body' }, { status: 400 });
+    }
     if (!isLinksChange(change)) {
       return NextResponse.json({ error: 'Links must be https addresses' }, { status: 400 });
     }

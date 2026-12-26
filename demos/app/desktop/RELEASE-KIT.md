@@ -58,6 +58,11 @@ node ../../packages/mobile/scripts/release-kit.mjs stage --windows <setup.exe> \
 node scripts/release-kit.mjs notices --write-repo       # public/NOTICE.txt + mobile notices
 ```
 
+Mixed kits also write `manifest-full.json`. Verify both files before staging:
+`manifest.json` is signed for 0.1.8 (Windows and Android only), and
+`manifest-full.json` is separately signed and also lists the helper. A
+helper-only bootstrap kit uses `manifest.json` and has no full sidecar.
+
 A package cannot contain its own final bytes, so a release is built in passes:
 (1) `DEMOS_KIT_DIR=<helper-kit-dir> npm run tauri build` → Windows installer W0;
 (2) APK with the APK kit (W0 + helper + manifest);
@@ -101,6 +106,9 @@ it gets traced into the Next standalone payload (a 0.1.5 W0 came out at 82 MiB t
   (status is loopback-only; manifest+package are also allowlisted in `desktop/lan-proxy.cjs`
   on port 43180). Only status-authorized entries are streamed; paths are hard-mapped from
   `KIT_FILES`, never taken from the request.
+  Both desktop and Android serve the compatibility manifest by default and
+  serve the full manifest on `GET /api/kit/manifest?full=1`, falling back to
+  `manifest.json` when there is no full sidecar.
 - `desktop/kit-fetch.cjs` is the verified receiver behind the session-gated
   `POST /api/kit/fetch {origin, platforms?}`: manifest → `verifyManifest` against the runtime
   `release-keys/` plus the committed dev key (`DEMOS_RELEASE_KEYS_DIR` overrides the dir) →

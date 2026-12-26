@@ -68,6 +68,31 @@ test('a staged helper-only kit serves the verified archive; modified bytes are h
   assert.equal(kitResponse(request, 'package', dataDir).status, 404);
 });
 
+test('a staged mixed kit serves the legacy and full manifests and authorizes the helper', async t => {
+  const f = fixture();
+  t.after(() => fs.rmSync(f.dir, { recursive: true, force: true }));
+  const helper = path.join(f.dir, 'helper.tar.gz');
+  fs.writeFileSync(helper, 'helper archive fixture');
+  const out = path.join(f.dir, 'kit');
+  await bundleInto(f, out, { windows: f.win, helper });
+  const runtimeDir = path.join(f.dir, 'install', 'runtime');
+  const dataDir = path.join(f.dir, 'data');
+  const stage = () => stageKit({ target: runtimeDir, kitDir: out, publicDir: f.pub, keysDir: f.keyDir, includeDevKeys: true, log: () => {} });
+  stage();
+  const status = await prepareKit({ runtimeDir, dataDir });
+  assert.ok(status.packages.some(p => p.platform === 'linux-helper' && p.servable));
+  const response = (query, kind) => kitResponse(new Request(`http://localhost/api/kit/${kind}${query}`), kind, dataDir);
+  const legacy = await response('', 'manifest').json();
+  const full = await response('?full=1', 'manifest').json();
+  assert.equal(rm.verifyManifest(legacy, [f.kp.publicKey]).ok, true);
+  assert.equal(rm.verifyManifest(full, [f.kp.publicKey]).ok, true);
+  assert.deepEqual(legacy.packages.map(p => p.platform), ['windows-x64']);
+  assert.deepEqual(full.packages.map(p => p.platform), ['windows-x64', 'linux-helper']);
+  assert.equal(await response('?platform=linux-helper', 'package').text(), 'helper archive fixture');
+  fs.appendFileSync(path.join(out, 'demos-linux-helper.tar.gz'), 'x');
+  assert.throws(stage, /demos-linux-helper\.tar\.gz: size-mismatch/);
+});
+
 test('hashFileAsync matches hashFile on a multi-MB file', async () => {
   const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'demos-hash-')), 'big.bin');
   fs.writeFileSync(f, Buffer.alloc(5 * 1024 * 1024, 3));

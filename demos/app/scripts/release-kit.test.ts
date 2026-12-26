@@ -30,7 +30,7 @@ describe('release-kit CLI', () => {
     expect(run('gen-key', '--out', key).status).toBe(1); // never silently overwrite
   });
 
-  it('bundle writes a manifest with the real sha256 and size of all three packages', () => {
+  it('bundle signs a 0.1.8-compatible manifest and a full manifest with all three packages', () => {
     const b = run('bundle', '--windows', join(dir, 'setup.exe'), '--apk', join(dir, 'app-release.apk'),
       '--helper', join(dir, 'helper.tar.gz'), '--helper-version', '0.2.1',
       '--out', kit, '--key', key, '--release-id', 'fixture-1', '--built-at', '2026-11-12T00:00:00Z',
@@ -40,12 +40,32 @@ describe('release-kit CLI', () => {
     expect(m.packages).toEqual([
       { platform: 'windows-x64', version: '0.2.0', file: 'demos-windows-setup.exe', sha256: sha(win), size: 5000 },
       { platform: 'android-apk', version: '0.2.0', file: 'demos-android.apk', sha256: sha(apk), size: 7000 },
+    ]);
+    expect(m.manifestVersion).toBe(1);
+    expect(m.packages.length).toBeLessThanOrEqual(2);
+    const full = JSON.parse(readFileSync(join(kit, 'manifest-full.json'), 'utf8'));
+    expect(full.packages).toEqual([
+      ...m.packages,
       { platform: 'linux-helper', version: '0.2.1', file: 'demos-linux-helper.tar.gz', sha256: sha(helper), size: 4000 },
     ]);
     expect(existsSync(join(kit, 'NOTICE.txt'))).toBe(true);
     const pub = readFileSync(pubFile, 'utf8').trim().split('\n').pop()!;
     // The Node-signed manifest verifies in the shared TS core.
     expect(verifyManifest(readFileSync(join(kit, 'manifest.json'), 'utf8'), [pub]).ok).toBe(true);
+    expect(verifyManifest(full, [pub]).ok).toBe(true);
+  });
+
+  it.each(['--windows', '--helper'])('removes the full sidecar when rebuilt with only %s', (flag) => {
+    const out = join(dir, `single-${flag}`);
+    const helperFile = join(dir, 'helper.tar.gz');
+    const winFile = join(dir, 'setup.exe');
+    expect(run('bundle', '--windows', winFile, '--helper', helperFile, '--out', out, '--key', key).status).toBe(0);
+    expect(existsSync(join(out, 'manifest-full.json'))).toBe(true);
+    const helperOnly = flag === '--helper';
+    expect(run('bundle', flag, helperOnly ? helperFile : winFile, '--out', out, '--key', key).status).toBe(0);
+    expect(existsSync(join(out, 'manifest-full.json'))).toBe(false);
+    const manifest = JSON.parse(readFileSync(join(out, 'manifest.json'), 'utf8'));
+    expect(manifest.packages.map((p: { platform: string }) => p.platform)).toEqual([helperOnly ? 'linux-helper' : 'windows-x64']);
   });
 
   it('verify passes on the fixture kit and fails on tamper or an untrusted key', () => {

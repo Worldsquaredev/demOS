@@ -17,7 +17,7 @@ import java.util.concurrent.atomic.AtomicInteger
  * nearby devices can fetch the app packages over Wi-Fi. It dies with the
  * app process ("while demOS is alive"), like the desktop LAN proxy's
  * public surface it exposes only:
- *   GET /api/kit/manifest  -> manifest.json (JSON, receivers verify the
+ *   GET /api/kit/manifest[?full=1] -> manifest.json or manifest-full.json (receivers verify the
  *                           signature + package sha256/size themselves)
  *   GET /api/kit/package?platform=windows-x64|android-apk|linux-helper -> file bytes
  * Everything else is 404. Paths are hard-mapped, never taken from the URL.
@@ -43,6 +43,7 @@ object KitServer {
     if (names.isEmpty()) return null
     val dir = File(context.filesDir, "demos-kit")
     dir.mkdirs()
+    File(dir, "manifest-full.json").delete()
     for (name in names) {
       // Bare file names only; never allow a path out of the kit dir.
       if (!name.matches(Regex("[A-Za-z0-9][A-Za-z0-9._-]{0,127}")) || name.contains("..")) continue
@@ -111,7 +112,11 @@ object KitServer {
       val target = parts[1]
       val out = c.getOutputStream()
       when {
-        target == "/api/kit/manifest" -> serveFile(out, dir, "manifest.json", "application/json")
+        target.substringBefore('?') == "/api/kit/manifest" -> {
+          val full = target.substringAfter('?', "").split('&').contains("full=1")
+          val name = if (full && File(dir, "manifest-full.json").isFile) "manifest-full.json" else "manifest.json"
+          serveFile(out, dir, name, "application/json")
+        }
         target.startsWith("/api/kit/package") -> {
           val platform = target.substringAfter('?', "").split('&')
             .firstOrNull { it.startsWith("platform=") }?.removePrefix("platform=")

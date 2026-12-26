@@ -21,10 +21,12 @@ function kitResponse(request, kind, dataDir = process.env.DEMOS_DATA_DIR) {
   try {
     const status = readJson(path.join(dir, 'kit-status.json'));
     if (kind === 'status') return json(status);
-    const manifest = readJson(path.join(dir, 'manifest.json'));
-    if (kind === 'manifest') return json(manifest);
     const params = new URL(request.url).searchParams;
     const platform = params.get('platform');
+    const full = kind === 'manifest' ? params.get('full') === '1' : platform === 'linux-helper';
+    const fullPath = path.join(dir, 'manifest-full.json');
+    const manifest = readJson(full && fs.existsSync(fullPath) ? fullPath : path.join(dir, 'manifest.json'));
+    if (kind === 'manifest') return json(manifest);
     if (!platform || !Object.hasOwn(KIT_FILES, platform) || params.getAll('platform').length !== 1) {
       return json({ error: 'bad-platform' }, 400);
     }

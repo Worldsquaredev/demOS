@@ -21,6 +21,7 @@ function fixture(t) {
 test('manifest and status are public JSON; absent kit is 404', async t => {
   const { dir } = fixture(t);
   assert.equal(kitResponse(request(), 'manifest', dir).status, 200);
+  assert.equal(kitResponse(request('?full=1'), 'manifest', dir).status, 200);
   assert.equal(kitResponse(request(), 'status', dir).status, 200);
   const absent = kitResponse(request(), 'manifest', path.join(dir, 'absent'));
   assert.equal(absent.status, 404);
@@ -54,7 +55,7 @@ test('LAN proxy admits only GET manifest/package, not status, POST or other kit 
   await new Promise(resolve => proxy.listen(0, '127.0.0.1', resolve));
   try {
     const base = `http://127.0.0.1:${proxy.address().port}`;
-    for (const route of ['/api/kit/manifest', '/api/kit/package?platform=android-apk']) {
+    for (const route of ['/api/kit/manifest', '/api/kit/manifest?full=1', '/api/kit/package?platform=android-apk']) {
       const res = await fetch(base + route);
       assert.equal(res.status, 200);
       assert.equal(await res.text(), route);
