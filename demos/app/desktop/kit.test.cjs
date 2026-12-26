@@ -93,6 +93,36 @@ test('a staged mixed kit serves the legacy and full manifests and authorizes the
   assert.throws(stage, /demos-linux-helper\.tar\.gz: size-mismatch/);
 });
 
+test('a helper-only bootstrap kit does not hide installers fetched from a legacy peer', async t => {
+  const f = fixture();
+  t.after(() => fs.rmSync(f.dir, { recursive: true, force: true }));
+  const helper = path.join(f.dir, 'helper.tar.gz');
+  fs.writeFileSync(helper, 'helper archive fixture');
+  const out = path.join(f.dir, 'bootstrap');
+  await bundleInto(f, out, { helper, releaseId: 'bootstrap' });
+  const runtimeDir = path.join(f.dir, 'install', 'runtime');
+  const dataDir = path.join(f.dir, 'data');
+  stageKit({ target: runtimeDir, kitDir: out, publicDir: f.pub, keysDir: f.keyDir, includeDevKeys: true, log: () => {} });
+  const kitDir = path.join(dataDir, 'kit');
+  const incoming = path.join(kitDir, 'incoming');
+  const installers = await bundleInto(f, incoming, { windows: f.win, apk: f.apk, releaseId: 'legacy-peer' });
+  for (const { file } of installers.packages) {
+    fs.renameSync(path.join(incoming, file), path.join(kitDir, file));
+  }
+  const fullPath = path.join(kitDir, 'manifest-full.json');
+  fs.copyFileSync(path.join(out, 'manifest.json'), fullPath);
+
+  await prepareKit({ runtimeDir, dataDir });
+
+  const legacy = JSON.parse(fs.readFileSync(path.join(kitDir, 'manifest.json'), 'utf8'));
+  assert.deepEqual(legacy, installers);
+  assert.deepEqual(legacy.packages.map(p => p.platform), ['windows-x64', 'android-apk']);
+  assert.equal(fs.existsSync(fullPath), false);
+  const response = kitResponse(new Request('http://localhost/api/kit/manifest?full=1'), 'manifest', dataDir);
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), legacy);
+});
+
 test('hashFileAsync matches hashFile on a multi-MB file', async () => {
   const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'demos-hash-')), 'big.bin');
   fs.writeFileSync(f, Buffer.alloc(5 * 1024 * 1024, 3));

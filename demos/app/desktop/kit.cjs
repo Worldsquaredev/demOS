@@ -139,8 +139,13 @@ async function prepareKit({ runtimeDir, installDir = path.dirname(runtimeDir), d
   const legacy = manifests.filter((m) => m.ok && !m.full);
   const verified = legacy.find((m) => m.manifest.packages.every((p) => p.platform !== 'linux-helper'))
     ?? legacy.find((m) => m.manifest.packages.length === 1);
-  const full = helperManifest ?? manifests.find((m) => m.ok && m.full)?.file;
-  for (const [name, file] of [['manifest.json', verified?.file], [FULL_MANIFEST_NAME, full]]) {
+  const full = helperManifest
+    ? manifests.find((m) => m.file === helperManifest)
+    : manifests.find((m) => m.ok && m.full);
+  const coversLegacy = full && (!verified || verified.manifest.packages.every(
+    (p) => full.manifest.packages.some((entry) => entry.platform === p.platform),
+  ));
+  for (const [name, file] of [['manifest.json', verified?.file], [FULL_MANIFEST_NAME, coversLegacy ? full.file : undefined]]) {
     const dest = path.join(kitDir, name);
     if (file && (name !== FULL_MANIFEST_NAME || file !== verified?.file)) fs.copyFileSync(file, dest);
     else fs.rmSync(dest, { force: true });
