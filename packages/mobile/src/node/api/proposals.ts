@@ -585,7 +585,7 @@ export async function editProposal(
   if (polls.length > 0 && !archiveOnly && !governed) throw new ApiError('rejected', 'frozen');
   const merged: Record<string, any> = { ...head.data };
   if (patch.title !== undefined || patch.description !== undefined || patch.sections !== undefined) {
-    const d = normalizeDraft({ title: patch.title ?? merged.title, description: patch.description ?? merged.description ?? '', sections: patch.sections ?? merged.sections ?? [] }, id);
+    const d = normalizeDraft({ title: patch.title ?? merged.title, description: patch.description ?? merged.description ?? '', sections: patch.sections ?? merged.sections ?? [], linksChange: merged.linksChange }, id);
     merged.title = d.title;
     merged.description = d.description;
     merged.sections = d.sections;

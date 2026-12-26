@@ -5,7 +5,7 @@ import { communityLinks } from '../vendor/core/governance/links';
 import { _setUnlockedForTests } from '../node/account';
 import { _storage } from '../node/node';
 import { view } from '../node/api/common';
-import { createCommunity, getCommunity, getProposal, proposeLinksChange } from '../node/api';
+import { createCommunity, editProposal, getCommunity, getProposal, proposeLinksChange } from '../node/api';
 import { runVotingDuty } from '../node/voting-duty';
 
 jest.mock('@react-native-async-storage/async-storage', () => {
@@ -48,6 +48,15 @@ it('proposes a link change, and shows it only once the group has decided', async
     links: [], pending: [{ proposalId: proposal.id }],
   });
   expect((await communityLinks(view(), id, Date.now() + 30 * 86_400_000)).links).toEqual([{ url: SLACK }]);
+});
+
+it('archives a link proposal whose description is over the ordinary limit', async () => {
+  const { id } = await createCommunity('Ash');
+  const set = Array.from({ length: 10 }, (_, i) => ({ url: `https://a.example.org/${i}/${'x'.repeat(300)}` }));
+  const proposal = await proposeLinksChange(id, { set });
+  expect((await view().head('proposal', proposal.id))!.data.description.length).toBeGreaterThan(2000);
+  const archived = await editProposal(proposal.id, { title: proposal.title, status: 'archived' });
+  expect(archived.status).toBe('archived');
 });
 
 it('never offers links to the Global community', async () => {
