@@ -1,5 +1,10 @@
 # Set up your Windows desktop as the first demOS rendezvous node
 
+**Historical — do not follow these steps.** Hosted rendezvous is no longer the first-contact
+design. See [the current discovery requirements](../AGENTS.md#owner-product-requirements-current-direction-not-all-built).
+This record is retained to preserve the original procedure, not to authorize router, firewall or
+owner-device changes.
+
 Use your **desktop**, not the laptop. A rendezvous node introduces demOS peers; it does not relay their traffic or make them reachable. Forward **TCP 43281 only** to Caddy on the desktop's LAN address. Caddy handles HTTPS and passes rendezvous requests to demOS at **127.0.0.1:43280 (private HTTP)**. Do not forward 43280 or any port from 43179 through 43183: a router cannot reach a listener bound to 127.0.0.1.
 
 If you followed the earlier guide, remove its TCP 43280 router forward and firewall rule before adding the replacements below.

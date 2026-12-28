@@ -99,6 +99,8 @@ number of highlights, no empty or invented sections.
 
 Never keep a second, hand-written announcement anywhere.
 
+Standard changelog schema: **Headline · Summary · 3 Highlights · Notices · Record · Limits to know**, in plain language; scale highlights and sections to significance, never padding a patch.
+
 Format of an entry:
 
 ```markdown
@@ -182,7 +184,9 @@ Other standing rules:
    and upgrade guidance. Assess every page, even for an app-only change.
 2. Write the entry in `CHANGELOG.md` as a draft. Prepare the short version (headline, summary,
    highlights, notices) and the full announcement from that one entry.
-3. Show both presentations to the owner. To see a draft on the site, build a preview:
+3. Obtain owner review and explicit approval of the final wording of both the short and full
+   changelog presentations **before release**, including patches and emergency fixes. To see a
+   draft on the site, build a preview:
    `DEMOS_SITE_PREVIEW_DRAFTS=1 npm run build` in `site/`. A preview build is marked and
    `deploy-check` refuses it. Never deploy one.
 4. After owner approval and with the release, replace `draft, not released` with the date, add the

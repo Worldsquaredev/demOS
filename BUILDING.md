@@ -8,9 +8,12 @@ Signing keys are **not** part of the source. Builds you make yourself are signed
 keys (or the Android debug key). The official apps accept updates only from the official release
 key (`SECURITY.md`), so your build installs beside the official one rather than updating it.
 
+Read [AGENTS.md](AGENTS.md) for approval boundaries and [lab isolation](docs/LAB_ISOLATION.md)
+before running a dev build or test. A command here is not permission to run it.
+
 ## Common setup
 
-- Node.js 20 or later, with npm.
+- Node.js 24 is the CI baseline; use 24.3+ if also building Android.
 - Install dependencies from the committed lockfiles:
 
 ```sh
@@ -28,6 +31,24 @@ Checks:
 (cd demos/app && npm run desktop:test)
 node scripts/oss/license-audit.mjs
 ```
+
+## Worktrees and cleanup
+
+**Applicability:** isolated development worktrees on a filesystem that supports hardlinks.
+**Verification status:** observed in earlier worktree builds/checks; not re-verified in this
+documentation pass.
+
+- Where dependencies are already installed, hardlink-copy both `packages/node_modules` and
+  `packages/mobile/node_modules` when preparing an authorized worktree. Directory symlinks or
+  junctions break Metro resolution; missing copies can fail the release-kit NOTICE test. Keep
+  the copies read-only in practice: do not install into or mutate shared hardlinked files.
+  This is not a release build recipe; see [desktop release artifacts](docs/DESKTOP.md).
+- Remove worktrees you created after their branches merge (`git worktree remove <path>`,
+  `git worktree prune`). On Windows, before recursively deleting a leftover worktree whose path
+  is too long for normal tools, remove any `node_modules` junctions into another checkout using
+  `[System.IO.Directory]::Delete("<junction>", $false)`; recursive deletion follows junctions.
+  Then use PowerShell `Remove-Item -LiteralPath "\\?\<full path>" -Recurse -Force` on the leftover
+  worktree only. Never delete owner data or another person's uncommitted changes.
 
 ## Windows desktop app (Tauri 2, x64)
 
@@ -76,6 +97,14 @@ cd android && ./gradlew assembleRelease        # gradlew.bat on Windows
 - QR scanning uses the local `modules/qr-scanner` module (zxing-android-embedded, Apache-2.0).
   The Android build contains no proprietary Google libraries
   (`docs/legal/DEPENDENCY_LICENSE_AUDIT.md`).
+
+**Applicability:** Windows Android release builds with Expo SDK 58.
+**Verification status:** observed in earlier builds; not re-verified in this documentation pass.
+
+- `expo prebuild --clean` deletes `android/local.properties`. Restore the machine's local
+  `sdk.dir` before Gradle runs; do not commit it.
+- Expo SDK 58's native C++ object paths can exceed the Windows 260-character limit. Configure
+  CMake with `-DCMAKE_OBJECT_PATH_MAX=100` for the affected Gradle native build.
 
 ## Public website
 
